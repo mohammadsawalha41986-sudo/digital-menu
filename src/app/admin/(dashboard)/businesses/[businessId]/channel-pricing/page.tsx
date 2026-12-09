@@ -18,7 +18,7 @@ export default async function ChannelPricingPage({ params }: { params: Promise<{
 
   return (
     <>
-      <header className="admin__header">
+      <header className="admin__header" lang="ar" dir="rtl">
         <div>
           <h1 className="admin__title">تسعير قنوات البيع</h1>
           <p className="admin__subtitle">أدخل رسوم اتفاقيتك لكل قناة. تُحتسب النسب على سعر الصنف بعد خصم المطعم، وتبقى المقارنة في هذه الصفحة حتى إغلاقها.</p>

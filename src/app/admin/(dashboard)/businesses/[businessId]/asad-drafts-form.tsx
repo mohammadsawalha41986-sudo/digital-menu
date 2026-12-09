@@ -8,7 +8,7 @@ export function AsadDraftsForm({ businessId }: { businessId: string }) {
   const initialState: ActionState = {};
   const [state, submit, pending] = useActionState(() => createAsadDraftsAction(businessId), initialState);
   return (
-    <section className="admin__card" aria-labelledby="asad-drafts-title">
+    <section className="admin__card" lang="ar" dir="rtl" aria-labelledby="asad-drafts-title">
       <h2 id="asad-drafts-title">مسودات شعبيات أسد</h2>
       <p>أضف الأصناف الجديدة إلى منيو مسودة. راجع الوصفات والمعدات ثم أكمل الأسعار والصور والسعرات والإضافات ومسببات الحساسية قبل النشر.</p>
       <form action={submit}>

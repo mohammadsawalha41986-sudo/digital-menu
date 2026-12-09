@@ -74,19 +74,19 @@ export function ChannelCalculator({ currency }: { currency: string }) {
 
   return (
     <>
-      <form className="admin__card" onSubmit={calculate} aria-label="حاسبة تسعير القنوات">
+      <form className="admin__card" lang="ar" dir="rtl" onSubmit={calculate} aria-label="حاسبة تسعير القنوات">
         <label className="admin__field">القناة
-          <select name="channel">{SALES_CHANNELS.map((channel) => <option key={channel}>{channel}</option>)}</select>
+          <select className="admin__input" name="channel" dir="ltr">{SALES_CHANNELS.map((channel) => <option key={channel}>{channel}</option>)}</select>
         </label>
         <div className="admin__cards">
           {amountFields.map(([key, label]) => (
             <label key={key} className="admin__field">{label} ({currency})
-              <input name={key} inputMode="decimal" required />
+              <input className="admin__input" name={key} inputMode="decimal" dir="ltr" required />
             </label>
           ))}
           {rateFields.map(([key, label]) => (
             <label key={key} className="admin__field">{label} (%)
-              <input name={key} type="number" min="0" max="100" step="0.01" required />
+              <input className="admin__input" name={key} dir="ltr" type="number" min="0" max="100" step="0.01" required />
             </label>
           ))}
         </div>
@@ -94,7 +94,7 @@ export function ChannelCalculator({ currency }: { currency: string }) {
         {error ? <p role="alert">{error}</p> : null}
       </form>
       {rows.length > 0 ? (
-        <div className="admin__card" style={{ overflowX: 'auto' }}>
+        <div className="admin__card" lang="ar" dir="rtl" style={{ overflowX: 'auto' }}>
           <button type="button" className="admin__button" onClick={exportComparison}>تصدير المقارنة CSV</button>
           <table className="admin__table">
             <caption>مقارنة تقديرات القنوات ({currency})</caption>
