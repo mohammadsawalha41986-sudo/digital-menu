@@ -78,6 +78,9 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 hide-scrollbar">
               <motion.button
                 whileTap={{ scale: 0.95 }}
+                type="button"
+                data-menu-filter
+                aria-pressed={activeFilter === 'all'}
                 onClick={() => onFilterChange('all')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer border ${
                   activeFilter === 'all'
@@ -90,6 +93,9 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
 
               <motion.button
                 whileTap={{ scale: 0.95 }}
+                type="button"
+                data-menu-filter
+                aria-pressed={activeFilter === 'popular'}
                 onClick={() => onFilterChange('popular')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
                   activeFilter === 'popular'
@@ -103,6 +109,9 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
 
               <motion.button
                 whileTap={{ scale: 0.95 }}
+                type="button"
+                data-menu-filter
+                aria-pressed={activeFilter === 'offers'}
                 onClick={() => onFilterChange('offers')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
                   activeFilter === 'offers'
@@ -121,6 +130,9 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
 
               <motion.button
                 whileTap={{ scale: 0.95 }}
+                type="button"
+                data-menu-filter
+                aria-pressed={activeFilter === 'spicy'}
                 onClick={() => onFilterChange('spicy')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
                   activeFilter === 'spicy'

@@ -174,8 +174,9 @@
   display: none;
 }
 
-[data-asad-menu] [data-category-rail] [aria-pressed='true'] {
-  color: white;
+[data-asad-menu] [data-category-rail] [aria-pressed='true'],
+[data-asad-menu] [data-menu-filter][aria-pressed='true'] {
+  color: #fff;
   background: var(--asad-blue);
   border-color: var(--asad-blue);
   box-shadow: none;
