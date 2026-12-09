@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { Client } from 'pg';
+import { readFile } from 'node:fs/promises';
+import { signIn } from './support/admin';
 
 const db = new Client({ connectionString: process.env.DATABASE_URL });
 const slug = 'asad-v2-browser-fixture';
@@ -55,7 +57,7 @@ test.describe('Asad storefront', () => {
     }
   });
 
-  test('opens a smart category and keeps the mobile cart and bilingual page usable', async ({ page }) => {
+  test('supports bilingual navigation, cart and persistent channel publishing data', async ({ page }) => {
     await page.goto(`/m/${publicId}?lang=ar`);
     const storefront = page.locator('[data-asad-menu]');
     const dock = storefront.getByRole('navigation', { name: 'التنقل الرئيسي' });
@@ -78,5 +80,29 @@ test.describe('Asad storefront', () => {
     await page.goto('/m/DEM001?lang=en');
     await expect(page.locator('[data-profile-root]')).toBeVisible();
     await expect(storefront).toHaveCount(0);
+
+    await signIn(page);
+    await page.goto(`/admin/businesses/${slug}/channel-pricing`);
+    const listing = page.getByRole('form', { name: 'إعداد الصنف في القناة' });
+    for (const [field, value] of Object.entries({
+      price: '42', discount: '2', delivery: '7', fixedPayment: '0',
+      commission: '21', payment: '2.5', feeTax: '15',
+    })) await listing.locator(`[name="${field}"]`).fill(value);
+    await listing.getByRole('button', { name: 'حفظ إعداد القناة' }).click();
+    await expect(listing.getByRole('status')).toHaveText('تم حفظ تسعير الصنف للقناة.');
+    await page.reload();
+    await expect(listing.locator('[name="price"]')).toHaveValue('42');
+    await listing.locator('[name="price"]').fill('43');
+    await listing.getByRole('button', { name: 'حفظ إعداد القناة' }).click();
+    await expect(page.getByRole('row', { name: /HungerStation/ }).getByRole('cell', { name: '43', exact: true })).toBeVisible();
+
+    const downloadReady = page.waitForEvent('download');
+    await page.getByRole('link', { name: /تنزيل كتالوج HungerStation/ }).click();
+    const download = await downloadReady;
+    expect(download.suggestedFilename()).toBe('asad-channel-catalogue.csv');
+    expect(await readFile(await download.path(), 'utf8')).toContain('SAR,43,2,yes');
+
+    await page.goto(`/m/${publicId}?lang=en`);
+    await expect(page.locator('#chicken [data-price]')).toContainText('37');
   });
 });

@@ -3,6 +3,7 @@ import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
 import { prisma } from '@/server/db/client';
 import { createAsadDrafts } from '@/server/admin/asad-drafts';
 import { TenantAccessError } from '@/server/tenancy/context';
+import { getChannelCatalogue, getChannelExport, saveChannelListing } from '@/server/admin/channel-listings';
 import { resolveDatabase } from '../database';
 
 const databaseReachable = await resolveDatabase(() => prisma.$queryRaw`SELECT 1`);
@@ -60,5 +61,43 @@ describe.skipIf(!databaseReachable)('Asad classics drafts', () => {
       expect.arrayContaining([expect.objectContaining({ availability: 'HIDDEN', priceMinor: null, calories: null })]),
     );
     expect(await prisma.menuItem.findUnique({ where: { id: existing.id } })).toEqual(existing);
+  });
+
+  it('persists an isolated channel price, protects concurrent edits and excludes hidden dishes from exports', async () => {
+    const owner = { id: ownerId, role: 'SUPER_ADMIN' as const };
+    const menu = await prisma.menu.create({ data: { businessId, key: 'catalogue', titleAr: 'الكتالوج', status: 'ACTIVE' } });
+    const version = await prisma.menuVersion.create({ data: { menuId: menu.id, version: 1, publishedAt: new Date() } });
+    await prisma.menu.update({ where: { id: menu.id }, data: { currentVersionId: version.id } });
+    const category = await prisma.menuCategory.create({
+      data: { businessId, menuId: menu.id, key: 'chicken', nameAr: 'الدجاج' },
+    });
+    const item = await prisma.menuItem.create({
+      data: { businessId, categoryId: category.id, itemCode: 'CHANNEL-CHICKEN', nameAr: 'دجاج', priceMinor: 3700 },
+    });
+    const fields = new FormData();
+    for (const [key, value] of Object.entries({
+      itemId: item.id, channel: 'HungerStation', price: '42', discount: '2', delivery: '7',
+      fixedPayment: '0', commission: '21', payment: '2.5', feeTax: '15', available: 'on',
+    })) fields.set(key, value);
+
+    await saveChannelListing(owner, businessId, fields);
+    await expect(saveChannelListing(owner, businessId, fields)).rejects.toThrow('تغيّر تسعير الصنف');
+    await expect(saveChannelListing(owner, otherBusinessId, fields)).rejects.toBeInstanceOf(TenantAccessError);
+    const saved = await getChannelCatalogue(owner, businessId, item.id);
+    expect(saved.listings).toEqual([expect.objectContaining({ priceMinor: 4200, commissionBps: 2100, available: true })]);
+    expect(saved.selected?.priceMinor).toBe(3700);
+
+    fields.set('version', saved.listings[0]!.updatedAt.toISOString());
+    fields.set('discount', '43');
+    await expect(saveChannelListing(owner, businessId, fields)).rejects.toThrow('الخصم لا يتجاوز السعر');
+    fields.set('discount', '2');
+    fields.delete('available');
+    await saveChannelListing(owner, businessId, fields);
+    expect(await getChannelExport(owner, businessId, 'HungerStation')).toEqual([
+      expect.objectContaining({ priceMinor: 4200, available: false, item: expect.objectContaining({ itemCode: item.itemCode }) }),
+    ]);
+    expect(await getChannelExport(owner, businessId, 'Keeta')).toEqual([]);
+    await prisma.menuItem.update({ where: { id: item.id }, data: { availability: 'HIDDEN' } });
+    expect(await getChannelExport(owner, businessId, 'HungerStation')).toEqual([]);
   });
 });

@@ -698,6 +698,7 @@ model MenuItem {
   business  Business                @relation(fields: [businessId], references: [id], onDelete: Cascade)
   image     Media?                  @relation(fields: [imageMediaId], references: [id], onDelete: SetNull)
   gallery   MenuItemImage[]
+  channelListings ChannelListing[]
   overrides BranchItemOverride[]
   modifiers MenuItemModifierGroup[]
 
@@ -705,6 +706,28 @@ model MenuItem {
   @@index([categoryId, sortOrder])
   @@index([businessId, availability])
   @@map("menu_items")
+}
+
+/// Commercial terms for an item on one sales channel. The item owns tenant
+/// scope. These records are separate from the prices served by the public menu.
+model ChannelListing {
+  itemId String
+  channel String
+  priceMinor Int
+  available Boolean @default(true)
+  discountMinor Int
+  deliveryMinor Int
+  fixedPaymentMinor Int
+  commissionBps Int
+  paymentBps Int
+  feeTaxBps Int
+  updatedAt DateTime @updatedAt
+
+  item MenuItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, channel])
+  @@index([channel])
+  @@map("channel_listings")
 }
 
 model MenuItemImage {

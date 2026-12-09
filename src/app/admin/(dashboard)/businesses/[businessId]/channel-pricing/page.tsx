@@ -1,20 +1,35 @@
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
-import { requireTenantContext, TenantAccessError } from '@/server/tenancy/context';
+import { requireTenantContext, roleAtLeast, TenantAccessError } from '@/server/tenancy/context';
 import { prisma } from '@/server/db/client';
 import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
 import { ChannelCalculator } from './calculator';
+import { ChannelCatalogue } from './catalogue';
+import { ChannelListingError, getChannelCatalogue, isSalesChannel } from '@/server/admin/channel-listings';
+import { SALES_CHANNELS } from '@/lib/channel-pricing';
 
-export default async function ChannelPricingPage({ params }: { params: Promise<{ businessId: string }> }) {
+export default async function ChannelPricingPage({ params, searchParams }: {
+  params: Promise<{ businessId: string }>;
+  searchParams: Promise<{ item?: string; channel?: string }>;
+}) {
   const { businessId } = await params;
   const user = await requireUser();
-  await requireTenantContext(user, businessId, 'VIEWER').catch((error) => {
+  const context = await requireTenantContext(user, businessId, 'VIEWER').catch((error) => {
     if (error instanceof TenantAccessError) notFound();
     throw error;
   });
 
   const business = await prisma.business.findUnique({ where: { id: businessId }, select: { currency: true, publicId: true } });
   if (business?.publicId !== ASAD_MENU_ID) notFound();
+
+  const { item, channel } = await searchParams;
+  const selectedChannel = typeof channel === 'string' && isSalesChannel(channel) ? channel : SALES_CHANNELS[0];
+  const catalogue = roleAtLeast(context.role, 'EDITOR')
+    ? await getChannelCatalogue(user, businessId, typeof item === 'string' ? item : undefined).catch((error) => {
+      if (error instanceof ChannelListingError || error instanceof TenantAccessError) notFound();
+      throw error;
+    })
+    : null;
 
   return (
     <>
@@ -24,6 +39,8 @@ export default async function ChannelPricingPage({ params }: { params: Promise<{
           <p className="admin__subtitle">أدخل رسوم اتفاقيتك لكل قناة. تُحتسب النسب على سعر الصنف بعد خصم المطعم، وتبقى المقارنة في هذه الصفحة حتى إغلاقها.</p>
         </div>
       </header>
+      {catalogue ? <ChannelCatalogue businessId={businessId} channel={selectedChannel} catalogue={catalogue} /> : null}
+      <h2 lang="ar" dir="rtl">حاسبة تسعير مستقلة</h2>
       <ChannelCalculator currency={business.currency} />
     </>
   );
