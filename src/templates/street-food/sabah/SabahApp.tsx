@@ -797,8 +797,8 @@ export default function App({
         />
       ) : null}
 
-      {/* A welcome message when the menu opens, with the restaurant's figure when it has one. */}
-      {publicId ? (
+      {/* The original templates retain their welcome message. */}
+      {publicId && !isAsad ? (
         <WelcomeGreeting
           lang={lang}
           publicId={publicId}

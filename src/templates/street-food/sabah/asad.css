@@ -154,6 +154,14 @@
   box-shadow: none;
 }
 
+[data-asad-menu] header[data-sticky-bar] h1 {
+  color: #fff;
+}
+
+[data-asad-menu] header[data-sticky-bar] a:first-child span {
+  color: #e1eaf5;
+}
+
 [data-asad-menu] [data-logo-frame] {
   background: transparent;
   border-color: #ffffff48;
