@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState } from 'react';
 import type { ActionState } from '@/server/admin/actions';
-import { DEFAULT_TEMPLATE_KEY } from '@/templates/registry';
+import { DEFAULT_TEMPLATE_KEY } from '@/templates/default-template';
 
 export interface PhotoLayout {
   key: string;

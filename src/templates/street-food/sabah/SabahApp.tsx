@@ -22,6 +22,9 @@ import {
 import type { MenuItem, MenuCategory, RestaurantInfo } from './data/menuData';
 import { SabahDataProvider, type HeroSlide, type MenuOffer } from './context';
 import type { CartItem, Language } from './types';
+import { ASAD_MENU_ID, asadCategories, belongsToCategory } from './asad-sections';
+import { AsadCategoryTiles, AsadMobileNav } from './components/AsadNavigation';
+import { AsadCatering } from './components/AsadCatering';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { CategoryNav } from './components/CategoryNav';
@@ -146,8 +149,14 @@ export default function App({
   const RESTAURANT_INFO: RestaurantInfo = hours
     ? { ...BASE_INFO, openingHoursAr: hours.ar, openingHoursEn: hours.en }
     : BASE_INFO;
-  const MENU_CATEGORIES: MenuCategory[] = menuCategories ?? DEFAULT_CATEGORIES;
+  const isAsad = publicId === ASAD_MENU_ID;
+  const baseCategories = menuCategories ?? DEFAULT_CATEGORIES;
   const MENU_ITEMS: MenuItem[] = menuItems ?? DEFAULT_ITEMS;
+  const MENU_CATEGORIES = useMemo(
+    () => isAsad ? asadCategories(baseCategories, MENU_ITEMS) : baseCategories,
+    [baseCategories, isAsad, MENU_ITEMS],
+  );
+
 
   const [lang, setLang] = useState<Language>(initialLang ?? 'ar');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -376,7 +385,7 @@ export default function App({
   // Filtered Items logic
   const filteredItems = useMemo(() => {
     return MENU_ITEMS.filter((item) => {
-      if (selectedCategory !== 'all' && item.categoryId !== selectedCategory) {
+      if (selectedCategory !== 'all' && !belongsToCategory(item, selectedCategory, isAsad)) {
         return false;
       }
 
@@ -391,7 +400,7 @@ export default function App({
 
       return true;
     });
-  }, [selectedCategory, searchQuery, activeFilter, MENU_ITEMS]);
+  }, [selectedCategory, searchQuery, activeFilter, MENU_ITEMS, isAsad]);
 
   // Group items by category for layout
   const categoriesToDisplay = useMemo(() => {
@@ -407,10 +416,12 @@ export default function App({
   const showDeals = selectedCategory === 'all' && activeFilter === 'all' && searchQuery.trim() === '' && deals.length > 0;
   const firstSectionId = showDeals
     ? DEALS_ID
-    : categoriesToDisplay.find((cat) => filteredItems.some((item) => item.categoryId === cat.id))?.id;
+    : categoriesToDisplay.find((cat) => filteredItems.some((item) => belongsToCategory(item, cat.id, isAsad)))?.id;
 
   const isAr = lang === 'ar';
-
+  const offersHref = offers.length > 0 && (offersInsideMenu || sectionOrder.includes('offers'))
+    ? '#asad-offers'
+    : showDeals ? `#${DEALS_ID}` : undefined;
 
   // The page's sections, in the order the restaurant chose on the Design page.
   // Reordered in the DOM, not with CSS, so reading and focus order follow the
@@ -460,6 +471,12 @@ export default function App({
             offerCount={MENU_ITEMS.filter((item) => item.isOffer && !item.isUnavailable).length}
           />
 
+          {isAsad && selectedCategory === 'all' && !searchQuery && activeFilter === 'all' ? (
+            <AsadCategoryTiles categories={MENU_CATEGORIES} lang={lang} onSelect={setSelectedCategory} />
+          ) : null}
+          {isAsad && offersInsideMenu && offers.length > 0 ? (
+            <div id="asad-offers" className="asad-offer-wrap sf-scroll-target"><OffersStrip lang={lang} /></div>
+          ) : null}
           {/* 5. Menu Items Display */}
           <div id="menu-items-container" className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-6 sm:py-10 space-y-8 sm:space-y-12">
             {/* The automatic section: appears only while some dish has a live discount. */}
@@ -486,12 +503,12 @@ export default function App({
               </section>
             ) : null}
             {categoriesToDisplay.map((cat: MenuCategory, catIndex: number) => {
-              const itemsInThisCat = filteredItems.filter((i) => i.categoryId === cat.id);
+              const itemsInThisCat = filteredItems.filter((i) => belongsToCategory(i, cat.id, isAsad));
               if (itemsInThisCat.length === 0) return null;
               // The offers strip sits after the second category of the full
               // menu, where a visitor scrolling the dishes meets it.
               const showOffersAfter =
-                offersInsideMenu &&
+                !isAsad && offersInsideMenu &&
                 catIndex === Math.min(1, categoriesToDisplay.length - 1) &&
                 selectedCategory === 'all' &&
                 activeFilter === 'all' &&
@@ -579,7 +596,7 @@ export default function App({
       </>
     ),
     offers: offersInsideMenu ? null : (
-      <div className="max-w-[1400px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
+      <div id={isAsad ? "asad-offers" : undefined} className="sf-scroll-target max-w-[1400px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
         <OffersStrip lang={lang} />
       </div>
     ),
@@ -603,7 +620,9 @@ export default function App({
     >
     <div
       className="sf-root min-h-screen pb-24 md:pb-0 bg-[var(--sf-ink-070b08)] text-stone-100 flex flex-col font-sans selection:bg-amber-500 selection:text-stone-950"
-      data-menu-tone={tone}
+      id={isAsad ? 'asad-home' : undefined}
+      data-asad-menu={isAsad ? '' : undefined}
+      data-menu-tone={isAsad ? 'light' : tone}
       data-image-shape={imageShape}
       data-dish-effect={dishEffect}
       data-background={backgroundStyle}
@@ -634,7 +653,10 @@ export default function App({
 
       <main className="flex-1">
         {sectionOrder.map((key) => (
-          <React.Fragment key={key}>{sections[key] ?? null}</React.Fragment>
+          <React.Fragment key={key}>
+            {isAsad && key === 'location' ? <AsadCatering lang={lang} whatsapp={RESTAURANT_INFO.whatsappNumber} /> : null}
+            {sections[key] ?? null}
+          </React.Fragment>
         ))}
       </main>
 
@@ -654,7 +676,9 @@ export default function App({
         onOpenQr={() => setIsQrOpen(true)}
       />
 
-      {/* Floating Bottom Quick Bar on Mobile */}
+      {isAsad ? (
+        <AsadMobileNav lang={lang} offersHref={offersHref} cartCount={totalCartCount} onOpenCart={() => setIsCartOpen(true)} />
+      ) : (
       <div
         data-dock="mobile"
         className="fixed inset-x-3 z-30 md:hidden flex items-center gap-1.5 p-1.5 rounded-[1.25rem] bg-black/55 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/60"
@@ -705,6 +729,8 @@ export default function App({
         </a>
         ) : null}
       </div>
+
+      )}
 
       {/* Scroll to Top floating button on desktop */}
       <AnimatePresence>

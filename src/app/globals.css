@@ -2,6 +2,7 @@
 @import '../design/fonts.css';
 @import '../design/tokens.css';
 @import '../templates/street-food/sabah/sabah.css';
+@import '../templates/street-food/sabah/asad.css';
 @import '../menu-studio/menu-theme.css';
 @import './admin/admin.css';
 @import './review.css';

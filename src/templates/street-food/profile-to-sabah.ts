@@ -94,6 +94,7 @@ export function profileToSabah(profile: PublicProfile): {
           // No price stored: shown without one, never as 0.00 (GOALS I9).
           noPrice: item.priceMinor === null,
           pairsWith: item.pairsWith,
+          tags: item.tags,
           isNew: item.tags?.includes('new') ?? false,
           choices: (item.modifiers ?? []).map((group) => ({
             key: group.key,

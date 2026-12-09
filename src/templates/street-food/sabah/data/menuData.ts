@@ -29,6 +29,7 @@ export interface MenuItem {
   pairsWith?: string[];
   /** Marked new by the restaurant. */
   isNew?: boolean;
+  tags?: string[];
   /**
    * A live discount: `price` is already the sale price, this is what it was.
    * The same dish object is listed in its section and in the offers section,

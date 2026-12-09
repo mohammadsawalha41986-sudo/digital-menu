@@ -6,6 +6,8 @@ import { TenantAccessError } from '@/server/tenancy/context';
 import { updateBusinessAction } from '@/server/admin/actions';
 import { resolveTemplate } from '@/templates/registry';
 import { BusinessForm } from './business-form';
+import { AsadDraftsForm } from './asad-drafts-form';
+import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
 import { nextStep } from '@/lib/admin-next-step';
 
 export const dynamic = 'force-dynamic';
@@ -95,6 +97,9 @@ export default async function BusinessPage({
   // Useful, but not part of the everyday flow. Offers are managed here while
   // the menu design does not yet show restaurant-level offers.
   const advanced: HubLink[] = [
+    ...(business.publicId === ASAD_MENU_ID
+      ? [{ href: `${base}/channel-pricing`, label: 'تسعير قنوات البيع', sub: 'Channel settlement calculator' }]
+      : []),
     { href: `${base}/menus`, label: `Menus (${business.menus.length})`, sub: 'Several menus, versions' },
     { href: `${base}/offers`, label: 'Offers', sub: 'Not shown on the menu design yet' },
     { href: `${base}/quick`, label: 'Service mode', sub: 'Mark dishes sold out fast' },
@@ -122,6 +127,8 @@ export default async function BusinessPage({
           عرض المنيو · View menu
         </Link>
       </header>
+
+      {business.publicId === ASAD_MENU_ID ? <AsadDraftsForm businessId={business.id} /> : null}
 
       <section className="admin__cards" aria-label="Summary">
         <div className="admin__card">
