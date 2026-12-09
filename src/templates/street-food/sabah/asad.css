@@ -6,9 +6,11 @@
   --asad-navy: #0b203d;
   --asad-blue: #174575;
   --asad-gold: #d5aa55;
+  --brand-font-heading: Cairo, system-ui, sans-serif;
+  --brand-font-body: Cairo, system-ui, sans-serif;
   background: #f5f7fa;
   color: var(--asad-navy);
-  font-family: Cairo, system-ui, sans-serif;
+  font-family: var(--brand-font-body);
 }
 
 [data-asad-menu] :is(header, footer) {
