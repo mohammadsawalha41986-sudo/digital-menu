@@ -175,6 +175,8 @@ model Business {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  loyaltyProgram LoyaltyProgram?
+  loyaltyEntries LoyaltyEntry[]
   memberships         BusinessMembership[]
   brandTheme          BrandTheme?
   linkChecks          LinkCheck[]
@@ -1611,6 +1613,7 @@ model Customer {
   /// Sum of non-cancelled orders, in minor units of the business currency.
   /// BIGINT: a running total, so it never overflows however long it runs.
   totalSpentMinor BigInt    @default(0)
+  loyaltyPoints Int @default(0)
   lastOrderAt     DateTime?
 
   createdAt DateTime @default(now())
@@ -1618,6 +1621,7 @@ model Customer {
 
   business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
   orders   CustomerOrder[]
+  loyaltyEntries LoyaltyEntry[]
 
   @@unique([businessId, phone])
   @@index([businessId, marketingOptIn])
@@ -1674,4 +1678,37 @@ model CustomerOrderItem {
   @@index([orderId])
   @@index([businessId, itemCode])
   @@map("customer_order_items")
+}
+
+
+model LoyaltyProgram {
+  businessId      String @id
+  currency        String
+  enabled         Boolean @default(false)
+  spendStepMinor  Int
+  pointsPerStep   Int
+  rewardCost      Int
+  rewardName      String
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("loyalty_programs")
+}
+
+model LoyaltyEntry {
+  id          String @id @default(cuid())
+  businessId  String
+  customerId  String
+  reference   String
+  pointsDelta Int
+  rewardName  String?
+  createdAt   DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, reference])
+  @@index([businessId, createdAt])
+  @@index([customerId])
+  @@map("loyalty_entries")
 }

@@ -58,7 +58,7 @@ test.describe('Asad storefront', () => {
   });
 
   test('supports bilingual navigation, cart and persistent channel publishing data', async ({ page, request }, testInfo) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
     await page.goto(`/m/${publicId}?lang=ar`);
     const storefront = page.locator('[data-asad-menu]');
     const dock = storefront.getByRole('navigation', { name: 'التنقل الرئيسي' });
@@ -127,6 +127,15 @@ test.describe('Asad storefront', () => {
     await page.goto(`/m/${publicId}?lang=en`);
     await expect(page.locator('#chicken [data-price]')).toContainText('37');
 
+    await page.goto(`/admin/businesses/${slug}/loyalty`);
+    await page.getByRole('checkbox', { name: /Enable programme/ }).check();
+    await page.getByLabel(/Spend per points step/).fill('10');
+    await page.getByLabel(/Points per step/).fill('2');
+    await page.getByLabel(/Reward name/).fill('Test loyalty reward');
+    await page.getByLabel(/Points required/).fill('4');
+    await page.getByRole('button', { name: 'Save loyalty settings' }).click();
+    await expect(page.getByRole('status')).toContainText('Loyalty settings saved');
+
     const checkout = { items: [{ code: 'CHICKEN', quantity: 2 }] };
     const quoted = await request.post('/api/checkout/quote', {
       data: { publicId, orderType: 'takeaway', ...checkout },
@@ -134,7 +143,7 @@ test.describe('Asad storefront', () => {
     expect(quoted.ok()).toBeTruthy();
     expect(await quoted.json()).toMatchObject({ ok: true, totalMinor: 7400 });
     const receipt = await request.post('/api/orders', {
-      data: { publicId, orderType: 'takeaway', checkout, deliveryFee: 999, items: [{ code: 'CHICKEN', qty: 2, total: 1 }] },
+      data: { publicId, orderType: 'takeaway', checkout, name: 'Loyalty browser tester', phone: '0500000123', deliveryFee: 999, items: [{ code: 'CHICKEN', qty: 2, total: 1 }] },
     });
     expect(receipt.status()).toBe(201);
     const { orderId, trackingPath } = await receipt.json();
@@ -166,6 +175,13 @@ test.describe('Asad storefront', () => {
     await expect(orderStatus).toBeDisabled();
     await page.goto(`${trackingPath}?lang=en`);
     await expect(page.getByRole('status')).toHaveText('Completed');
+    await page.goto(`/admin/businesses/${slug}/loyalty`);
+    const rewardCustomer = page.getByRole('combobox', { name: /Customer/ });
+    await rewardCustomer.selectOption({ label: 'Loyalty browser tester · 14' });
+    await page.getByRole('button', { name: 'Redeem reward' }).click();
+    await expect(page.getByRole('status')).toContainText('Reward redeemed');
+    await expect(page.getByRole('table').getByRole('row').filter({ hasText: 'Test loyalty reward' })).toContainText('-4');
+
 
 
 

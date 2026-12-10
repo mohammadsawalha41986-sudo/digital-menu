@@ -13,7 +13,7 @@ Branch `feat/asad-digital-menu-v2` · PR #12 · Baseline `5c3cb6c79956ec4e87ac37
 
 ## Phase 1
 
-Both GitHub regression runs passed for `beeb3d8`. The branch grant migration was applied on isolated PostgreSQL, and the focused authorization and catalogue suites passed 50 tests. Existing restaurant-wide roles continue to apply; branch-only grants provide access to the selected location and preserve its menu URL. The branch-hours build, authenticated route smoke test, and focused scope tests passed. The first follow-up GitHub run failed on a lint rule in the DNS test; the explicit type import in `3b3d56c` passed local lint.
+Both GitHub regression runs passed for `beeb3d8`. The branch grant migration was applied on isolated PostgreSQL, and the focused authorization and catalogue suites passed 50 tests. Existing restaurant-wide roles continue to apply; branch-only grants provide access to the selected location and preserve its menu URL. The branch-hours build, authenticated route smoke test, and focused scope tests passed. The first follow-up CI run caught a DNS test lint issue. Both complete GitHub CI jobs passed on `3b3d56c`, closing the Phase 1 regression gate on that revision.
 
 | Requirement | Status | Files and verification | Remaining |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ Both GitHub regression runs passed for `beeb3d8`. The branch grant migration was
 
 ## Continuation verification
 
-PostgreSQL reports 44 migrations applied. An older seeded backup was restored to a separate database and upgraded through all five additive migrations. The latest full Vitest run passed 1,053 tests. ESLint, TypeScript, the production build and isolated Playwright admin/storefront coverage passed, including persisted homepage settings, channel history, server-priced order recording, and the authenticated order-to-private-tracking flow. The combined GitHub regression gate for these new commits remains separate.
+PostgreSQL reports 45 migrations applied. An older seeded backup was restored to a separate database and upgraded through all six additive migrations. The latest full Vitest run passed 1,054 tests. ESLint, TypeScript, the production build and isolated Playwright admin/storefront coverage passed, including persisted homepage settings, channel history, server-priced order recording, and the authenticated order-to-private-tracking flow. The combined GitHub regression gate for these new commits remains separate.
 
 The new checkout path reprices structured orders on the server. The existing WhatsApp handoff and legacy order capture remain available for clients that do not provide a structured checkout. The new tracking link shows fulfillment state and timestamp. Customer order history, notifications, and confirmed payment remain open.
 
@@ -47,7 +47,7 @@ The new checkout path reprices structured orders on the server. The existing Wha
 | 6 · 19 admin pages | PARTIALLY IMPLEMENTED | The independent Orders page shares the existing order table and provides status filters and manager-only fulfillment actions. Branch hours has scoped access. Verify the remaining required pages, persisted restaurant/branch selection and workflow-wide RBAC. |
 | 7 · Channel pricing | PARTIALLY IMPLEMENTED | Existing nine-channel configuration, catalogue and CSV. Pricing calculations now run through a tenant-scoped server action; the browser verified settlement, fees, tax and contribution margin. New edits write channel price history atomically with the listing. Non-positive margins are flagged where cost is known. Remaining work includes bulk operations, channel-specific promotions, file imports and partner templates. |
 | 8 · Five unpublished dishes | PARTIALLY IMPLEMENTED | Existing hidden draft creation. The channel catalogue supports internal prices for hidden Asad Classics drafts while keeping availability off and excluding them from external exports. Verify the full five-dish workflow and management approval. Product prices, costs, calories and images require approved inputs. |
-| 9 · Analytics and loyalty | PARTIALLY IMPLEMENTED | The analytics page reports confirmed and cancelled orders, the previous period, confirmed sales and AOV by currency, and best sellers from actual order lines. Channel offer attribution, contribution margin, loyalty rules and an atomic reward ledger remain. |
+| 9 · Analytics and loyalty | PARTIALLY IMPLEMENTED | The analytics page reports confirmed and cancelled orders, the previous period, confirmed sales and AOV by currency, and best sellers from actual order lines. The manager-only Loyalty page supports configurable order-completion accrual, a points ledger and retry-safe redemption. Channel offer attribution, conversion reporting and full contribution-margin analytics remain. |
 | 10 · Railway, QA and delivery | BLOCKED | Official Prisma migration and local seeded backup/restore verified. Storefront browser journey and mobile/desktop fixture screenshots captured. Railway access, complete browser acceptance and staging validation remain. |
 
 ## Verification, backup and release

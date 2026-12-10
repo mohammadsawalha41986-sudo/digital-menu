@@ -3,6 +3,7 @@ import { nextOrderStatuses, ORDER_STATUS_LABELS } from '@/lib/order-status';
 import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
 import { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db/client';
+import { awardLoyaltyPoints } from '@/server/loyalty/service';
 import { recordAudit } from '@/server/audit/log';
 import { ValidationError } from '@/server/admin/business-service';
 import { requireTenantContext, type AuthenticatedUser } from '@/server/tenancy/context';
@@ -237,7 +238,7 @@ export async function setOrderStatus(user: AuthenticatedUser, businessId: string
     const order = await tx.customerOrder.findFirst({
       where: { id: orderId, businessId: context.businessId },
       select: {
-        id: true, status: true, customerId: true, totalMinor: true, orderType: true,
+        id: true, status: true, customerId: true, totalMinor: true, subtotalMinor: true, currency: true, orderType: true,
         business: { select: { publicId: true } },
       },
     });
@@ -253,6 +254,8 @@ export async function setOrderStatus(user: AuthenticatedUser, businessId: string
       data: { status: next },
     });
     if (count === 0) return;
+
+    if (asad && next === 'COMPLETED') await awardLoyaltyPoints(tx, { ...order, businessId: context.businessId });
 
     const cancellationDelta = Number(order.status === 'CANCELLED') - Number(next === 'CANCELLED');
     if (order.customerId && cancellationDelta !== 0) {

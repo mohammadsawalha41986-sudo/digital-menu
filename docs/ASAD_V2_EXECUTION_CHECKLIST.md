@@ -110,7 +110,7 @@ See [execution status](ASAD_V2_EXECUTION_STATUS.md) for verification and blocker
 ## Phase 9 — Performance Analytics & Loyalty
 
 - [ ] Database-driven menu visits, product views, confirmed orders, conversion, AOV, best sellers, offer and coupon performance, channel sales, contribution margin, returning customers, cancellations and period comparisons.
-- [ ] Configurable loyalty accrual and rewards, points history, reward ledger and atomic single-use redemption.
+- [x] Configurable loyalty accrual and rewards, points history, reward ledger and atomic single-use redemption.
 - [ ] No fake analytics or hardcoded statistics.
 
 ## Phase 10 — Railway Readiness, QA & GitHub Push

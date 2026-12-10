@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessNav } from '@/server/admin/restaurant-nav';
 import { TenantAccessError } from '@/server/tenancy/context';
+import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
 import { RestaurantNav } from '../../restaurant-nav';
 
 export const dynamic = 'force-dynamic';
@@ -33,6 +34,7 @@ export default async function RestaurantLayout({
         businessId={business.id}
         name={business.nameEn ?? business.nameAr}
         live={business.status === 'ACTIVE'}
+        asad={business.publicId === ASAD_MENU_ID}
       />
       {children}
     </>

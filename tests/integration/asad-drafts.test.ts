@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
 import { prisma } from '@/server/db/client';
@@ -5,6 +6,7 @@ import { createAsadDrafts } from '@/server/admin/asad-drafts';
 import { TenantAccessError } from '@/server/tenancy/context';
 import { getChannelCatalogue, getChannelExport, saveChannelListing } from '@/server/admin/channel-listings';
 import { ItemConflictError, updateDish } from '@/server/menu-manage/service';
+import { getLoyaltyWorkspace, redeemLoyaltyReward, saveLoyaltyProgram } from '@/server/loyalty/service';
 import { setOrderStatus } from '@/server/customers/admin';
 import { quoteCheckout } from '@/server/checkout/quote';
 import { resolveDatabase } from '../database';
@@ -196,5 +198,36 @@ describe.skipIf(!databaseReachable)('Asad classics drafts', () => {
     await expect(setOrderStatus(owner, businessId, order.id, 'CANCELLED')).rejects.toThrow('does not allow');
     expect(await prisma.customerOrder.findUnique({ where: { id: order.id } })).toMatchObject({ status: 'COMPLETED' });
     expect(await prisma.auditLog.count({ where: { businessId, entityId: order.id, action: 'order.status_changed' } })).toBe(5);
+  });
+
+  it('awards once on completion and processes concurrent retries as one reward', async () => {
+    const owner = { id: ownerId, role: 'SUPER_ADMIN' as const };
+    await saveLoyaltyProgram(owner, businessId, {
+      enabled: true, spendStep: '10', pointsPerStep: 2, rewardCost: 4, rewardName: 'مكافأة اختبار',
+    });
+    const customer = await prisma.customer.create({
+      data: { businessId, phone: '966500000111', name: 'Loyalty tester' },
+    });
+    const order = await prisma.customerOrder.create({
+      data: {
+        businessId, customerId: customer.id, orderType: 'takeaway', currency: 'SAR',
+        status: 'READY', totalMinor: 3000, subtotalMinor: 3000, itemCount: 1,
+      },
+    });
+    await Promise.all([
+      setOrderStatus(owner, businessId, order.id, 'COMPLETED'),
+      setOrderStatus(owner, businessId, order.id, 'COMPLETED'),
+    ]);
+    const reference = randomUUID();
+    await expect(Promise.all([
+      redeemLoyaltyReward(owner, businessId, customer.id, reference),
+      redeemLoyaltyReward(owner, businessId, customer.id, reference),
+    ])).resolves.toEqual(['مكافأة اختبار', 'مكافأة اختبار']);
+    await expect(redeemLoyaltyReward(owner, businessId, customer.id, randomUUID())).rejects.toThrow('enough points');
+    await expect(getLoyaltyWorkspace(owner, otherBusinessId)).rejects.toBeInstanceOf(TenantAccessError);
+
+    const workspace = await getLoyaltyWorkspace(owner, businessId);
+    expect(workspace.customers).toMatchObject([{ id: customer.id, loyaltyPoints: 2 }]);
+    expect(workspace.entries.map(({ pointsDelta }) => pointsDelta).sort((a, b) => a - b)).toEqual([-4, 6]);
   });
 });

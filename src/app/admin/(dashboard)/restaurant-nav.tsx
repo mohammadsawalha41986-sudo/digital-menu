@@ -42,6 +42,7 @@ const PAGE_LABELS: Record<string, string> = {
   template: 'القالب · Template',
   customers: 'العملاء والطلبات · Customers',
   orders: 'الطلبات · Orders',
+  loyalty: 'الولاء · Loyalty',
 };
 
 interface Tab {
@@ -84,10 +85,12 @@ export function RestaurantNav({
   businessId,
   name,
   live,
+  asad = false,
 }: {
   businessId: string;
   name: string;
   live: boolean;
+  asad?: boolean;
 }) {
   const pathname = usePathname();
   const base = `/admin/businesses/${businessId}`;
@@ -135,7 +138,10 @@ export function RestaurantNav({
       </div>
 
       <ul className="rnav__tabs">
-        {tabsFor(businessId).map((tab) => {
+        {[
+    ...tabsFor(businessId),
+    ...(asad ? [{ key: 'loyalty', label: PAGE_LABELS.loyalty, href: `${base}/loyalty`, active: (path: string) => within(path, `${base}/loyalty`) }] : []),
+  ].map((tab) => {
           const active = tab.active(pathname);
           return (
             <li key={tab.key}>
