@@ -1,0 +1,22 @@
+export const STOREFRONT_CONTROLS = [
+  { key: 'categoryDirectory', label: 'دليل الأقسام · Category directory' },
+  { key: 'popularSection', label: 'الأكثر طلبًا · Most popular section' },
+  { key: 'classicsSection', label: 'شعبيات أسد · Asad Classics section' },
+  { key: 'catering', label: 'الولائم والشركات · Catering section' },
+  { key: 'mobileNavigation', label: 'تنقل الجوال · Mobile navigation dock' },
+] as const;
+
+export type StorefrontConfig = Record<(typeof STOREFRONT_CONTROLS)[number]['key'], boolean>;
+
+export function readStorefrontConfig(value: unknown): StorefrontConfig {
+  const fields = value && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+  return {
+    categoryDirectory: fields.categoryDirectory !== false,
+    popularSection: fields.popularSection !== false,
+    classicsSection: fields.classicsSection !== false,
+    catering: fields.catering !== false,
+    mobileNavigation: fields.mobileNavigation !== false,
+  };
+}

@@ -25,6 +25,8 @@ import type { CartItem, Language } from './types';
 import { ASAD_MENU_ID, asadCategories, belongsToCategory } from './asad-sections';
 import { AsadCategoryTiles, AsadMobileNav } from './components/AsadNavigation';
 import { AsadCatering } from './components/AsadCatering';
+import { readStorefrontConfig, type StorefrontConfig } from './storefront-config';
+
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { CategoryNav } from './components/CategoryNav';
@@ -53,6 +55,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 /** Dishes whose photos load first: the first row or two of the first section. */
 const FIRST_PHOTOS = 4;
 
+const DEFAULT_STOREFRONT_CONFIG = readStorefrontConfig(null);
+
 export interface SabahAppProps {
   restaurantInfo?: RestaurantInfo;
   menuCategories?: MenuCategory[];
@@ -73,6 +77,8 @@ export interface SabahAppProps {
   customColors?: { page: boolean; card: boolean; price: boolean };
   /** The restaurant's permanent id; it scopes the visitor's cart. */
   publicId?: string;
+  branchKey?: string;
+  menuKey?: string;
   /** Current offers, for the strip in the middle of the menu. */
   offers?: MenuOffer[];
   /** How the automatic "offers & savings" section orders discounted dishes. */
@@ -83,6 +89,7 @@ export interface SabahAppProps {
   sectionOrder?: string[];
   /** Offers inside the menu (after the second category) or in their own place. */
   offersInsideMenu?: boolean;
+  storefrontConfig?: StorefrontConfig;
   heroEffect?: string;
   /** Milliseconds each hero slide stays; the effect's own pace when absent. */
   heroIntervalMs?: number;
@@ -101,11 +108,14 @@ export default function App({
   qrDataUri = null,
   imageLayout = 'grid',
   publicId,
+  branchKey,
+  menuKey,
   offers = [],
   offersSort = 'PERCENT',
   offersRefreshAt = null,
   sectionOrder = ['hero', 'menu', 'offers', 'reviews', 'location'],
   offersInsideMenu = true,
+  storefrontConfig = DEFAULT_STOREFRONT_CONFIG,
   heroEffect = 'slide',
   heroIntervalMs,
   dishEffect = 'zoom',
@@ -153,8 +163,11 @@ export default function App({
   const baseCategories = menuCategories ?? DEFAULT_CATEGORIES;
   const MENU_ITEMS: MenuItem[] = menuItems ?? DEFAULT_ITEMS;
   const MENU_CATEGORIES = useMemo(
-    () => isAsad ? asadCategories(baseCategories, MENU_ITEMS) : baseCategories,
-    [baseCategories, isAsad, MENU_ITEMS],
+    () => isAsad ? asadCategories(baseCategories, MENU_ITEMS).filter(({ id }) =>
+      (id !== 'smart-popular' || storefrontConfig.popularSection) &&
+      (id !== 'smart-new' || storefrontConfig.classicsSection)
+    ) : baseCategories,
+    [baseCategories, isAsad, MENU_ITEMS, storefrontConfig.popularSection, storefrontConfig.classicsSection],
   );
 
 
@@ -471,7 +484,7 @@ export default function App({
             offerCount={MENU_ITEMS.filter((item) => item.isOffer && !item.isUnavailable).length}
           />
 
-          {isAsad && selectedCategory === 'all' && !searchQuery && activeFilter === 'all' ? (
+          {isAsad && storefrontConfig.categoryDirectory && selectedCategory === 'all' && !searchQuery && activeFilter === 'all' ? (
             <AsadCategoryTiles categories={MENU_CATEGORIES} lang={lang} onSelect={setSelectedCategory} />
           ) : null}
           {isAsad && offersInsideMenu && offers.length > 0 ? (
@@ -654,7 +667,7 @@ export default function App({
       <main className="flex-1">
         {sectionOrder.map((key) => (
           <React.Fragment key={key}>
-            {isAsad && key === 'location' ? <AsadCatering lang={lang} whatsapp={RESTAURANT_INFO.whatsappNumber} /> : null}
+            {isAsad && storefrontConfig.catering && key === 'location' ? <AsadCatering lang={lang} whatsapp={RESTAURANT_INFO.whatsappNumber} /> : null}
             {sections[key] ?? null}
           </React.Fragment>
         ))}
@@ -676,9 +689,9 @@ export default function App({
         onOpenQr={() => setIsQrOpen(true)}
       />
 
-      {isAsad ? (
+      {isAsad ? (storefrontConfig.mobileNavigation ? (
         <AsadMobileNav lang={lang} offersHref={offersHref} cartCount={totalCartCount} onOpenCart={() => setIsCartOpen(true)} />
-      ) : (
+      ) : null) : (
       <div
         data-dock="mobile"
         className="fixed inset-x-3 z-30 md:hidden flex items-center gap-1.5 p-1.5 rounded-[1.25rem] bg-black/55 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/60"
@@ -779,6 +792,7 @@ export default function App({
         onQuickAdd={quickAdd}
         onOpenDish={openSuggested}
         publicId={publicId}
+        checkoutScope={isAsad ? { branchKey, menuKey } : undefined}
       />
 
       <QrCodeModal

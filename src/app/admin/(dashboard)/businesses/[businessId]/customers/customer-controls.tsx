@@ -1,5 +1,8 @@
 'use client';
 
+import type { CustomerOrderStatus } from '@/generated/prisma/enums';
+import { nextOrderStatuses, ORDER_STATUS_LABELS } from '@/lib/order-status';
+
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -51,26 +54,21 @@ export function OffersSignupToggle({ businessId, enabled }: { businessId: string
   );
 }
 
-const STATUS_LABELS = {
-  SENT: 'مرسل · Sent',
-  CONFIRMED: 'مؤكد · Confirmed',
-  CANCELLED: 'ملغى · Cancelled',
-} as const;
-
-export function OrderStatusSelect({ businessId, orderId, status }: { businessId: string; orderId: string; status: keyof typeof STATUS_LABELS }) {
+export function OrderStatusSelect({ businessId, orderId, status, orderType, asad }: { businessId: string; orderId: string; status: CustomerOrderStatus; orderType: string; asad: boolean }) {
   const { pending, notice, run } = useAction();
+  const options = nextOrderStatuses(status, orderType, asad);
   return (
     <>
       <select
         className="admin__input cu__status"
         aria-label="حالة الطلب · Order status"
         value={status}
-        disabled={pending}
+        disabled={pending || options.length === 0}
         onChange={(event) => run(() => setOrderStatusAction(businessId, orderId, event.target.value))}
       >
-        {Object.entries(STATUS_LABELS).map(([value, label]) => (
+        {[status, ...options].map((value) => (
           <option key={value} value={value}>
-            {label}
+            {ORDER_STATUS_LABELS[value]}
           </option>
         ))}
       </select>

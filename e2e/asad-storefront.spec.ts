@@ -57,7 +57,7 @@ test.describe('Asad storefront', () => {
     }
   });
 
-  test('supports bilingual navigation, cart and persistent channel publishing data', async ({ page }, testInfo) => {
+  test('supports bilingual navigation, cart and persistent channel publishing data', async ({ page, request }, testInfo) => {
     test.setTimeout(90_000);
     await page.goto(`/m/${publicId}?lang=ar`);
     const storefront = page.locator('[data-asad-menu]');
@@ -113,6 +113,9 @@ test.describe('Asad storefront', () => {
     await listing.getByRole('button', { name: 'حفظ إعداد القناة' }).click();
     await expect(page.getByRole('row', { name: /HungerStation/ }).getByRole('cell', { name: '43', exact: true })).toBeVisible();
 
+    const channelHistory = page.getByRole('table', { name: 'سجل أسعار HungerStation' });
+    await expect(channelHistory.getByRole('row').filter({ hasText: '42 SAR' }).filter({ hasText: '43 SAR' })).toHaveCount(1);
+
     const downloadReady = page.waitForEvent('download');
     await page.getByRole('link', { name: /تنزيل كتالوج HungerStation/ }).click();
     const download = await downloadReady;
@@ -122,6 +125,63 @@ test.describe('Asad storefront', () => {
     expect(exported.split('\r\n')[0]).not.toMatch(/commission|margin|cost|payment|settlement/i);
 
     await page.goto(`/m/${publicId}?lang=en`);
+    await expect(page.locator('#chicken [data-price]')).toContainText('37');
+
+    const checkout = { items: [{ code: 'CHICKEN', quantity: 2 }] };
+    const quoted = await request.post('/api/checkout/quote', {
+      data: { publicId, orderType: 'takeaway', ...checkout },
+    });
+    expect(quoted.ok()).toBeTruthy();
+    expect(await quoted.json()).toMatchObject({ ok: true, totalMinor: 7400 });
+    const receipt = await request.post('/api/orders', {
+      data: { publicId, orderType: 'takeaway', checkout, deliveryFee: 999, items: [{ code: 'CHICKEN', qty: 2, total: 1 }] },
+    });
+    expect(receipt.status()).toBe(201);
+    const { orderId, trackingPath } = await receipt.json();
+    expect(trackingPath).toMatch(/^\/m\/DG9PP1\/track\/[a-zA-Z0-9_-]{32}$/);
+    const privateStatus = await request.get(trackingPath.replace(publicId, 'DEM001'));
+    expect(privateStatus.status()).toBe(404);
+    const recorded = await db.query('SELECT "totalMinor" FROM customer_orders WHERE id = $1', [orderId]);
+    expect(recorded.rows).toEqual([{ totalMinor: 7400 }]);
+
+    await page.goto(`/admin/businesses/${slug}/orders`);
+    const order = page.locator(`[data-order-row="${orderId}"]`);
+    await expect(order).toContainText('74 SAR');
+    await order.getByRole('combobox', { name: /Order status/ }).selectOption('CONFIRMED');
+    await expect(order).toHaveAttribute('data-status', 'CONFIRMED');
+    await page.getByRole('link', { name: 'مؤكد · Confirmed' }).click();
+    await expect(order).toBeVisible();
+    const orderStatus = order.getByRole('combobox', { name: /Order status/ });
+    await expect(orderStatus.locator('option[value="COMPLETED"]')).toHaveCount(0);
+    await orderStatus.selectOption('PREPARING');
+    await expect(order).toHaveCount(0);
+    await page.getByRole('link', { name: 'قيد التحضير · Preparing' }).click();
+    await orderStatus.selectOption('READY');
+    await expect(order).toHaveCount(0);
+    await page.getByRole('link', { name: 'جاهز · Ready' }).click();
+    await expect(orderStatus.locator('option[value="OUT_FOR_DELIVERY"]')).toHaveCount(0);
+    await orderStatus.selectOption('COMPLETED');
+    await expect(order).toHaveCount(0);
+    await page.getByRole('link', { name: 'مكتمل · Completed' }).click();
+    await expect(orderStatus).toBeDisabled();
+    await page.goto(`${trackingPath}?lang=en`);
+    await expect(page.getByRole('status')).toHaveText('Completed');
+
+
+
+    await page.goto(`/admin/businesses/${slug}/design`);
+    const homepage = page.getByRole('region', { name: /Homepage/ });
+    const directory = homepage.getByRole('checkbox', { name: /Category directory/ });
+    await expect(directory).toBeChecked();
+    await directory.uncheck();
+    await homepage.getByRole('checkbox', { name: /Catering section/ }).uncheck();
+    await homepage.getByRole('button', { name: 'Save homepage settings' }).click();
+    await expect(homepage.getByRole('status')).toContainText('Homepage settings saved');
+    await page.reload();
+    await expect(directory).not.toBeChecked();
+    await page.goto(`/m/${publicId}?lang=en`);
+    await expect(storefront.locator('.asad-tiles')).toHaveCount(0);
+    await expect(storefront.getByRole('heading', { name: 'Corporate catering & gatherings' })).toHaveCount(0);
     await expect(page.locator('#chicken [data-price]')).toContainText('37');
   });
 });

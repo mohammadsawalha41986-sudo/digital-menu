@@ -10,7 +10,7 @@ import { SALES_CHANNELS } from '@/lib/channel-pricing';
 
 export default async function ChannelPricingPage({ params, searchParams }: {
   params: Promise<{ businessId: string }>;
-  searchParams: Promise<{ item?: string; channel?: string }>;
+  searchParams: Promise<{ item?: string; channel?: string; scope?: string }>;
 }) {
   const { businessId } = await params;
   const user = await requireUser();
@@ -22,10 +22,11 @@ export default async function ChannelPricingPage({ params, searchParams }: {
   const business = await prisma.business.findUnique({ where: { id: businessId }, select: { currency: true, publicId: true } });
   if (business?.publicId !== ASAD_MENU_ID) notFound();
 
-  const { item, channel } = await searchParams;
+  const { item, channel, scope } = await searchParams;
+  const draft = scope === 'draft';
   const selectedChannel = typeof channel === 'string' && isSalesChannel(channel) ? channel : SALES_CHANNELS[0];
   const catalogue = roleAtLeast(context.role, 'EDITOR')
-    ? await getChannelCatalogue(user, businessId, typeof item === 'string' ? item : undefined).catch((error) => {
+    ? await getChannelCatalogue(user, businessId, typeof item === 'string' ? item : undefined, selectedChannel, draft).catch((error) => {
       if (error instanceof ChannelListingError || error instanceof TenantAccessError) notFound();
       throw error;
     })
@@ -39,7 +40,7 @@ export default async function ChannelPricingPage({ params, searchParams }: {
           <p className="admin__subtitle">أدخل رسوم اتفاقيتك لكل قناة. تُحتسب النسب على سعر الصنف بعد خصم المطعم، وتبقى المقارنة في هذه الصفحة حتى إغلاقها.</p>
         </div>
       </header>
-      {catalogue ? <ChannelCatalogue businessId={businessId} channel={selectedChannel} catalogue={catalogue} /> : null}
+      {catalogue ? <ChannelCatalogue businessId={businessId} channel={selectedChannel} catalogue={catalogue} draft={draft} /> : null}
       <h2 lang="ar" dir="rtl">حاسبة تسعير مستقلة</h2>
       <ChannelCalculator businessId={businessId} currency={business.currency} />
     </>

@@ -292,6 +292,7 @@ model BrandTheme {
   /// Offers shown inside the menu (after the second category) rather than
   /// in their own place in sectionOrder.
   offersInsideMenu Boolean  @default(true)
+  storefrontConfig Json?
   /// slide | fade | zoom | pan | flip | story
   heroEffect       String   @default("slide")
   /// none | zoom | kenburns | shine | float | tilt
@@ -742,9 +743,27 @@ model ChannelListing {
 
   item MenuItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
+  priceHistory ChannelPriceHistory[]
+
   @@id([itemId, channel])
   @@index([channel])
   @@map("channel_listings")
+}
+
+/// The listing owns tenant scope; retain the currency used for each change.
+model ChannelPriceHistory {
+  id            String   @id @default(cuid())
+  itemId        String
+  channel       String
+  currency      String
+  previousMinor Int?
+  priceMinor    Int
+  changedAt     DateTime @default(now())
+
+  listing ChannelListing @relation(fields: [itemId, channel], references: [itemId, channel], onDelete: Cascade)
+
+  @@index([itemId, channel, changedAt])
+  @@map("channel_price_history")
 }
 
 model MenuItemImage {
@@ -1566,6 +1585,10 @@ enum CustomerOrderStatus {
   SENT
   CONFIRMED
   CANCELLED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  COMPLETED
 }
 
 /// A restaurant's customer, one per phone number. Created by an order that
@@ -1608,6 +1631,7 @@ model CustomerOrder {
   id         String              @id @default(cuid())
   businessId String
   customerId String?
+  trackingTokenHash String? @unique
   status     CustomerOrderStatus @default(SENT)
 
   /// takeaway, dineIn or delivery.

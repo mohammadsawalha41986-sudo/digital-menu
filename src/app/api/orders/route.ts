@@ -1,4 +1,7 @@
 import { NextResponse } from 'next/server';
+import { createOrderTracking } from '@/server/checkout/tracking';
+import { checkoutQuoteSchema, quoteCheckout } from '@/server/checkout/quote';
+import { minorUnitDigits } from '@/lib/money';
 import { parsePublicId } from '@/lib/public-id';
 import { recordMenuOrder, type MenuOrderInput } from '@/server/customers/record';
 import { RULES, clientIdentity, consume } from '@/server/security/rate-limit';
@@ -30,6 +33,28 @@ export async function POST(request: Request) {
 
   if (consume(RULES.menuOrders, `${clientIdentity(request)}:${publicId}`).limited) {
     return new NextResponse(null, { status: 429 });
+  }
+
+  if ('checkout' in body) {
+    const checkout = body.checkout;
+    if (typeof checkout !== 'object' || checkout === null) return new NextResponse(null, { status: 400 });
+    const parsed = checkoutQuoteSchema.safeParse({ ...checkout, publicId, orderType: body.orderType });
+    if (!parsed.success) return new NextResponse(null, { status: 400 });
+    const quote = await quoteCheckout(parsed.data);
+    if (!quote.ok) return NextResponse.json({ code: quote.code }, { status: 422 });
+    const divisor = 10 ** minorUnitDigits(quote.currency);
+    const tracking = createOrderTracking();
+    const orderId = await recordMenuOrder(publicId, {
+      ...body,
+      orderType: parsed.data.orderType,
+      items: quote.items.map(({ code, quantity, lineMinor }) => ({
+        code, qty: quantity, total: lineMinor / divisor,
+      })),
+      deliveryFee: quote.deliveryMinor / divisor,
+    }, { trackingTokenHash: tracking.hash });
+    return orderId
+      ? NextResponse.json({ orderId, quote, trackingPath: `/m/${publicId}/track/${tracking.token}` }, { status: 201, headers: { 'Cache-Control': 'no-store' } })
+      : new NextResponse(null, { status: 422 });
   }
 
   try {

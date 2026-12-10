@@ -592,6 +592,7 @@ const BRAND_SELECT = {
   imageShape: true,
   sectionOrder: true,
   offersInsideMenu: true,
+  storefrontConfig: true,
   heroEffect: true,
   dishEffect: true,
   backgroundStyle: true,

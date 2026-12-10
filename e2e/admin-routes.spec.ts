@@ -34,6 +34,7 @@ const GLOBAL_ROUTES = [
 const BUSINESS_ROUTES = [
   '',
   '/analytics',
+  '/orders',
   '/branches',
   '/brand',
   '/data',

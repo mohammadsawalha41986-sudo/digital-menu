@@ -17,12 +17,13 @@ type Listing = {
   version: string;
 };
 
-export function ListingForm({ businessId, itemId, channel, currency, listing }: {
+export function ListingForm({ businessId, itemId, channel, currency, listing, draft }: {
   businessId: string;
   itemId: string;
   channel: string;
   currency: string;
   listing?: Listing;
+  draft: boolean;
 }) {
   const [state, submit, pending] = useActionState(
     (_state: ActionState, data: FormData) => saveChannelListingAction(businessId, data), {},
@@ -43,6 +44,7 @@ export function ListingForm({ businessId, itemId, channel, currency, listing }: 
       const data = new FormData(event.currentTarget);
       startTransition(() => submit(data));
     }}>
+      {draft ? <input type="hidden" name="scope" value="draft" /> : null}
       <input type="hidden" name="itemId" value={itemId} />
       <input type="hidden" name="channel" value={channel} />
       <input type="hidden" name="version" value={listing?.version ?? ''} />
@@ -55,7 +57,7 @@ export function ListingForm({ businessId, itemId, channel, currency, listing }: 
           </label>
         ))}
       </div>
-      <label><input type="checkbox" name="available" defaultChecked={listing?.available ?? true} /> متاح في هذه القناة</label>
+      {!draft ? <label><input type="checkbox" name="available" defaultChecked={listing?.available ?? true} /> متاح في هذه القناة</label> : null}
       <button className="admin__button" type="submit" disabled={pending}>{pending ? 'جارٍ الحفظ…' : 'حفظ إعداد القناة'}</button>
       {state.error ? <p role="alert">{state.error}</p> : null}
       {state.message ? <p role="status">{state.message}</p> : null}

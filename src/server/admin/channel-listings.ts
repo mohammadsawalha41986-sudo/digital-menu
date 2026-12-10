@@ -26,6 +26,11 @@ const catalogueItem = {
   category: { isActive: true, menu: { status: 'ACTIVE', currentVersionId: { not: null } } },
 } satisfies Prisma.MenuItemWhereInput;
 
+const classicsDraftItem = {
+  availability: 'HIDDEN',
+  category: { menu: { status: 'DRAFT', key: 'asad-classics-draft' } },
+} satisfies Prisma.MenuItemWhereInput;
+
 const itemFields = {
   id: true,
   itemCode: true,
@@ -36,29 +41,44 @@ const itemFields = {
   costMinor: true,
 } satisfies Prisma.MenuItemSelect;
 
-export async function getChannelCatalogue(user: AuthenticatedUser, businessId: string, itemId?: string) {
+export async function getChannelCatalogue(
+  user: AuthenticatedUser,
+  businessId: string,
+  itemId?: string,
+  channel: SalesChannel = SALES_CHANNELS[0],
+  draft = false,
+) {
   const context = await asadContext(user, businessId);
-  const scope = { ...catalogueItem, businessId: context.businessId };
+  const scope = { ...(draft ? classicsDraftItem : catalogueItem), businessId: context.businessId };
   const items = await prisma.menuItem.findMany({ where: scope, select: itemFields, orderBy: [{ nameAr: 'asc' }, { id: 'asc' }] });
   const selected = itemId ? items.find((item) => item.id === itemId) : items[0];
-  if (itemId && !selected) throw new ChannelListingError('الصنف غير موجود في الكتالوج المنشور.');
+  if (itemId && !selected) throw new ChannelListingError('الصنف غير موجود في الكتالوج المحدد.');
 
   const listings = selected
     ? await prisma.channelListing.findMany({ where: { itemId: selected.id, item: scope } })
     : [];
-  return { items, selected, listings };
+  const priceHistory = selected
+    ? await prisma.channelPriceHistory.findMany({
+      where: { itemId: selected.id, channel, listing: { item: scope } },
+      select: { id: true, currency: true, previousMinor: true, priceMinor: true, changedAt: true },
+      orderBy: [{ changedAt: 'desc' }, { id: 'desc' }],
+      take: 20,
+    })
+    : [];
+  return { items, selected, listings, priceHistory };
 }
 
 export async function saveChannelListing(user: AuthenticatedUser, businessId: string, data: FormData) {
   const context = await asadContext(user, businessId);
   const channel = String(data.get('channel') ?? '');
   if (!isSalesChannel(channel)) throw new ChannelListingError('اختر قناة بيع معتمدة.');
-  const itemScope = { ...catalogueItem, businessId: context.businessId };
+  const draft = data.get('scope') === 'draft';
+  const itemScope = { ...(draft ? classicsDraftItem : catalogueItem), businessId: context.businessId };
   const item = await prisma.menuItem.findFirst({
     where: { ...itemScope, id: String(data.get('itemId') ?? '') },
     select: { id: true, currency: true },
   });
-  if (!item) throw new ChannelListingError('الصنف غير موجود في الكتالوج المنشور.');
+  if (!item) throw new ChannelListingError('الصنف غير موجود في الكتالوج المحدد.');
 
   function parseField(key: string, currency: string) {
     const value = parsePriceToMinor(String(data.get(key) ?? ''), currency);
@@ -74,7 +94,7 @@ export async function saveChannelListing(user: AuthenticatedUser, businessId: st
     commissionBps: parseField('commission', 'SAR'),
     paymentBps: parseField('payment', 'SAR'),
     feeTaxBps: parseField('feeTax', 'SAR'),
-    available: data.get('available') === 'on',
+    available: !draft && data.get('available') === 'on',
   };
 
   if (!estimateChannelPricing({
@@ -107,8 +127,19 @@ export async function saveChannelListing(user: AuthenticatedUser, businessId: st
         if (result.count === 0) throw new ChannelListingError(conflict);
       } else {
         const activeItem = await tx.menuItem.findFirst({ where: { ...itemScope, id: item.id }, select: { id: true } });
-        if (!activeItem) throw new ChannelListingError('الصنف غير موجود في الكتالوج المنشور.');
+        if (!activeItem) throw new ChannelListingError('الصنف غير موجود في الكتالوج المحدد.');
         await tx.channelListing.create({ data: { ...identity, ...values } });
+      }
+
+      if (previous?.priceMinor !== values.priceMinor) {
+        await tx.channelPriceHistory.create({
+          data: {
+            ...identity,
+            currency: item.currency,
+            previousMinor: previous?.priceMinor ?? null,
+            priceMinor: values.priceMinor,
+          },
+        });
       }
 
       await tx.auditLog.create({

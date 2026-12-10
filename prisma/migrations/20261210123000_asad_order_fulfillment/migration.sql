@@ -1,0 +1,4 @@
+ALTER TYPE "CustomerOrderStatus" ADD VALUE 'PREPARING';
+ALTER TYPE "CustomerOrderStatus" ADD VALUE 'READY';
+ALTER TYPE "CustomerOrderStatus" ADD VALUE 'OUT_FOR_DELIVERY';
+ALTER TYPE "CustomerOrderStatus" ADD VALUE 'COMPLETED';
