@@ -1,4 +1,5 @@
 import { CONFIRMED_ORDER_STATUSES } from '@/lib/order-status';
+import { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db/client';
 import { requireTenantContext, type AuthenticatedUser } from '@/server/tenancy/context';
 import { rangeStart, type TimeRange } from './report';
@@ -12,7 +13,7 @@ export async function buildOrderReport(user: AuthenticatedUser, businessId: stri
   };
   const confirmed = { ...where, status: { in: CONFIRMED_ORDER_STATUSES } };
 
-  const [confirmedByCurrency, cancelledCount, bestSellers, previousConfirmed] = await Promise.all([
+  const [confirmedByCurrency, cancelledCount, bestSellers, previousConfirmed, visits, returningCustomers] = await Promise.all([
     prisma.customerOrder.groupBy({
       by: ['currency'],
       where: confirmed,
@@ -37,11 +38,29 @@ export async function buildOrderReport(user: AuthenticatedUser, businessId: stri
         },
       },
     }) : null,
+    prisma.analyticsEvent.count({ where: { ...where, eventType: { in: ['profile_view', 'branch_view'] } } }),
+    prisma.$queryRaw<{ count: number }[]>`
+      SELECT CAST(count(*) AS integer) AS count
+      FROM (
+        SELECT "customerId"
+        FROM customer_orders
+        WHERE "businessId" = ${context.businessId}
+          AND "customerId" IS NOT NULL
+          AND status IN (${Prisma.join(CONFIRMED_ORDER_STATUSES.map((status) => Prisma.sql`${status}::"CustomerOrderStatus"`))})
+          AND "createdAt" < ${now}
+        GROUP BY "customerId"
+        HAVING count(*) > 1
+          ${start ? Prisma.sql`AND max("createdAt") >= ${start}` : Prisma.empty}
+      ) AS returning_customers
+    `,
   ]);
 
+  const confirmedCount = confirmedByCurrency.reduce((sum, row) => sum + row._count._all, 0);
   return {
-    confirmedCount: confirmedByCurrency.reduce((sum, row) => sum + row._count._all, 0),
+    confirmedCount,
     cancelledCount,
+    orderToVisitRate: visits > 0 ? confirmedCount / visits : null,
+    returningCustomers: returningCustomers[0]?.count ?? 0,
     previousConfirmed,
     currencies: confirmedByCurrency.map((row) => ({
       currency: row.currency,

@@ -217,15 +217,28 @@ describe.skipIf(!databaseReachable)('confirmed order performance', () => {
       },
     });
 
-    await order(1, 'CONFIRMED', 'SAR', 3500, 3);
+    const returning = await prisma.customer.create({ data: { businessId, phone: '966555000321' } });
+    const cancelledOnly = await prisma.customer.create({ data: { businessId, phone: '966555000322' } });
+    const current = await order(1, 'CONFIRMED', 'SAR', 3500, 3);
+    const cancelled = await order(4, 'CANCELLED', 'SAR', 9999, 99);
+    const firstVisit = await order(8, 'CONFIRMED', 'SAR', 1000, 1);
+    await prisma.customerOrder.updateMany({
+      where: { id: { in: [current.id, firstVisit.id] } },
+      data: { customerId: returning.id },
+    });
+    await prisma.customerOrder.update({ where: { id: cancelled.id }, data: { customerId: cancelledOnly.id } });
+    await prisma.analyticsEvent.createMany({
+      data: ['profile_view', 'branch_view', 'category_view', 'profile_view'].map((eventType, index) => ({
+        businessId, eventType, createdAt: new Date(now.getTime() - (index === 3 ? 9 : 1) * day),
+      })),
+    });
     await order(2, 'CONFIRMED', 'AED', 1000, 1);
     await order(3, 'CONFIRMED', 'SAR', 4900, 1);
-    await order(4, 'CANCELLED', 'SAR', 9999, 99);
     await order(5, 'SENT', 'SAR', 9999, 99);
-    await order(8, 'CONFIRMED', 'SAR', 1000, 1);
 
     await expect(buildOrderReport(user, businessId, '7d', now)).resolves.toEqual({
       confirmedCount: 3, cancelledCount: 1, previousConfirmed: 1,
+      orderToVisitRate: 1.5, returningCustomers: 1,
       currencies: [
         { currency: 'AED', totalMinor: 1000, averageMinor: 1000 },
         { currency: 'SAR', totalMinor: 8400, averageMinor: 4200 },

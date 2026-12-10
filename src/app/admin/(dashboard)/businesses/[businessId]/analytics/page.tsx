@@ -68,6 +68,11 @@ export default async function AnalyticsPage({
         <div className="admin__cards">
           <Metric label="Confirmed orders" value={orders.confirmedCount} />
           <Metric label="Cancelled orders" value={orders.cancelledCount} />
+          <Metric label="Returning customers · العملاء العائدون" value={orders.returningCustomers} />
+          {orders.orderToVisitRate !== null ? <Metric
+            label="Confirmed orders per menu visit · الطلبات المؤكدة لكل زيارة"
+            value={new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 }).format(orders.orderToVisitRate)}
+          /> : null}
           {orders.previousConfirmed !== null ? <Metric label="Confirmed in previous period" value={orders.previousConfirmed} /> : null}
         </div>
         {orders.currencies.length > 0 ? (
@@ -117,7 +122,7 @@ export default async function AnalyticsPage({
   );
 }
 
-function Metric({ label, value }: { label: string; value: number }) {
+function Metric({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="admin__card">
       <span className="admin__metric">{value}</span>
