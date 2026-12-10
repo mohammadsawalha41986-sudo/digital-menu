@@ -791,6 +791,8 @@ export async function saveHeroBannerAction(
       ctaLabelAr: text('ctaLabelAr'),
       ctaLabelEn: text('ctaLabelEn'),
       ctaUrl: text('ctaUrl'),
+      startsLocal: formData.has('startsLocal') ? text('startsLocal') : undefined,
+      endsLocal: formData.has('endsLocal') ? text('endsLocal') : undefined,
       overlay: Number(text('overlay') || 0),
       isVisible: formData.get('isVisible') === 'on',
       focalX: num(formData.get('focalX')),

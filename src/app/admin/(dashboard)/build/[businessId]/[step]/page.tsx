@@ -37,6 +37,7 @@ import {
   uploadHeroBannerAction,
 } from '@/server/admin/media-actions';
 import { listHeroBanners, MAX_BANNERS } from '@/server/admin/hero-banners';
+import { formatLocalDateTime } from '@/server/offers/datetime';
 import { derivativeUrl } from '@/server/media/derivatives';
 import { aiConfigured } from '@/server/ai/menu-ai';
 import { aiCaloriesAction, aiDescribeAction, aiTranslateAction } from '@/server/admin/ai-actions';
@@ -317,6 +318,8 @@ async function renderStep(context: StepContext) {
               ctaLabelAr: banner.ctaLabelAr ?? '',
               ctaLabelEn: banner.ctaLabelEn ?? '',
               ctaUrl: banner.ctaUrl ?? '',
+              startsLocal: formatLocalDateTime(banner.startsAt, parseWorkingHours(business.workingHours)?.timezone ?? 'Asia/Riyadh'),
+              endsLocal: formatLocalDateTime(banner.endsAt, parseWorkingHours(business.workingHours)?.timezone ?? 'Asia/Riyadh'),
               overlay: banner.overlay,
               focalX: banner.focalX,
               focalY: banner.focalY,

@@ -289,7 +289,7 @@ test.describe('a new restaurant, start to finish', () => {
     await expect(page.getByLabel('Price (SAR)')).toHaveValue('21');
   });
 
-  test('step 6: a hero banner is uploaded, captioned, kept after a reload, and leads the menu', async ({ page }) => {
+  test('step 6: a hero banner is uploaded, captioned, kept after a reload, and leads the menu', async ({ page }, testInfo) => {
     await signIn(page);
     await page.goto(`/admin/build/${businessId}/images`);
     const hero = page.getByRole('region', { name: 'Hero banners' });
@@ -300,11 +300,17 @@ test.describe('a new restaurant, start to finish', () => {
     await banner.getByLabel('العنوان · Heading (AR)').fill('عرض الغداء');
     await banner.getByLabel('نص الزر · Button (AR)').fill('شاهد المنيو');
     await banner.getByLabel('رابط الزر · Button link').fill('#menu-section');
+    await banner.getByLabel(/Campaign starts/).fill('2020-01-01T12:00');
+    await banner.getByLabel(/Campaign ends/).fill('2090-01-01T18:00');
     await banner.getByRole('button', { name: /Save banner/ }).click();
     await expect(banner.getByRole('status')).toContainText('Banner saved');
 
     await page.reload();
     await expect(page.getByRole('region', { name: 'Hero banners' }).getByLabel('العنوان · Heading (AR)')).toHaveValue('عرض الغداء');
+    await expect(banner.getByLabel(/Campaign starts/)).toHaveValue('2020-01-01T12:00');
+    await expect(banner.getByLabel(/Campaign ends/)).toHaveValue('2090-01-01T18:00');
+    await banner.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath('asad-banner-campaign-editor.png'), animations: 'disabled' });
 
     await page.goto(`/admin/preview/${businessId}?lang=ar`);
     await expect(page.locator('h2, h1').filter({ hasText: 'عرض الغداء' }).first()).toBeVisible();

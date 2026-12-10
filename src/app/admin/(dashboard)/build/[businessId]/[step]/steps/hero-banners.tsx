@@ -23,6 +23,8 @@ export interface BannerView {
   ctaLabelAr: string;
   ctaLabelEn: string;
   ctaUrl: string;
+  startsLocal: string;
+  endsLocal: string;
   overlay: number;
   focalX: number | null;
   focalY: number | null;
@@ -302,6 +304,14 @@ function BannerEditor({
           <label className="admin__field">
             <span>رابط الزر · Button link</span>
             <input className="admin__input" name="ctaUrl" dir="ltr" placeholder="https://… / tel:… / #menu-section" defaultValue={banner.ctaUrl} />
+          </label>
+          <label className="admin__field">
+            <span>بداية الحملة · Campaign starts</span>
+            <input className="admin__input" type="datetime-local" name="startsLocal" dir="ltr" defaultValue={banner.startsLocal} />
+          </label>
+          <label className="admin__field">
+            <span>نهاية الحملة · Campaign ends</span>
+            <input className="admin__input" type="datetime-local" name="endsLocal" dir="ltr" defaultValue={banner.endsLocal} />
           </label>
           <label className="admin__field">
             <span>

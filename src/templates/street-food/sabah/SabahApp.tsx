@@ -582,7 +582,7 @@ export default function App({
                 <React.Fragment key={cat.id}>
                 <section
                   id={cat.id}
-                  data-category={cat.id}
+                  data-category={categoryPage ? undefined : cat.id}
                   className="space-y-3 sm:space-y-6 sf-scroll-target"
                 >
                   {/* Category Header with Scroll Reveal */}
@@ -735,7 +735,7 @@ export default function App({
           <>
             <nav className="asad-catalogue-breadcrumb" aria-label={isAr ? 'مسار التنقل' : 'Breadcrumb'}>
               <Link href={`${homeHref}#menu-section`}>{isAr ? 'المنيو' : 'Menu'}</Link>
-              {detailItem && currentCategory ? <Link href={categoryHref(currentCategory.id)!}>{isAr ? currentCategory.nameAr : currentCategory.nameEn}</Link> : null}
+              {detailItem && currentCategory ? <Link href={categoryHref(currentCategory.id)!} prefetch={false}>{isAr ? currentCategory.nameAr : currentCategory.nameEn}</Link> : null}
             </nav>
             {detailItem ? (
               <ItemCustomizeModal

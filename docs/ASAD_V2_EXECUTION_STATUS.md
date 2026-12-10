@@ -36,7 +36,7 @@ PostgreSQL reports 45 migrations applied. An older seeded backup was restored to
 
 The new checkout path reprices structured orders on the server. The existing WhatsApp handoff and legacy order capture remain available for clients that do not provide a structured checkout. The new tracking link shows fulfillment state and timestamp. Customer order history, notifications, and confirmed payment remain open.
 
-The follow-on storefront work is tracked in the [V3 inventory and execution matrix](ASAD_V3_EXISTING_FEATURES.md).
+The follow-on release verified a 46th additive Prisma migration for campaign dates against a seeded restore and added real category and product page events. The follow-on storefront work is tracked in the [V3 inventory and execution matrix](ASAD_V3_EXISTING_FEATURES.md).
 
 ## Phases 2–10
 

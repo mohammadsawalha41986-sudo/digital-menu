@@ -526,6 +526,9 @@ model HeroBanner {
   /// Darkening behind the text, 0-60 (%). 0 shows the photo as it is.
   overlay Int @default(0)
 
+  startsAt DateTime?
+  endsAt   DateTime?
+
   /// Crop points, 0-1, for wide screens and for phones; one photo, two crops.
   focalX       Float?
   focalY       Float?

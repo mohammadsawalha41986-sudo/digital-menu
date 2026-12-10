@@ -82,6 +82,19 @@ export async function renderProfile(
   // Recorded after the response is sent, so counting never delays the menu
   // and never turns a failed write into an error page (master spec §112).
   if (!options.preview) after(async () => {
+    const detailKey = profile.storefrontItem ?? profile.storefrontCategory;
+    if (detailKey) {
+      await recordEventByPublicId({
+        publicId: profile.publicId,
+        eventType: profile.storefrontItem ? 'item_view' : 'category_view',
+        targetKey: detailKey,
+        branchKey: profile.activeBranchKey,
+        locale,
+        headers: headerStore,
+      });
+      return;
+    }
+
     await recordEventByPublicId({
       publicId: profile.publicId,
       eventType: profile.activeBranchKey ? 'branch_view' : 'profile_view',

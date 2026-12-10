@@ -19,7 +19,7 @@ The reference URL returned HTTP 403 to the environment's trusted HTTP client. Ch
 | --- | --- | --- |
 | Baseline inventory | COMPLETED & VERIFIED | Existing public routes, administrative surfaces, data models and V2 order, loyalty and channel workflows inventoried before V3 source edits. |
 | Reference review | BLOCKED | Both viewport attempts failed at the reference host. The existing public Asad URL returned HTTP 200, but the browser could not establish a trusted connection for visual inspection. |
-| Brand and homepage | PARTIALLY IMPLEMENTED | Asad palette and responsive category tile grid in `asad.css`, original stored restaurant identity, media and existing homepage options. Campaign scheduling and dedicated links for each banner are still open. |
+| Brand and homepage | PARTIALLY IMPLEMENTED | Asad palette and responsive category tile grid in `asad.css`, original stored restaurant identity, media and existing homepage options. The existing banner editor now stores optional campaign start and end dates and accepts its bilingual CTA and destination. Dedicated catalogue destination pickers remain open. |
 | Category and product navigation | PARTIALLY IMPLEMENTED | Public routes under `/m/[publicId]/category` and `/m/[publicId]/item` use the existing published profile and branch filters. Product details reuse existing option, modifier, price and upsell logic. Category photos appear when provided. Category sorting by menu order, name and price is implemented. Browser Back returned to the category, with exact scroll restoration still open. |
 | Cards and food photography | PARTIALLY IMPLEMENTED | Customer cards and details use persisted food assets, responsive image sources and focal data. Product cards link to independent detail pages and keep the quick order control. Original-image crop and preview acceptance remains open. |
 | Existing services and sales channels | PARTIALLY IMPLEMENTED | Permanent menu entry points, WhatsApp, QR, cart, channel isolation, pricing and admin flows remain in place. See the V2 matrix for release-wide coverage. |
@@ -29,8 +29,13 @@ The reference URL returned HTTP 403 to the environment's trusted HTTP client. Ch
 
 ## Verification on isolated PostgreSQL
 
-- Official Prisma migration deployment brought the unit and integration database to 45 applied migrations. V3 adds no schema migration.
+- The storefront routes and branch selector require no new schema. The banner campaign adds migration `20261210130000_hero_banner_schedule`, which was applied to an isolated seeded restore. The pre- and post-migration databases matched at 10 restaurants, 137 menu items, 175 media records and the same aggregate base price. Prisma reported all 46 migrations applied.
 - ESLint, TypeScript and the optimized production build passed. Vitest passed all 1,054 tests in 103 files.
 - The production-browser storefront journey verified the English category, ingredient search, the Arabic product page and cart, browser Back, a published named menu, an inactive route target, branch-hidden items, base-price independence, server quotes, fulfillment, private tracking and loyalty. The desktop and mobile screenshots come from the isolated fixture, which has no licensed restaurant media.
 - The navigation follow-up passed ESLint, TypeScript, the build, the 1,054-test suite and all three focused production-browser scenarios. Category sorting and both directions of branch selection were verified, including the persisted admin switch. The preceding 23-case management and storefront run had 22 passing cases and one existing mobile layout skip.
+- The campaign build passed ESLint, TypeScript, all 1,055 Vitest cases, and 18 production-browser cases. Integration checks verified future, expired and active campaigns and rejected invalid dates. The browser verified date persistence and published product view recording.
 - Hosted CI, live restaurant media parity, the comparative visual review and Railway acceptance are tracked separately.
+
+## Campaign rollback
+
+The migration adds two nullable columns and a check constraint. After confirming database compatibility on staging, rolling back to the verified navigation release `d8b0e81` leaves the additive columns in place. Scheduled visibility is only enforced in versions that read them. Confirm active campaign visibility before switching versions. For a database recovery, restore the pre-migration backup into a separate schema or instance and verify counts and public menu behavior before redirecting traffic. Production backups and the production media restore remain release prerequisites.

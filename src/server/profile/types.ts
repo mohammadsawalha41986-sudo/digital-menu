@@ -271,6 +271,7 @@ export interface PublicProfile {
   autoUpsell?: boolean;
   /** The next instant a discount starts or ends (ISO), so an open page can refresh. */
   offersRefreshAt?: string | null;
+  heroRefreshAt?: string | null;
   downloads: PublicDownload[];
 }
 

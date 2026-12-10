@@ -152,6 +152,8 @@ async function loadProfile(
           ctaLabelAr: true,
           ctaLabelEn: true,
           ctaUrl: true,
+          startsAt: true,
+          endsAt: true,
           overlay: true,
           focalX: true,
           focalY: true,
@@ -471,7 +473,13 @@ async function loadProfile(
     autoUpsell: business.autoUpsell,
     offersSignup: business.offersSignupEnabled,
     offersRefreshAt: await nextDiscountChange(business.id, sale.now),
+    heroRefreshAt: business.heroBanners
+      .flatMap(({ startsAt, endsAt }) => [startsAt, endsAt])
+      .filter((boundary): boundary is Date => boundary !== null && boundary > sale.now)
+      .sort((a, b) => a.getTime() - b.getTime())[0]?.toISOString() ?? null,
     heroBanners: business.heroBanners.flatMap((banner) => {
+      if (!internal.includeUnpublished &&
+        ((banner.startsAt && banner.startsAt > sale.now) || (banner.endsAt && banner.endsAt <= sale.now))) return [];
       const image = toImage(banner.media);
       if (!image) return [];
       const at = (x: number | null, y: number | null) => (x !== null && y !== null ? objectPosition({ x, y }) : null);

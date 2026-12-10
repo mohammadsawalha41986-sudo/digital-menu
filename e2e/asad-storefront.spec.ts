@@ -94,7 +94,15 @@ test.describe('Asad storefront', () => {
     await page.getByRole('link', { name: 'Half charcoal chicken', exact: true }).click();
     await expect(page).toHaveURL(/\/item\/CHICKEN\?lang=en/);
     await expect(page.getByRole('heading', { name: 'Half charcoal chicken', level: 1 })).toBeVisible();
+    await expect.poll(async () => {
+      const { rowCount } = await db.query(
+        `SELECT 1 FROM analytics_events WHERE "businessId" = $1 AND "eventType" = 'item_view' AND "targetKey" = 'CHICKEN' AND locale = 'en'`,
+        [slug],
+      );
+      return rowCount;
+    }).toBeGreaterThan(0);
     await expect(page.getByRole('button', { name: /Add to Order/ })).toBeEnabled();
+    await page.screenshot({ path: testInfo.outputPath('asad-product-desktop-en.png'), animations: 'disabled' });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('[data-language-switch]').click();
     await expect(page).toHaveURL(/\/item\/CHICKEN\?lang=ar/);
@@ -107,6 +115,7 @@ test.describe('Asad storefront', () => {
     await page.getByRole('button', { name: 'إغلاق السلة' }).click();
     await page.goBack();
     await expect(page).toHaveURL(/\/category\/chicken\?lang=en/);
+    await page.screenshot({ path: testInfo.outputPath('asad-category-mobile-en.png'), animations: 'disabled' });
     expect((await request.get(`/m/${publicId}/category/missing`)).status()).toBe(404);
     expect((await request.get(`/m/${publicId}/item/CHICKEN?branch=missing`)).status()).toBe(404);
 
@@ -214,6 +223,7 @@ test.describe('Asad storefront', () => {
     const homepage = page.getByRole('region', { name: /Homepage/ });
     const directory = homepage.getByRole('checkbox', { name: /Category directory/ });
     await expect(directory).toBeChecked();
+    await page.screenshot({ path: testInfo.outputPath('asad-admin-homepage-settings.png'), animations: 'disabled' });
     await directory.uncheck();
     await homepage.getByRole('checkbox', { name: /Catering section/ }).uncheck();
     await homepage.getByRole('button', { name: 'Save homepage settings' }).click();

@@ -39,7 +39,7 @@ export function profileToSabah(profile: PublicProfile): {
   offers: MenuOffer[];
   /** How the automatic offers section orders discounted dishes. */
   offersSort: OfferSort;
-  /** When a discount next starts or ends (ISO), or null. */
+  /** When a discount or banner next starts or ends (ISO), or null. */
   offersRefreshAt: string | null;
 } {
   const categoriesAll = profile.menus.flatMap((menu) =>
@@ -224,7 +224,8 @@ export function profileToSabah(profile: PublicProfile): {
           ].slice(0, 6),
     heroIntervalMs: Math.min(15, Math.max(3, profile.heroIntervalSec ?? 6)) * 1000,
     offersSort: profile.offersSort ?? 'PERCENT',
-    offersRefreshAt: profile.offersRefreshAt ?? null,
+    offersRefreshAt: [profile.offersRefreshAt, profile.heroRefreshAt]
+      .filter((boundary): boundary is string => Boolean(boundary)).sort()[0] ?? null,
   };
 }
 

@@ -64,6 +64,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenQr, categoryHref, to
                 <li key={cat.id}>
                   <Link
                     href={categoryHref?.(cat.id) ?? `#${cat.id}`}
+                    prefetch={categoryHref ? false : undefined}
                     className="inline-block rounded-full border border-emerald-950 bg-stone-900/60 px-3 py-1.5 text-xs font-bold text-stone-200 transition-colors hover:border-amber-500/60 hover:text-amber-400"
                   >
                     {isAr ? cat.nameAr : cat.nameEn}

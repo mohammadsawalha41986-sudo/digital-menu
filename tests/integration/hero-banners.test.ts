@@ -129,4 +129,26 @@ describe.skipIf(!databaseReachable)('hero banners', () => {
     expect(sabah.slides).toHaveLength(1);
     expect(sabah.slides[0]).toMatchObject({ headlineAr: 'عرض الغداء', imageMobilePosition: '80.0% 60.0%', overlay: 30 });
   });
+
+  it('publishes only during the campaign window and exposes its next boundary', async () => {
+    const banner = await prisma.heroBanner.findFirstOrThrow({ where: { businessId, isVisible: true } });
+    const fields = { headingAr: 'عرض الغداء', isVisible: true };
+    const saved = await updateHeroBanner(user, businessId, banner.id, { ...fields, startsLocal: '2090-01-01T12:00' });
+    expect(saved.startsAt?.toISOString()).toBe('2090-01-01T09:00:00.000Z');
+    let profile = await getPublicProfile(publicId);
+    expect(profile?.heroBanners).toHaveLength(0);
+    expect(profile?.heroRefreshAt).toBe('2090-01-01T09:00:00.000Z');
+    await expect(updateHeroBanner(user, businessId, banner.id, { ...fields, endsLocal: '2089-01-01T12:00' })).rejects.toThrow(/after it starts/);
+    await expect(updateHeroBanner(user, businessId, banner.id, { ...fields, startsLocal: '2090-02-31T12:00' })).rejects.toThrow(/Invalid campaign date/);
+
+    await updateHeroBanner(user, businessId, banner.id, { ...fields, startsLocal: '2001-01-01T12:00', endsLocal: '2001-01-03T12:00' });
+    profile = await getPublicProfile(publicId);
+    expect(profile?.heroBanners).toHaveLength(0);
+    expect(profile?.heroRefreshAt).toBeNull();
+
+    await updateHeroBanner(user, businessId, banner.id, { ...fields, endsLocal: '2090-01-01T12:00' });
+    profile = await getPublicProfile(publicId);
+    expect(profile?.heroBanners.map(({ id }) => id)).toEqual([banner.id]);
+    expect(profileToSabah(profile!).offersRefreshAt).toBe('2090-01-01T09:00:00.000Z');
+  });
 });
