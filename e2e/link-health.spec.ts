@@ -12,6 +12,8 @@ import { openCommandPalette, signIn } from './support/admin';
  * looked.
  */
 
+test.describe.configure({ mode: 'default' });
+
 /** The demo restaurant, found the way an operator finds it. */
 async function openDemoHealth(page: Page) {
   const search = await openCommandPalette(page);
@@ -65,7 +67,7 @@ test('running a check records a definite state for every link', async ({ page })
   await page.getByRole('button', { name: 'Check links now' }).click();
 
   // The action reports what it did, whatever the network allowed.
-  await expect(page.locator('.admin__message')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.admin__message--ok')).toContainText('Checked', { timeout: 30_000 });
 
   const states = await page
     .locator('#links [data-link-status]')

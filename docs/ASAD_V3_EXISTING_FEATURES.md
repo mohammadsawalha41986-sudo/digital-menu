@@ -47,3 +47,7 @@ The existing Railway GitHub integration automatically deployed pushes from the P
 Restoring a release requires separate production authorization. Before selecting a prior Railway deployment, confirm the last pre-change active image (deployment `7568438079` is a successful earlier candidate), verify schema compatibility and preserve the current production database and original media. A database restore is a separate operation and was rehearsed only in isolated PostgreSQL.
 
 Migration `20261210131000_delivery_zone_names` is a local, additive change. A fresh restore was upgraded and a populated legacy band retained its distance and fee. Before any authorized release, verify that a prior build can read the additive schema. An older delivery editor may replace named rows with unnamed rows when saving settings.
+
+## Final local verification
+
+The 240-case Playwright run on `5f012aa` passed 237 cases on the first attempt, passed two on retry and retained the existing desktop-layout skip in the mobile project. The follow-up made category buttons wait for hydration and ran Link Health checks sharing a rate-limit key sequentially. The updated production build then passed all 14 focused browser cases, including both previously flaky flows, both delivery tests and the Asad storefront. ESLint, TypeScript and all 1,056 Vitest tests passed on the final local code. GitHub's two full checks passed on the live remote head `1edcb2b`. All later local commits are held while production auto-deployment remains attached.

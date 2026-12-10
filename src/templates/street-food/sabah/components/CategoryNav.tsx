@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { useSabah } from '../context';
+import { useDishControlsReady, useSabah } from '../context';
 import type { Language } from '../types';
 import { 
   Sparkles, 
@@ -33,6 +33,7 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
 }) => {
   const { categories: MENU_CATEGORIES } = useSabah();
   const isAr = lang === 'ar';
+  const controlsReady = useDishControlsReady();
   const railRef = useRef<HTMLDivElement>(null);
 
   // The active chip stays in view inside the horizontal rail.
@@ -87,6 +88,7 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.95 }}
             type="button"
+            disabled={!controlsReady}
             aria-pressed={selectedCategory === 'all'}
             onClick={() => onSelectCategory('all')}
             className={`focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 relative px-4 py-2 sm:py-2.5 rounded-full sm:rounded-xl text-[13px] sm:text-sm font-black whitespace-nowrap shrink-0 transition-all cursor-pointer flex items-center gap-2 border ${
@@ -119,6 +121,7 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.95 }}
                 type="button"
+                disabled={!controlsReady}
                 aria-pressed={isSelected}
                 title={name}
                 onClick={() => onSelectCategory(cat.id)}
