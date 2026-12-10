@@ -1,8 +1,5 @@
 [data-asad-menu] {
   --brand-color-primary: #0b468c;
-  --brand-menu-page: #fff;
-  --brand-menu-card: #fff;
-  --brand-menu-price: #0b468c;
   --asad-navy: #0b203d;
   --asad-blue: #0b468c;
   --asad-gold: #d5aa55;
@@ -10,10 +7,22 @@
   --asad-text: #1c1c1e;
   --asad-muted: #64748b;
   --brand-font-heading: Cairo, system-ui, sans-serif;
-  --brand-font-body: Cairo, system-ui, sans-serif;
-  background: #f8f9fb;
+  --brand-font-body: Tajawal, Cairo, system-ui, sans-serif;
+  background: var(--brand-menu-page);
   color: var(--asad-navy);
   font-family: var(--brand-font-body);
+}
+
+[data-asad-menu]:not([data-custom-page]) { --brand-menu-page: #f8f9fb; }
+[data-asad-menu]:not([data-custom-card]) { --brand-menu-card: #fff; }
+[data-asad-menu]:not([data-custom-price]) { --brand-menu-price: var(--asad-blue); }
+[data-asad-menu][data-menu-tone='dark'] {
+  --asad-catalogue-ink: #f8f9fb;
+  --asad-catalogue-link: var(--asad-gold);
+  color: var(--asad-catalogue-ink);
+}
+[data-asad-menu][data-menu-tone='dark']:not([data-custom-price]) {
+  --brand-menu-price: var(--asad-gold);
 }
 
 [data-asad-menu] :is(header, footer) {
@@ -53,11 +62,11 @@
 }
 
 [data-asad-menu] #menu-items-container h2 {
-  color: var(--asad-navy);
+  color: var(--asad-catalogue-ink, var(--asad-navy));
 }
 
 [data-asad-menu] #menu-items-container .sf-price {
-  color: var(--asad-blue);
+  color: var(--brand-menu-price);
 }
 
 .asad-directory, .asad-offer-wrap {
@@ -88,6 +97,7 @@
   padding: .35rem .35rem .65rem;
   align-items: center;
   text-align: center;
+  color: var(--asad-navy);
   font-weight: 750;
   font-size: .82rem;
   background: #fff;
@@ -269,7 +279,7 @@
   gap: .5rem 1.25rem;
   padding-block: 1rem;
   font-weight: 700;
-  color: var(--asad-blue);
+  color: var(--asad-catalogue-link, var(--asad-blue));
 }
 
 .asad-catalogue-breadcrumb a,
@@ -366,7 +376,7 @@
   width: min(calc(100% - 2rem), 72rem);
   margin-inline: auto;
   margin-block-start: 1rem;
-  color: var(--asad-text);
+  color: var(--asad-catalogue-ink, var(--asad-text));
 }
 
 .asad-branch-select select,

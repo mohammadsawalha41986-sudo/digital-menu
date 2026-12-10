@@ -4,6 +4,7 @@ import type { MenuCategory, MenuItem } from './data/menuData';
 export const ASAD_MENU_ID = 'DG9PP1';
 
 const smartCategories = {
+  'smart-recent': { nameAr: 'جديدنا', nameEn: 'New items', rank: 0.5, matches: (item: MenuItem) => item.isNew },
   'smart-popular': { nameAr: 'الأكثر طلبًا', nameEn: 'Most popular', rank: 1, matches: (item: MenuItem) => item.isPopular },
   'smart-new': { nameAr: 'جديدنا – شعبيات أسد', nameEn: 'New · Asad classics', rank: 2, matches: (item: MenuItem) => item.tags?.includes('asad-classics') },
   'smart-individual': { nameAr: 'الوجبات الفردية', nameEn: 'Individual meals', rank: 7, matches: (item: MenuItem) => item.tags?.includes('individual-meal') },

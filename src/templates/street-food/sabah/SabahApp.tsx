@@ -172,10 +172,11 @@ export default function App({
   const MENU_ITEMS: MenuItem[] = menuItems ?? DEFAULT_ITEMS;
   const MENU_CATEGORIES = useMemo(
     () => isAsad ? asadCategories(baseCategories, MENU_ITEMS).filter(({ id }) =>
+      (id !== 'smart-recent' || storefrontConfig.newItemsSection) &&
       (id !== 'smart-popular' || storefrontConfig.popularSection) &&
       (id !== 'smart-new' || storefrontConfig.classicsSection)
     ) : baseCategories,
-    [baseCategories, isAsad, MENU_ITEMS, storefrontConfig.popularSection, storefrontConfig.classicsSection],
+    [baseCategories, isAsad, MENU_ITEMS, storefrontConfig.newItemsSection, storefrontConfig.popularSection, storefrontConfig.classicsSection],
   );
 
 
@@ -483,6 +484,9 @@ export default function App({
       <>
         {/* 3. Menu Category Sticky Bar */}
         <div id="menu-section" className="scroll-mt-14 sm:scroll-mt-18">
+          {isAsad && storefrontConfig.categoryDirectory && selectedCategory === 'all' && !searchQuery && activeFilter === 'all' ? (
+            <AsadCategoryTiles categories={MENU_CATEGORIES} lang={lang} onSelect={setSelectedCategory} hrefFor={categoryHref} />
+          ) : null}
           <CategoryNav
             lang={lang}
             selectedCategory={selectedCategory}
@@ -529,9 +533,6 @@ export default function App({
             </label>
           ) : null}
 
-          {isAsad && storefrontConfig.categoryDirectory && selectedCategory === 'all' && !searchQuery && activeFilter === 'all' ? (
-            <AsadCategoryTiles categories={MENU_CATEGORIES} lang={lang} onSelect={setSelectedCategory} hrefFor={categoryHref} />
-          ) : null}
           {isAsad && !categoryPage && offersInsideMenu && offers.length > 0 ? (
             <div id="asad-offers" className="asad-offer-wrap sf-scroll-target"><OffersStrip lang={lang} /></div>
           ) : null}
@@ -686,7 +687,7 @@ export default function App({
       className="sf-root min-h-screen pb-24 md:pb-0 bg-[var(--sf-ink-070b08)] text-stone-100 flex flex-col font-sans selection:bg-amber-500 selection:text-stone-950"
       id={isAsad ? 'asad-home' : undefined}
       data-asad-menu={isAsad ? '' : undefined}
-      data-menu-tone={isAsad ? 'light' : tone}
+      data-menu-tone={isAsad && !customColors.page ? 'light' : tone}
       data-image-shape={imageShape}
       data-dish-effect={dishEffect}
       data-background={backgroundStyle}

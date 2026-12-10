@@ -1,5 +1,6 @@
 export const STOREFRONT_CONTROLS = [
   { key: 'categoryDirectory', label: 'دليل الأقسام · Category directory' },
+  { key: 'newItemsSection', label: 'جديدنا · New items section' },
   { key: 'popularSection', label: 'الأكثر طلبًا · Most popular section' },
   { key: 'classicsSection', label: 'شعبيات أسد · Asad Classics section' },
   { key: 'catering', label: 'الولائم والشركات · Catering section' },
@@ -15,6 +16,7 @@ export function readStorefrontConfig(value: unknown): StorefrontConfig {
     : {};
   return {
     categoryDirectory: fields.categoryDirectory !== false,
+    newItemsSection: fields.newItemsSection !== false,
     popularSection: fields.popularSection !== false,
     classicsSection: fields.classicsSection !== false,
     catering: fields.catering !== false,
