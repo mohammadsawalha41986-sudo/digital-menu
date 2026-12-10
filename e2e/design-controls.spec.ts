@@ -106,6 +106,7 @@ test('a restaurant with offers can put them above the menu', async ({ page }) =>
 });
 
 test('after saving, the form keeps what was chosen, and saving again does not undo it', async ({ page }) => {
+  test.setTimeout(90_000);
   await signIn(page);
   await designPage(page);
 

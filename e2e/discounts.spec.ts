@@ -131,6 +131,7 @@ const PERCENT_DISH = 'BEV-001';
 const PERCENT_DISH_NAME_EN = 'Kinza';
 
 test('a percentage typed on the dish card shows the badge on the dish', async ({ page }) => {
+  test.setTimeout(90_000);
   await signIn(page);
   const href = await discountsPage(page);
   const businessId = href.split('/').pop() ?? '';

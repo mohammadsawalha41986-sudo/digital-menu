@@ -9,14 +9,14 @@ See [execution status](ASAD_V2_EXECUTION_STATUS.md) for verification and blocker
 ## Phase 1 — Closing Current Issues
 
 - [x] Fix desktop Concurrent Save conflict UI layout in `manage.css` / `dish-drawer.tsx`.
-- [ ] Verify `e2e/menu-manage.spec.ts` on mobile and desktop.
+- [x] Verify `e2e/menu-manage.spec.ts` on mobile and desktop.
 - [x] Fix UTF-8 Arabic filename ZIP header (`0x0314` Unix host byte) in `src/server/qr/zip.ts`.
 - [x] Verify `tests/unit/zip.test.ts` with system `unzip`.
-- [ ] Prevent lost edits on concurrent saves across dish edits, channel listings and draft updates.
+- [x] Prevent lost edits on concurrent saves across dish edits, channel listings and draft updates.
 - [x] Review Prisma schema and apply clean additive Database Migrations.
 - [x] Test independence of sales channel prices from base public menu prices.
 - [ ] Test multi-tenant restaurant and branch data isolation.
-- [ ] Verify tax-on-fees, commissions, payment fees, delivery fees and contribution margin calculations.
+- [x] Verify tax-on-fees, commissions, payment fees, delivery fees and contribution margin calculations.
 - [ ] Test Arabic/English CSV and Excel exports/imports.
 - [x] Ensure internal costs and commissions never leak into external catalogues.
 
