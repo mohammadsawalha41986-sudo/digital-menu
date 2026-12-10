@@ -17,6 +17,28 @@
   --sf-ink-070b08: var(--asad-navy);
 }
 
+[data-asad-menu] header[data-sticky-bar] :is(nav, nav a, nav button, [data-language-switch]) {
+  color: #fff;
+}
+
+[data-asad-menu] header[data-sticky-bar] :is(nav svg, [data-language-switch] svg),
+[data-asad-menu] header[data-sticky-bar] nav :is(a, button):hover {
+  color: var(--asad-gold);
+}
+
+[data-asad-menu] [data-hero-without-media] {
+  height: auto;
+}
+
+[data-asad-menu] [data-hero-without-media] .sf-hero-photo {
+  display: none;
+}
+
+[data-asad-menu] [data-hero-without-media] .sf-hero-overlay {
+  position: relative;
+  gap: 1rem;
+}
+
 [data-asad-menu] [data-sticky-bar] {
   border-color: #dbe3ed;
 }

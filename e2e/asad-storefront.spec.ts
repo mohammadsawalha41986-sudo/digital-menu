@@ -57,13 +57,15 @@ test.describe('Asad storefront', () => {
     }
   });
 
-  test('supports bilingual navigation, cart and persistent channel publishing data', async ({ page }) => {
+  test('supports bilingual navigation, cart and persistent channel publishing data', async ({ page }, testInfo) => {
+    test.setTimeout(90_000);
     await page.goto(`/m/${publicId}?lang=ar`);
     const storefront = page.locator('[data-asad-menu]');
     const dock = storefront.getByRole('navigation', { name: 'التنقل الرئيسي' });
 
     await expect(page.locator('[data-profile-root]')).toHaveAttribute('dir', 'rtl');
     await expect(dock).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('asad-storefront-mobile-ar.png'), animations: 'disabled' });
     await storefront.locator('.asad-tiles').getByRole('link', { name: 'الوجبات الفردية' }).click();
     await expect(page.locator('[data-category-rail]').getByRole('button', { name: 'الوجبات الفردية' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#smart-individual [data-price]')).toHaveCount(1);
@@ -75,7 +77,11 @@ test.describe('Asad storefront', () => {
     await page.goto(`/m/${publicId}?lang=en`);
     await expect(page.locator('[data-profile-root]')).toHaveAttribute('dir', 'ltr');
     await expect(storefront.locator('.asad-dock')).toBeHidden();
+    const desktopMenuLink = storefront.locator('header nav').getByRole('link', { name: 'Menu', exact: true });
+    await expect(desktopMenuLink).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(storefront.locator('#hero button[title="التالي"]')).toHaveCount(0);
     await expect(storefront.getByRole('heading', { name: 'Corporate catering & gatherings' })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('asad-storefront-desktop-en.png'), animations: 'disabled' });
 
     await page.goto('/m/DEM001?lang=en');
     await expect(page.locator('[data-profile-root]')).toBeVisible();
@@ -83,6 +89,17 @@ test.describe('Asad storefront', () => {
 
     await signIn(page);
     await page.goto(`/admin/businesses/${slug}/channel-pricing`);
+    const estimate = page.getByRole('form', { name: 'حاسبة تسعير القنوات' });
+    for (const [field, value] of Object.entries({
+      priceMinor: '42', discountMinor: '2', costMinor: '10', deliveryMinor: '7',
+      fixedPaymentMinor: '0', commissionRate: '21', paymentRate: '2.5', taxOnFeesRate: '15',
+    })) await estimate.locator(`[name="${field}"]`).fill(value);
+    await estimate.getByRole('button', { name: 'احسب وأضف للمقارنة' }).click();
+    const comparison = page.getByRole('table', { name: 'مقارنة تقديرات القنوات (SAR)' });
+    for (const amount of ['40', '8.4', '1', '1.41', '22.19', '12.19']) {
+      await expect(comparison.getByRole('cell', { name: amount, exact: true })).toBeVisible();
+    }
+
     const listing = page.getByRole('form', { name: 'إعداد الصنف في القناة' });
     for (const [field, value] of Object.entries({
       price: '42', discount: '2', delivery: '7', fixedPayment: '0',
@@ -100,7 +117,9 @@ test.describe('Asad storefront', () => {
     await page.getByRole('link', { name: /تنزيل كتالوج HungerStation/ }).click();
     const download = await downloadReady;
     expect(download.suggestedFilename()).toBe('asad-channel-catalogue.csv');
-    expect(await readFile(await download.path(), 'utf8')).toContain('SAR,43,2,yes');
+    const exported = await readFile(await download.path(), 'utf8');
+    expect(exported).toContain('SAR,43,2,yes');
+    expect(exported.split('\r\n')[0]).not.toMatch(/commission|margin|cost|payment|settlement/i);
 
     await page.goto(`/m/${publicId}?lang=en`);
     await expect(page.locator('#chicken [data-price]')).toContainText('37');

@@ -18,7 +18,7 @@ See [execution status](ASAD_V2_EXECUTION_STATUS.md) for verification and blocker
 - [ ] Test multi-tenant restaurant and branch data isolation.
 - [ ] Verify tax-on-fees, commissions, payment fees, delivery fees and contribution margin calculations.
 - [ ] Test Arabic/English CSV and Excel exports/imports.
-- [ ] Ensure internal costs and commissions never leak into external catalogues.
+- [x] Ensure internal costs and commissions never leak into external catalogues.
 
 ## Phase 2 — App-Grade Storefront & Admin-Controlled Homepage
 

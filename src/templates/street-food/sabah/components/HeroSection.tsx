@@ -132,6 +132,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       <div
         className="relative w-full sm:h-[clamp(400px,62svh,600px)] lg:h-[clamp(440px,64svh,640px)] overflow-hidden bg-[var(--sf-ink-070c08)]"
         data-hero-effect={effect}
+        data-hero-without-media={FULL_WIDTH_SLIDES.every((entry) => !entry.image) ? '' : undefined}
         // The phone photo takes the shape of the first banner's photo, kept
         // between a tall and a wide frame, so no band of empty colour shows.
         style={{
@@ -386,7 +387,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </div>
 
           {/* Bottom Slider Progress Bars & Carousel Arrows */}
-          <div className="flex items-center justify-center sm:justify-between gap-4 sm:pt-2 pointer-events-auto">
+          {slideCount > 1 ? <div className="flex items-center justify-center sm:justify-between gap-4 sm:pt-2 pointer-events-auto">
             
             {/* Progress indicators */}
             <div className="flex items-center gap-2 sm:gap-2.5">
@@ -423,7 +424,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               </button>
             </div>
 
-          </div>
+          </div> : null}
 
         </div>
 
