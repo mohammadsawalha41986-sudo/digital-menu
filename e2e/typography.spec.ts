@@ -21,7 +21,7 @@ const SAMPLE: Record<string, string> = {
   Amiri: 'مطعم نور',
   Cairo: 'برجر الدجاج',
   Tajawal: 'قائمة الطعام',
-  'El Messiri': 'عرض اليوم',
+  'El Messiri': 'خيارات المشروبات والمقبلات والوجبات العائلية',
   'Playfair Display': 'Nour Restaurant',
   Inter: 'Chicken Burger 42 SAR',
 };

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import ExcelJS from 'exceljs';
 import { signIn } from './support/admin';
@@ -263,16 +264,19 @@ test('the availability toggle turns a dish off and on with one click, and the ch
 test('an import is previewed, applied once, leaves dishes it does not mention alone, and can be rolled back', async ({ page }) => {
   test.setTimeout(180_000);
   const data = await dataHref(page);
+  const fixtureId = randomUUID().slice(0, 8);
+  const dishName = `Import test dish ${fixtureId}`;
+  const fileName = `import-test-${fixtureId}.xlsx`;
   await page.goto(data);
 
   const book = new ExcelJS.Workbook();
   const sheet = book.addWorksheet('Menu');
   sheet.addRow(['item_id', 'category_ar', 'category_en', 'item_name_ar', 'item_name_en', 'description_ar', 'price']);
-  sheet.addRow(['', 'الشاورما', 'Shawarma', 'صنف اختبار الاستيراد', 'Import test dish', 'وصف تجريبي', '12.5']);
+  sheet.addRow(['', 'الشاورما', 'Shawarma', 'صنف اختبار الاستيراد', dishName, 'وصف تجريبي', '12.5']);
   const buffer = Buffer.from(await book.xlsx.writeBuffer());
 
   await page.locator('input[type="file"][accept*="xlsx"]').first().setInputFiles({
-    name: 'import-test.xlsx',
+    name: fileName,
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer,
   });
@@ -283,15 +287,17 @@ test('an import is previewed, applied once, leaves dishes it does not mention al
 
   const manage = data.replace(/\/data$/, '/manage');
   await page.goto(manage);
-  await expect(page.getByText('Import test dish').first()).toBeVisible();
+  await expect(page.getByText(dishName).first()).toBeVisible();
   // The file did not mention this dish, and it is still there.
   await expect(dishRow(page)).toHaveCount(1);
 
   await page.goto(data);
   page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Roll back' }).first().click();
+  const batch = page.getByRole('row').filter({ hasText: fileName });
+  await batch.getByRole('button', { name: 'Roll back' }).click();
+  await expect(batch.getByText('ROLLED_BACK', { exact: true })).toBeVisible();
   await page.goto(manage);
-  await expect(page.getByText('Import test dish')).toHaveCount(0);
+  await expect(page.getByText(dishName)).toHaveCount(0);
 });
 
 test('a legacy .xls file is refused with a plain instruction', async ({ page }) => {

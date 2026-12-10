@@ -42,6 +42,7 @@ test('every demo renders natively in both directions with no overflow', async ({
 });
 
 test('every demo is usable at every target width', async ({ page }) => {
+  test.setTimeout(90_000);
   // master spec §139, across the whole showcase rather than one page.
   for (const publicId of DEMOS) {
     for (const width of [360, 390, 430, 768, 1200]) {

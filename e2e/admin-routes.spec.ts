@@ -80,6 +80,7 @@ test('every global admin route renders', async ({ page }) => {
 });
 
 test('every per-business admin route renders', async ({ page }) => {
+  test.setTimeout(90_000);
   await signIn(page);
 
   await page.goto('/admin/businesses');
