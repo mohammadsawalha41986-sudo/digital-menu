@@ -3,6 +3,7 @@ export const STOREFRONT_CONTROLS = [
   { key: 'popularSection', label: 'الأكثر طلبًا · Most popular section' },
   { key: 'classicsSection', label: 'شعبيات أسد · Asad Classics section' },
   { key: 'catering', label: 'الولائم والشركات · Catering section' },
+  { key: 'branchSelection', label: 'اختيار الفرع · Branch selection' },
   { key: 'mobileNavigation', label: 'تنقل الجوال · Mobile navigation dock' },
 ] as const;
 
@@ -17,6 +18,7 @@ export function readStorefrontConfig(value: unknown): StorefrontConfig {
     popularSection: fields.popularSection !== false,
     classicsSection: fields.classicsSection !== false,
     catering: fields.catering !== false,
+    branchSelection: fields.branchSelection !== false,
     mobileNavigation: fields.mobileNavigation !== false,
   };
 }

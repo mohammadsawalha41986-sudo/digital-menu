@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import React from 'react';
-import { ShoppingBag, MapPin, Phone, Globe, QrCode, Activity, Star } from 'lucide-react';
+import { ShoppingBag, MapPin, Phone, Globe, QrCode, Activity, Star, Search } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSabah } from '../context';
 import type { Language } from '../types';
@@ -10,6 +10,8 @@ import type { Language } from '../types';
 interface NavbarProps {
   lang: Language;
   homeHref?: string;
+  searchHref?: string;
+  branchSelector?: React.ReactNode;
   onToggleLang: () => void;
   cartCount: number;
   /** Changes each time a dish is added: the cart badge bumps. */
@@ -22,6 +24,8 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   lang,
   homeHref,
+  searchHref,
+  branchSelector,
   onToggleLang,
   cartCount,
   bump = 0,
@@ -118,6 +122,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Zone 3: Primary Actions */}
         <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          {searchHref ? <Link className="asad-header-search" href={searchHref} aria-label={isAr ? 'ابحث في المنيو' : 'Search the menu'}>
+            <Search size={18} aria-hidden="true" />
+          </Link> : null}
           {/* Language Switcher */}
           <motion.button
             whileTap={{ scale: 0.92 }}
@@ -173,6 +180,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
       </div>
+      {branchSelector}
     </header>
   );
 };

@@ -21,7 +21,7 @@ import {
   RESTAURANT_INFO as DEFAULT_INFO,
 } from './data/menuData';
 import type { MenuItem, MenuCategory, RestaurantInfo } from './data/menuData';
-import { SabahDataProvider, type HeroSlide, type MenuOffer } from './context';
+import { SabahDataProvider, useDishControlsReady, type HeroSlide, type MenuOffer } from './context';
 import type { CartItem, Language } from './types';
 import { ASAD_MENU_ID, asadCategories, belongsToCategory } from './asad-sections';
 import { AsadCategoryTiles, AsadMobileNav } from './components/AsadNavigation';
@@ -79,6 +79,7 @@ export interface SabahAppProps {
   /** The restaurant's permanent id; it scopes the visitor's cart. */
   publicId?: string;
   branchKey?: string;
+  branches?: { key: string; nameAr: string; nameEn: string | null }[];
   menuKey?: string;
   /** Current offers, for the strip in the middle of the menu. */
   offers?: MenuOffer[];
@@ -112,6 +113,7 @@ export default function App({
   imageLayout = 'grid',
   publicId,
   branchKey,
+  branches,
   menuKey,
   offers = [],
   offersSort = 'PERCENT',
@@ -143,6 +145,7 @@ export default function App({
   // the browser (and refreshed each minute); the server render carries no
   // time-sensitive claim.
   const minute = useMinute();
+  const controlsReady = useDishControlsReady();
 
   // A discount that starts or ends while the page is open changes the prices
   // shown: refresh at that instant (only when it is within the day).
@@ -193,6 +196,7 @@ export default function App({
   const itemHref = (code: string) => `${catalogueRoot}/item/${encodeURIComponent(code)}?${contextQuery}`;
   const currentCategory = baseCategories.find(({ id }) => id === (categoryPage ?? detailItem?.categoryId));
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [categorySort, setCategorySort] = useState('menu');
   const [activeFilter, setActiveFilter] = useState<'all' | 'popular' | 'offers' | 'spicy'>('all');
   // The visitor's own grid/list switch; until they touch it every section
   // follows the layout the restaurant chose for it.
@@ -497,6 +501,7 @@ export default function App({
           />
 
           {/* 4. Search & Filters with View Mode Toggle */}
+          <div id={isAsad ? 'asad-menu-search' : undefined} className="sf-scroll-target">
           <MenuSearchAndFilter
             lang={lang}
             searchQuery={searchQuery}
@@ -510,6 +515,19 @@ export default function App({
             showSearch={isAsad || MENU_ITEMS.length >= MENU_SEARCH_THRESHOLD}
             offerCount={MENU_ITEMS.filter((item) => item.isOffer && !item.isUnavailable).length}
           />
+
+          </div>
+          {categoryPage && filteredItems.length > 1 ? (
+            <label className="asad-category-sort">
+              {isAr ? 'ترتيب الأصناف' : 'Sort dishes'}
+              <select disabled={!controlsReady} value={categorySort} onChange={(event) => setCategorySort(event.target.value)}>
+                <option value="menu">{isAr ? 'ترتيب القائمة' : 'Menu order'}</option>
+                <option value="price-up">{isAr ? 'السعر من الأقل' : 'Lowest price'}</option>
+                <option value="price-down">{isAr ? 'السعر من الأعلى' : 'Highest price'}</option>
+                <option value="name">{isAr ? 'الاسم' : 'Name'}</option>
+              </select>
+            </label>
+          ) : null}
 
           {isAsad && storefrontConfig.categoryDirectory && selectedCategory === 'all' && !searchQuery && activeFilter === 'all' ? (
             <AsadCategoryTiles categories={MENU_CATEGORIES} lang={lang} onSelect={setSelectedCategory} hrefFor={categoryHref} />
@@ -545,6 +563,12 @@ export default function App({
             {categoriesToDisplay.map((cat: MenuCategory, catIndex: number) => {
               const itemsInThisCat = filteredItems.filter((i) => belongsToCategory(i, cat.id, isAsad));
               if (itemsInThisCat.length === 0) return null;
+              if (categoryPage && categorySort === 'name') {
+                itemsInThisCat.sort((a, b) => (isAr ? a.nameAr : a.nameEn).localeCompare(isAr ? b.nameAr : b.nameEn, lang));
+              } else if (categoryPage && (categorySort === 'price-up' || categorySort === 'price-down')) {
+                const direction = categorySort === 'price-up' ? 1 : -1;
+                itemsInThisCat.sort((a, b) => Number(Boolean(a.noPrice)) - Number(Boolean(b.noPrice)) || direction * (a.price - b.price));
+              }
               // The offers strip sits after the second category of the full
               // menu, where a visitor scrolling the dishes meets it.
               const showOffersAfter =
@@ -680,6 +704,20 @@ export default function App({
       <Navbar
         lang={lang}
         homeHref={categoryPage || detailItem ? homeHref : undefined}
+        searchHref={isAsad ? `${detailItem ? homeHref : ''}#asad-menu-search` : undefined}
+        branchSelector={isAsad && storefrontConfig.branchSelection && branches?.length ? (
+          <label className="asad-branch-select">
+            {isAr ? 'الفرع' : 'Branch'}
+            <select disabled={!controlsReady} value={branchKey ?? ''} onChange={(event) => {
+              const key = event.target.value;
+              const path = key ? `/b/${encodeURIComponent(key)}` : '';
+              router.push(`${catalogueRoot}${path}?lang=${lang}`);
+            }}>
+              <option value="">{isAr ? 'المنيو العام' : 'General menu'}</option>
+              {branches.map(({ key, nameAr, nameEn }) => <option key={key} value={key}>{isAr ? nameAr : nameEn ?? nameAr}</option>)}
+            </select>
+          </label>
+        ) : undefined}
         onToggleLang={toggleLanguage}
         cartCount={totalCartCount}
         bump={addedCount}

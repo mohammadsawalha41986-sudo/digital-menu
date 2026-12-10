@@ -236,5 +236,33 @@ test.describe('Asad storefront', () => {
     expect((await request.get(`/m/${publicId}/item/CHICKEN?branch=e2e`)).status()).toBe(404);
     expect((await request.get(`/m/${publicId}/category/chicken?branch=e2e`)).status()).toBe(404);
     expect((await request.get(`/m/${publicId}/item/CHICKEN?menu=main`)).status()).toBe(200);
+    const branchSelect = page.getByRole('combobox', { name: 'Branch', exact: true });
+    await page.reload();
+    await branchSelect.selectOption({ label: 'Test branch' });
+    await expect(page).toHaveURL(/\/b\/e2e\?lang=en/);
+    await expect(branchSelect).toHaveValue('e2e');
+    await expect(page.getByRole('link', { name: 'Half charcoal chicken', exact: true })).toHaveCount(0);
+    await branchSelect.selectOption({ label: 'General menu' });
+    await expect(page).toHaveURL(new RegExp(`/m/${publicId}\\?lang=en`));
+    await expect(page.locator('#chicken [data-price]')).toContainText('37');
+
+    await db.query(
+      `INSERT INTO menu_items (id, "businessId", "categoryId", "itemCode", "nameAr", "nameEn", "priceMinor", "updatedAt")
+        VALUES ('asad-e2e-quarter', $1, 'asad-e2e-chicken', 'QUARTER', 'ربع دجاج', 'Quarter chicken', 2100, now())`,
+      [slug],
+    );
+    await page.goto(`/m/${publicId}/category/chicken?lang=en`);
+    const sorter = page.getByRole('combobox', { name: 'Sort dishes' });
+    await sorter.selectOption({ label: 'Lowest price' });
+    await expect(page.locator('#chicken [data-item]').first()).toHaveAttribute('data-item', 'QUARTER');
+    await sorter.selectOption({ label: 'Highest price' });
+    await expect(page.locator('#chicken [data-item]').first()).toHaveAttribute('data-item', 'CHICKEN');
+
+    await page.goto(`/admin/businesses/${slug}/design`);
+    await homepage.getByRole('checkbox', { name: /Branch selection/ }).uncheck();
+    await homepage.getByRole('button', { name: 'Save homepage settings' }).click();
+    await expect(homepage.getByRole('status')).toContainText('Homepage settings saved');
+    await page.goto(`/m/${publicId}?lang=en`);
+    await expect(branchSelect).toHaveCount(0);
   });
 });
