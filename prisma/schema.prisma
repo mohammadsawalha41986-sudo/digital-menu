@@ -1572,6 +1572,8 @@ model DeliveryZone {
   businessId String
   maxMeters  Int
   feeMinor   Int
+  nameAr     String?
+  nameEn     String?
   createdAt  DateTime @default(now())
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)

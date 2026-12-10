@@ -16,14 +16,25 @@ export interface LatLng {
   lng: number;
 }
 
+export interface DeliveryZoneName {
+  nameAr?: string;
+  nameEn?: string;
+}
+
+export function deliveryZoneName(zone: { nameAr?: string | null; nameEn?: string | null }): DeliveryZoneName {
+  const nameAr = zone.nameAr?.trim();
+  const nameEn = zone.nameEn?.trim();
+  return { ...(nameAr ? { nameAr } : {}), ...(nameEn ? { nameEn } : {}) };
+}
+
 /** One band: an order up to `maxKm` away costs `fee` (in the unit the caller uses). */
-export interface DeliveryBand {
+export interface DeliveryBand extends DeliveryZoneName {
   maxKm: number;
   fee: number;
 }
 
 export type DeliveryQuote =
-  | { status: 'in_range'; km: number; fee: number; bandMaxKm: number }
+  | { status: 'in_range'; km: number; fee: number; bandMaxKm: number; zone?: DeliveryZoneName }
   | { status: 'out_of_range'; km: number; limitKm: number }
   | { status: 'no_zones'; km: number };
 
@@ -48,7 +59,11 @@ export function quoteDelivery(bands: readonly DeliveryBand[], km: number): Deliv
   const sorted = [...bands].sort((a, b) => a.maxKm - b.maxKm);
   const band = sorted.find((candidate) => km <= candidate.maxKm);
   if (!band) return { status: 'out_of_range', km, limitKm: sorted[sorted.length - 1]!.maxKm };
-  return { status: 'in_range', km, fee: band.fee, bandMaxKm: band.maxKm };
+  const zone = deliveryZoneName(band);
+  return {
+    status: 'in_range', km, fee: band.fee, bandMaxKm: band.maxKm,
+    ...(zone.nameAr || zone.nameEn ? { zone } : {}),
+  };
 }
 
 export function isValidLatLng(point: LatLng): boolean {

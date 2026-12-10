@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { distanceKm, quoteDelivery } from '@/lib/delivery';
+import { distanceKm, quoteDelivery, type DeliveryZoneName } from '@/lib/delivery';
 import { ORDER_TYPES } from '@/lib/customers';
 import { getPublicProfile } from '@/server/profile/repository';
 import type { PublicItem } from '@/server/profile/types';
@@ -69,20 +69,22 @@ export async function quoteCheckout(input: CheckoutQuoteRequest) {
   }
 
   let deliveryMinor = 0;
+  let deliveryZone: DeliveryZoneName | undefined;
   if (input.orderType === 'delivery') {
     if (!input.location || !profile.delivery?.origin) {
       return { ok: false, code: 'DELIVERY_LOCATION_REQUIRED' } as const;
     }
     const delivery = quoteDelivery(
-      profile.delivery.zones.map(({ maxKm, feeMinor }) => ({ maxKm, fee: feeMinor })),
+      profile.delivery.zones.map(({ feeMinor, ...zone }) => ({ ...zone, fee: feeMinor })),
       distanceKm(profile.delivery.origin, input.location),
     );
     if (delivery.status !== 'in_range') return { ok: false, code: 'DELIVERY_UNAVAILABLE' } as const;
     deliveryMinor = delivery.fee;
+    deliveryZone = delivery.zone;
   }
 
   const subtotalMinor = items.reduce((sum, item) => sum + item.lineMinor, 0);
   const totalMinor = subtotalMinor + deliveryMinor;
   if (!Number.isSafeInteger(totalMinor)) return { ok: false, code: 'TOTAL_OUT_OF_RANGE' } as const;
-  return { ok: true, currency: profile.currency, items, subtotalMinor, deliveryMinor, totalMinor } as const;
+  return { ok: true, currency: profile.currency, items, subtotalMinor, deliveryMinor, totalMinor, ...(deliveryZone ? { deliveryZone } : {}) } as const;
 }

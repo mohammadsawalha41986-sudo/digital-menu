@@ -212,7 +212,7 @@ export interface PublicSeo {
 export interface PublicDelivery {
   origin: { lat: number; lng: number } | null;
   /** Nearest first. The farthest band is the delivery limit. */
-  zones: { maxKm: number; feeMinor: number }[];
+  zones: { maxKm: number; feeMinor: number; nameAr?: string; nameEn?: string }[];
 }
 
 export interface PublicProfile {

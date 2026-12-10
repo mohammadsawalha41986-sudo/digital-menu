@@ -114,6 +114,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const hasZones = Boolean(delivery.origin) && delivery.zones.length > 0;
   const limitKm = hasZones ? Math.max(...delivery.zones.map((zone) => zone.maxKm)) : null;
   const quote = isDelivery && location && delivery.origin ? quoteDelivery(delivery.zones, distanceKm(delivery.origin, location)) : null;
+  const zone = quote?.status === 'in_range' ? quote.zone : undefined;
+  const zoneName = isAr ? zone?.nameAr ?? zone?.nameEn : zone?.nameEn ?? zone?.nameAr;
   const deliveryFee = quote?.status === 'in_range' ? quote.fee : 0;
   const outOfRange = quote?.status === 'out_of_range';
   const total = subtotal + (isDelivery ? deliveryFee : 0);
@@ -184,6 +186,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           apartment.trim() ? `\n🚪 الشقة / الطابق: ${apartment.trim()}` : '',
           location ? `\n📍 موقع العميل: ${mapLink(location)}` : '\n📍 موقع العميل: لم يُشارَك',
           quote ? `\n📏 المسافة التقريبية: ${formatKm(quote.km)} كم` : '',
+          zone ? `\nمنطقة التوصيل: ${zone.nameAr ?? zone.nameEn}` : '',
         ].join('')
       : [
           customerName.trim() ? `\n👤 الاسم: ${customerName.trim()}` : '',
@@ -503,6 +506,7 @@ ${noteInfo}
                         <p className="text-[11px] leading-relaxed" aria-live="polite" data-delivery-status="">
                           {quote?.status === 'in_range' ? (
                             <span className="text-emerald-300">
+                              {zoneName ? <>{zoneName} · </> : null}
                               {isAr
                                 ? `المسافة تقريباً ${formatKm(quote.km)} كم · رسوم التوصيل ${deliveryFee === 0 ? 'مجاناً' : money(deliveryFee)}`
                                 : `About ${formatKm(quote.km)} km · delivery ${deliveryFee === 0 ? 'free' : money(deliveryFee)}`}

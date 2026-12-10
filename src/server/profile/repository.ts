@@ -2,6 +2,7 @@ import { discountedOptionPrice, isDiscountMode, isOfferSort, liveDiscount } from
 import { cache } from 'react';
 import { parsePublicId } from '@/lib/public-id';
 import { DEFAULT_LOCALE, isLocale } from '@/i18n/config';
+import { deliveryZoneName } from '@/lib/delivery';
 import { prisma } from '@/server/db/client';
 import { getStorage } from '@/server/storage';
 import { discountPercent, liveOfferWhere } from '@/server/offers/scheduling';
@@ -135,7 +136,7 @@ async function loadProfile(
       heroIntervalSec: true,
       deliveryLat: true,
       deliveryLng: true,
-      deliveryZones: { orderBy: { maxMeters: 'asc' }, select: { maxMeters: true, feeMinor: true } },
+      deliveryZones: { orderBy: { maxMeters: 'asc' }, select: { maxMeters: true, feeMinor: true, nameAr: true, nameEn: true } },
       offersSignupEnabled: true,
       offersSort: true,
       autoUpsell: true,
@@ -467,7 +468,7 @@ async function loadProfile(
         business.deliveryLat !== null && business.deliveryLng !== null
           ? { lat: Number(business.deliveryLat), lng: Number(business.deliveryLng) }
           : null,
-      zones: business.deliveryZones.map((zone) => ({ maxKm: zone.maxMeters / 1000, feeMinor: zone.feeMinor })),
+      zones: business.deliveryZones.map((zone) => ({ maxKm: zone.maxMeters / 1000, feeMinor: zone.feeMinor, ...deliveryZoneName(zone) })),
     },
     offersSort: isOfferSort(business.offersSort) ? business.offersSort : 'PERCENT',
     autoUpsell: business.autoUpsell,

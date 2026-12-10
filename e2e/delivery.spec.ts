@@ -26,16 +26,18 @@ async function deliveryHref(page: Page): Promise<string> {
   return `${href}/delivery`;
 }
 
-async function saveSettings(page: Page, lat: string, lng: string, bands: [string, string][]) {
+async function saveSettings(page: Page, lat: string, lng: string, bands: [string, string, string?, string?][]) {
   await page.goto(await deliveryHref(page));
   const remove = page.getByRole('button', { name: /Remove band/ });
   while ((await remove.count()) > 0) await remove.first().click();
   await page.getByLabel('خط العرض · Latitude').fill(lat);
   await page.getByLabel('خط الطول · Longitude').fill(lng);
-  for (const [index, [km, fee]] of bands.entries()) {
+  for (const [index, [km, fee, nameAr, nameEn]] of bands.entries()) {
     await page.getByRole('button', { name: /إضافة مسافة/ }).click();
     await page.getByLabel(new RegExp(`Up to km, band ${index + 1}$`)).fill(km);
     await page.getByLabel(new RegExp(`Fee, band ${index + 1}$`)).fill(fee);
+    if (nameAr) await page.getByLabel(`اسم المنطقة ${index + 1}`, { exact: true }).fill(nameAr);
+    if (nameEn) await page.getByLabel(`English zone name, band ${index + 1}`, { exact: true }).fill(nameEn);
   }
   await page.getByRole('button', { name: /حفظ إعدادات التوصيل/ }).click();
   await expect(page.getByRole('status')).toContainText('Saved');
@@ -92,7 +94,7 @@ test('a nearby customer sees the delivery fee in the total and in the WhatsApp o
   test.setTimeout(120_000);
   await signIn(page);
   await saveSettings(page, '24.713600', '46.675300', [
-    ['3', '5'],
+    ['3', '5', 'وسط المدينة', 'City centre'],
     ['8', '12'],
   ]);
 
@@ -108,7 +110,7 @@ test('a nearby customer sees the delivery fee in the total and in the WhatsApp o
     await expect(customer.locator('[data-delivery-fee]')).toContainText('يحددها المطعم');
 
     await customer.getByRole('button', { name: /حدد موقعي لحساب رسوم التوصيل/ }).click();
-    await expect(customer.locator('[data-delivery-status]')).toContainText(/رسوم التوصيل 5/);
+    await expect(customer.locator('[data-delivery-status]')).toContainText(/وسط المدينة.*رسوم التوصيل 5/);
     await expect.poll(() => amount(customer, '[data-order-total]')).toBeCloseTo(subtotal + 5, 2);
 
     await customer.getByRole('button', { name: /إرسال الطلب عبر واتساب/ }).click();
@@ -116,6 +118,7 @@ test('a nearby customer sees the delivery fee in the total and in the WhatsApp o
     expect(url).toMatch(/^https:\/\/wa\.me\/966580060067\?text=.+/);
     const message = decodeURIComponent(url.split('?text=')[1] ?? '');
     expect(message).toContain('👤 الاسم: سارة');
+    expect(message).toContain('منطقة التوصيل: وسط المدينة');
     expect(message).toContain('📞 الجوال: 0551234567');
     expect(message).toContain('🏠 العنوان: حي العليا، شارع التحلية، مبنى 12');
     expect(message).toContain('🚪 الشقة / الطابق: شقة 4');

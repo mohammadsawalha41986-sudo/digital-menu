@@ -5,6 +5,7 @@ import { createBusiness, publishMenu, ValidationError } from '@/server/admin/bus
 import { TenantAccessError } from '@/server/tenancy/context';
 import { resetEnvCache } from '@/lib/env';
 import { getDeliverySettings, saveDeliverySettings } from '@/server/delivery/service';
+import { quoteCheckout } from '@/server/checkout/quote';
 import { getPublicProfile } from '@/server/profile/repository';
 import { resolveDatabase } from '../database';
 
@@ -113,9 +114,16 @@ run('delivery settings', () => {
   });
 
   it('reaches the public menu: the location and each band with its fee', async () => {
-    await saveDeliverySettings(owner, businessId, { origin: ORIGIN, zones: [{ maxKm: 2.5, feeMinor: 700 }] });
+    const zone = { maxKm: 2.5, feeMinor: 700, nameAr: 'وسط المدينة', nameEn: 'City centre' };
+    await saveDeliverySettings(owner, businessId, { origin: ORIGIN, zones: [zone] });
     const profile = await getPublicProfile(publicId);
-    expect(profile?.delivery).toEqual({ origin: ORIGIN, zones: [{ maxKm: 2.5, feeMinor: 700 }] });
+    expect(profile?.delivery).toEqual({ origin: ORIGIN, zones: [zone] });
+    await expect(quoteCheckout({
+      publicId, orderType: 'delivery', location: ORIGIN, items: [{ code: 'DLV-1', quantity: 1 }],
+    })).resolves.toMatchObject({
+      ok: true, deliveryMinor: 700, totalMinor: 3200,
+      deliveryZone: { nameAr: zone.nameAr, nameEn: zone.nameEn },
+    });
   });
 
   it('can be cleared: no location and no bands', async () => {

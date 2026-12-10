@@ -86,7 +86,7 @@ export interface RestaurantInfo {
    * Delivery by distance. Fees are decimal amounts in the restaurant's currency,
    * like every other price in the cart. No zones: the restaurant confirms the fee.
    */
-  delivery: { origin: { lat: number; lng: number } | null; zones: { maxKm: number; fee: number }[] };
+  delivery: { origin: { lat: number; lng: number } | null; zones: { maxKm: number; fee: number; nameAr?: string; nameEn?: string }[] };
   /** The restaurant collects sign-ups for its offers: the sign-up card and the cart's opt-in box. */
   offersSignup: boolean;
   addressAr: string;
