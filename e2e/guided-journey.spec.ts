@@ -305,10 +305,15 @@ test.describe('a new restaurant, start to finish', () => {
     await banner.getByRole('button', { name: /Save banner/ }).click();
     await expect(banner.getByRole('status')).toContainText('Banner saved');
 
-    await page.reload();
+    await page.goto(`/admin/businesses/${businessId}/banners`);
     await expect(page.getByRole('region', { name: 'Hero banners' }).getByLabel('العنوان · Heading (AR)')).toHaveValue('عرض الغداء');
     await expect(banner.getByLabel(/Campaign starts/)).toHaveValue('2020-01-01T12:00');
     await expect(banner.getByLabel(/Campaign ends/)).toHaveValue('2090-01-01T18:00');
+    await banner.getByLabel(/Campaign ends/).fill('2090-01-02T18:00');
+    await banner.getByRole('button', { name: /Save banner/ }).click();
+    await expect(banner.getByRole('status')).toContainText('Banner saved');
+    await page.reload();
+    await expect(banner.getByLabel(/Campaign ends/)).toHaveValue('2090-01-02T18:00');
     await banner.scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath('asad-banner-campaign-editor.png'), animations: 'disabled' });
 

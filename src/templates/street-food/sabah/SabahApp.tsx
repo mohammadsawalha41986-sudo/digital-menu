@@ -278,12 +278,16 @@ export default function App({
   // language and the restaurant's name: measure them, and let every scroll
   // target clear them (`--sf-sticky` feeds `scroll-margin-top`).
   useEffect(() => {
-    const update = () => document.documentElement.style.setProperty('--sf-sticky', `${stickyOffset()}px`);
+    const update = () => {
+      const header = document.querySelector<HTMLElement>('[data-asad-menu] header[data-sticky-bar]');
+      if (header) document.documentElement.style.setProperty('--asad-header-height', `${header.getBoundingClientRect().height}px`);
+      document.documentElement.style.setProperty('--sf-sticky', `${stickyOffset()}px`);
+    };
     update();
     const observer = new ResizeObserver(update);
     document.querySelectorAll('[data-sticky-bar]').forEach((bar) => observer.observe(bar));
     return () => observer.disconnect();
-  }, []);
+  }, [branchKey, categoryPage, itemPage, lang]);
 
   // Track scroll position for Back to Top button
   useEffect(() => {
@@ -490,6 +494,7 @@ export default function App({
           <CategoryNav
             lang={lang}
             selectedCategory={selectedCategory}
+            hrefForCategory={isAsad ? categoryHref : undefined}
             onSelectCategory={(id) => {
               if (categoryPage) {
                 router.push(categoryHref(id) ?? `${homeHref}#${id === "all" ? "menu-section" : encodeURIComponent(id)}`);

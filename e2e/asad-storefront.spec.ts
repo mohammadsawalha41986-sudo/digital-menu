@@ -301,5 +301,8 @@ test.describe('Asad storefront', () => {
     await expect(storefront).toHaveAttribute('data-menu-tone', 'dark');
     await expect(storefront).toHaveCSS('background-color', 'rgb(16, 24, 32)');
     await expect(page.locator('#chicken [data-item="CHICKEN"] [data-price]')).toHaveCSS('color', 'rgb(204, 255, 170)');
+    await page.goto(`/m/${publicId}?lang=en`);
+    await page.locator('[data-category-rail]').getByRole('link', { name: 'Charcoal chicken', exact: true }).click();
+    await expect(page).toHaveURL(/\/category\/chicken\?lang=en/);
   });
 });

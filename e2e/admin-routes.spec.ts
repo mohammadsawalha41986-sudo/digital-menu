@@ -35,6 +35,7 @@ const BUSINESS_ROUTES = [
   '',
   '/analytics',
   '/orders',
+  '/banners',
   '/branches',
   '/brand',
   '/data',

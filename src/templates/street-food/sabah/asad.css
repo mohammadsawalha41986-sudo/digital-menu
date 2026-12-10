@@ -55,6 +55,10 @@
   border-color: #dbe3ed;
 }
 
+[data-asad-menu] #menu-section > [data-sticky-bar] {
+  top: var(--asad-header-height, 3.5rem);
+}
+
 [data-asad-menu] #menu-items-container .sf-card {
   border: 1px solid #dbe3ed;
   border-radius: 1rem;
@@ -203,7 +207,7 @@
   display: none;
 }
 
-[data-asad-menu] [data-category-rail] [aria-pressed='true'],
+[data-asad-menu] [data-category-rail] :is([aria-pressed='true'], [aria-current='page']),
 [data-asad-menu] [data-menu-filter][aria-pressed='true'] {
   color: #fff;
   background: var(--asad-blue);

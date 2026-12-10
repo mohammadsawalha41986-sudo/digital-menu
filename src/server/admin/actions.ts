@@ -770,6 +770,7 @@ export async function addHeroBannerAction(
   return run(async () => {
     await addHeroBanner(user, businessId, String(formData.get('mediaId') ?? ''));
     revalidateBusiness(businessId, publicId);
+    revalidatePath(`/admin/businesses/${businessId}/banners`);
     return 'Banner added';
   });
 }
@@ -801,6 +802,7 @@ export async function saveHeroBannerAction(
       mobileFocalY: num(formData.get('mobileFocalY')),
     });
     revalidateBusiness(businessId, publicId);
+    revalidatePath(`/admin/businesses/${businessId}/banners`);
     return 'Banner saved';
   });
 }
@@ -816,6 +818,7 @@ export async function moveHeroBannerAction(
   return run(async () => {
     await moveHeroBanner(user, businessId, String(formData.get('id') ?? ''), to === 'first' ? 'first' : to === 'up' ? 'up' : 'down');
     revalidateBusiness(businessId, publicId);
+    revalidatePath(`/admin/businesses/${businessId}/banners`);
     return to === 'first' ? 'Now the main banner' : 'Order updated';
   });
 }
@@ -830,6 +833,7 @@ export async function deleteHeroBannerAction(
   return run(async () => {
     await deleteHeroBanner(user, businessId, String(formData.get('id') ?? ''));
     revalidateBusiness(businessId, publicId);
+    revalidatePath(`/admin/businesses/${businessId}/banners`);
     return 'Banner removed (the photo stays in the library)';
   });
 }
@@ -844,6 +848,7 @@ export async function setHeroIntervalAction(
   return run(async () => {
     await setHeroInterval(user, businessId, Number(formData.get('seconds')));
     revalidateBusiness(businessId, publicId);
+    revalidatePath(`/admin/businesses/${businessId}/banners`);
     return 'Saved';
   });
 }

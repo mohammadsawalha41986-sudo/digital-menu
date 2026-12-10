@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useSabah } from '../context';
@@ -20,12 +21,14 @@ import {
 interface CategoryNavProps {
   lang: Language;
   selectedCategory: string;
+  hrefForCategory?: (id: string) => string | undefined;
   onSelectCategory: (id: string) => void;
 }
 
 export const CategoryNav: React.FC<CategoryNavProps> = ({
   lang,
   selectedCategory,
+  hrefForCategory,
   onSelectCategory,
 }) => {
   const { categories: MENU_CATEGORIES } = useSabah();
@@ -36,7 +39,7 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
   useEffect(() => {
     // Only the rail scrolls, sideways; the page itself never moves for this.
     const rail = railRef.current;
-    const chip = rail?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    const chip = rail?.querySelector<HTMLElement>('[aria-pressed="true"], [aria-current="page"]');
     if (!rail || !chip) return;
     const box = rail.getBoundingClientRect();
     const at = chip.getBoundingClientRect();
@@ -98,23 +101,30 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
           {/* Individual Categories */}
           {MENU_CATEGORIES.map((cat) => {
             const isSelected = selectedCategory === cat.id;
-            return (
+            const name = isAr ? cat.nameAr : cat.nameEn;
+            const href = hrefForCategory?.(cat.id);
+            const style = `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 relative max-w-[16rem] px-3.5 py-2 sm:py-2.5 rounded-full sm:rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer flex items-center gap-2 border ${
+              isSelected
+                ? 'bg-gradient-to-r from-emerald-500 via-emerald-400 to-emerald-500 text-stone-950 border-emerald-300 shadow-md shadow-emerald-500/25'
+                : 'bg-stone-900/90 hover:bg-stone-850 text-stone-300 hover:text-white border-emerald-950 hover:border-emerald-700/60'
+            }`;
+            const content = <>{renderIcon(cat.id, isSelected)}<span className="truncate">{name}</span></>;
+            return href ? (
+              <Link key={cat.id} href={href} prefetch={false} aria-current={isSelected ? 'page' : undefined} title={name} className={style}>
+                {content}
+              </Link>
+            ) : (
               <motion.button
                 key={cat.id}
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.95 }}
                 type="button"
                 aria-pressed={isSelected}
-                title={isAr ? cat.nameAr : cat.nameEn}
+                title={name}
                 onClick={() => onSelectCategory(cat.id)}
-                className={`focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 relative max-w-[16rem] px-3.5 py-2 sm:py-2.5 rounded-full sm:rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer flex items-center gap-2 border ${
-                  isSelected
-                    ? 'bg-gradient-to-r from-emerald-500 via-emerald-400 to-emerald-500 text-stone-950 border-emerald-300 shadow-md shadow-emerald-500/25'
-                    : 'bg-stone-900/90 hover:bg-stone-850 text-stone-300 hover:text-white border-emerald-950 hover:border-emerald-700/60'
-                }`}
+                className={style}
               >
-                {renderIcon(cat.id, isSelected)}
-                <span className="truncate">{isAr ? cat.nameAr : cat.nameEn}</span>
+                {content}
               </motion.button>
             );
           })}
