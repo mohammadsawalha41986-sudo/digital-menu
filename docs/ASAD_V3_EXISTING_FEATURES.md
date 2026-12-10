@@ -75,3 +75,9 @@ An isolated local PostgreSQL backup was restored to `asad_resume_staging` with 1
 | Staging review | Isolated build and QA database available locally. A hosted URL remains blocked. | The verified Cloud instance exposes SSH only and has no HTTP preview portal or forwarding tool. |
 
 The resumed browser case verified a CSV catalogue and an XLSX catalogue with the public-field allowlist, then a bulk update, CSV price and availability import, and XLSX re-import in the same channel. It checked price history and the unchanged base-menu price. File downloads use browser download links so downloading XLSX cannot change the action submission URL. Browser captures cover 15 existing admin workspaces at mobile and desktop widths. Storefront and Asad channel screenshots are separate captures from the Asad test fixture.
+
+### Verified continuation build
+
+Application commit `2d03cbb` passed ESLint, TypeScript, Production Build, Prisma validation, and 1,056 Vitest cases in 103 files with PostgreSQL required. The complete Playwright run passed 239 cases, with the existing desktop-only layout case skipped by the mobile project. The final browser run included Arabic RTL, English LTR, desktop and mobile saves, tenant boundary tests, pricing isolation and the new bulk, CSV and XLSX journey.
+
+All 47 migrations also deployed on an empty isolated PostgreSQL database. A separate test-media archive restored 561 files with identical SHA-256 manifests. The local review instance on port 3000 uses the restored database and a separate restored media path. The app health check passed, and a restored WebP response matched its source bytes. A Cloud HTTP Preview on port 3000 would provide an owner-only review link once the environment owner enables that portal. Railway staging and production backups still need the production project and database permissions above.
