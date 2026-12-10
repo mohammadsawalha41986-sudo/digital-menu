@@ -4,7 +4,7 @@ import { requireTenantContext, TenantAccessError, type AuthenticatedUser } from 
 import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
 import { estimateChannelPricing, SALES_CHANNELS } from '@/lib/channel-pricing';
 import { parsePriceToMinor } from '@/lib/money';
-import { recordAudit } from '@/server/audit/log';
+import { diffFields } from '@/server/audit/log';
 
 export type SalesChannel = (typeof SALES_CHANNELS)[number];
 
@@ -88,26 +88,43 @@ export async function saveChannelListing(user: AuthenticatedUser, businessId: st
   const identity = { itemId: item.id, channel };
   const expected = String(data.get('version') ?? '');
   const conflict = 'تغيّر تسعير الصنف في شاشة أخرى. حدّث الصفحة ثم أعد المحاولة.';
-  if (expected) {
-    const updatedAt = new Date(expected);
-    if (!Number.isFinite(updatedAt.getTime())) throw new ChannelListingError(conflict);
-    const result = await prisma.channelListing.updateMany({
-      where: { ...identity, updatedAt, item: itemScope }, data: values,
-    });
-    if (result.count === 0) throw new ChannelListingError(conflict);
-  } else {
-    try {
-      await prisma.channelListing.create({ data: { ...identity, ...values } });
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ChannelListingError(conflict);
-      throw error;
-    }
-  }
+  const updatedAt = expected ? new Date(expected) : null;
+  if (updatedAt && !Number.isFinite(updatedAt.getTime())) throw new ChannelListingError(conflict);
 
-  await recordAudit({
-    action: 'channel_listing.updated', entity: 'channel_listing', entityId: item.id,
-    businessId: context.businessId, userId: user.id, metadata: { channel, ...values },
-  });
+  try {
+    await prisma.$transaction(async (tx) => {
+      const previous = await tx.channelListing.findFirst({ where: { ...identity, item: itemScope } });
+      if (updatedAt ? previous?.updatedAt.getTime() !== updatedAt.getTime() : previous !== null) {
+        throw new ChannelListingError(conflict);
+      }
+
+      if (updatedAt) {
+        const nextVersion = new Date(Math.max(Date.now(), updatedAt.getTime() + 1));
+        const result = await tx.channelListing.updateMany({
+          where: { ...identity, updatedAt, item: itemScope },
+          data: { ...values, updatedAt: nextVersion },
+        });
+        if (result.count === 0) throw new ChannelListingError(conflict);
+      } else {
+        const activeItem = await tx.menuItem.findFirst({ where: { ...itemScope, id: item.id }, select: { id: true } });
+        if (!activeItem) throw new ChannelListingError('الصنف غير موجود في الكتالوج المنشور.');
+        await tx.channelListing.create({ data: { ...identity, ...values } });
+      }
+
+      await tx.auditLog.create({
+        data: {
+          action: 'channel_listing.updated', entity: 'channel_listing', entityId: item.id,
+          businessId: context.businessId, userId: user.id,
+          metadata: { channel, changes: diffFields(previous ?? {}, values) as Prisma.InputJsonObject },
+        },
+      });
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw new ChannelListingError(conflict);
+    }
+    throw error;
+  }
 }
 
 export async function getChannelExport(user: AuthenticatedUser, businessId: string, channel: SalesChannel) {

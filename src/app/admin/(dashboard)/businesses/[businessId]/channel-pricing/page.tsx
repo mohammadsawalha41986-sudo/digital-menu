@@ -41,7 +41,7 @@ export default async function ChannelPricingPage({ params, searchParams }: {
       </header>
       {catalogue ? <ChannelCatalogue businessId={businessId} channel={selectedChannel} catalogue={catalogue} /> : null}
       <h2 lang="ar" dir="rtl">حاسبة تسعير مستقلة</h2>
-      <ChannelCalculator currency={business.currency} />
+      <ChannelCalculator businessId={businessId} currency={business.currency} />
     </>
   );
 }

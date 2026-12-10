@@ -4,6 +4,7 @@ import { prisma } from '@/server/db/client';
 import { createAsadDrafts } from '@/server/admin/asad-drafts';
 import { TenantAccessError } from '@/server/tenancy/context';
 import { getChannelCatalogue, getChannelExport, saveChannelListing } from '@/server/admin/channel-listings';
+import { ItemConflictError, updateDish } from '@/server/menu-manage/service';
 import { resolveDatabase } from '../database';
 
 const databaseReachable = await resolveDatabase(() => prisma.$queryRaw`SELECT 1`);
@@ -56,11 +57,28 @@ describe.skipIf(!databaseReachable)('Asad classics drafts', () => {
       include: { categories: { include: { items: true } } },
     });
     expect(draft.status).toBe('DRAFT');
-    expect(draft.categories.flatMap(({ items }) => items)).toHaveLength(4);
-    expect(draft.categories.flatMap(({ items }) => items)).toEqual(
+    const draftItems = draft.categories.flatMap(({ items }) => items);
+    expect(draftItems).toHaveLength(4);
+    expect(draftItems).toEqual(
       expect.arrayContaining([expect.objectContaining({ availability: 'HIDDEN', priceMinor: null, calories: null })]),
     );
     expect(await prisma.menuItem.findUnique({ where: { id: existing.id } })).toEqual(existing);
+
+    const edited = draftItems[0]!;
+    const version = edited.updatedAt.toISOString();
+    const edits = await Promise.allSettled([
+      updateDish(owner, businessId, edited.id, { descriptionEn: 'First revision' }, version),
+      updateDish(owner, businessId, edited.id, { descriptionEn: 'Second revision' }, version),
+    ]);
+    const saved = edits.find((result) => result.status === 'fulfilled');
+    const rejected = edits.find((result) => result.status === 'rejected');
+    expect(saved?.status).toBe('fulfilled');
+    expect(rejected?.reason).toBeInstanceOf(ItemConflictError);
+    expect(await prisma.menuItem.findUnique({ where: { id: edited.id } })).toMatchObject({
+      descriptionEn: saved?.value.descriptionEn,
+      availability: 'HIDDEN',
+      priceMinor: null,
+    });
   });
 
   it('persists an isolated channel price, protects concurrent edits and excludes hidden dishes from exports', async () => {
@@ -92,7 +110,21 @@ describe.skipIf(!databaseReachable)('Asad classics drafts', () => {
     await expect(saveChannelListing(owner, businessId, fields)).rejects.toThrow('الخصم لا يتجاوز السعر');
     fields.set('discount', '2');
     fields.delete('available');
-    await saveChannelListing(owner, businessId, fields);
+    const edits = await Promise.allSettled([
+      saveChannelListing(owner, businessId, fields),
+      saveChannelListing(owner, businessId, fields),
+    ]);
+    expect(edits.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+    expect(edits.find(({ status }) => status === 'rejected')).toEqual(
+      expect.objectContaining({ reason: expect.objectContaining({ message: expect.stringContaining('تغيّر تسعير الصنف') }) }),
+    );
+    const audits = await prisma.auditLog.findMany({
+      where: { businessId, entityId: item.id, action: 'channel_listing.updated' },
+    });
+    expect(audits).toHaveLength(2);
+    expect(audits.map(({ metadata }) => metadata)).toContainEqual({
+      channel: 'HungerStation', changes: { available: { from: true, to: false } },
+    });
     expect(await getChannelExport(owner, businessId, 'HungerStation')).toEqual([
       expect.objectContaining({ priceMinor: 4200, available: false, item: expect.objectContaining({ itemCode: item.itemCode }) }),
     ]);

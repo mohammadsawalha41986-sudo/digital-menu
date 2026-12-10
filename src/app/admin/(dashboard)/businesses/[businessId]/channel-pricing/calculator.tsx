@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { estimateChannelPricing, SALES_CHANNELS } from '@/lib/channel-pricing';
-import { formatMinorAsDecimal, parsePriceToMinor } from '@/lib/money';
+import { SALES_CHANNELS, type estimateChannelPricing } from '@/lib/channel-pricing';
+import { formatMinorAsDecimal } from '@/lib/money';
+import { estimateAsadChannelAction } from '@/server/admin/channel-listing-actions';
 
 const amountFields = [
   ['priceMinor', 'سعر القناة'],
@@ -29,9 +30,10 @@ const resultColumns = [
   ['contributionMinor', 'هامش المساهمة'],
 ] as const;
 
-export function ChannelCalculator({ currency }: { currency: string }) {
+export function ChannelCalculator({ businessId, currency }: { businessId: string; currency: string }) {
   const [results, setResults] = useState<Partial<Record<(typeof SALES_CHANNELS)[number], Estimate>>>({});
   const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
   const rows = SALES_CHANNELS.flatMap((channel) => {
     const estimate = results[channel];
     return estimate ? [{ channel, estimate }] : [];
@@ -52,24 +54,23 @@ export function ChannelCalculator({ currency }: { currency: string }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function calculate(event: FormEvent<HTMLFormElement>) {
+  async function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    const channel = SALES_CHANNELS.find((name) => name === values.get('channel'));
-    const amounts = Object.fromEntries(amountFields.map(([key]) => [
-      key, parsePriceToMinor(String(values.get(key) ?? ''), currency) ?? Number.NaN,
-    ])) as Record<(typeof amountFields)[number][0], number>;
-    const rates = Object.fromEntries(rateFields.map(([key]) => [
-      key, Number.parseFloat(String(values.get(key) ?? '')),
-    ])) as Record<(typeof rateFields)[number][0], number>;
-    const estimate = estimateChannelPricing({ ...amounts, ...rates });
-    if (!channel || !estimate) {
-      setError('تحقق من مبالغ الرسوم ونسبها. مبلغ الخصم يجب ألا يتجاوز السعر.');
-      return;
-    }
-
+    const data = new FormData(event.currentTarget);
+    setPending(true);
     setError('');
-    setResults((previous) => ({ ...previous, [channel]: estimate }));
+    try {
+      const result = await estimateAsadChannelAction(businessId, data);
+      if (!result) {
+        setError('تحقق من مبالغ الرسوم ونسبها. مبلغ الخصم يجب ألا يتجاوز السعر.');
+        return;
+      }
+      setResults((previous) => ({ ...previous, [result.channel]: result.estimate }));
+    } catch {
+      setError('تعذر حساب التسعير. أعد المحاولة.');
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -90,12 +91,12 @@ export function ChannelCalculator({ currency }: { currency: string }) {
             </label>
           ))}
         </div>
-        <button type="submit" className="admin__button">احسب وأضف للمقارنة</button>
+        <button type="submit" className="admin__button" disabled={pending}>احسب وأضف للمقارنة</button>
         {error ? <p role="alert">{error}</p> : null}
       </form>
       {rows.length > 0 ? (
         <div className="admin__card" lang="ar" dir="rtl" style={{ overflowX: 'auto' }}>
-          <button type="button" className="admin__button" onClick={exportComparison}>تصدير المقارنة CSV</button>
+          <button type="button" className="admin__button" onClick={exportComparison}>تصدير المقارنة الداخلية CSV</button>
           <table className="admin__table">
             <caption>مقارنة تقديرات القنوات ({currency})</caption>
             <thead>
