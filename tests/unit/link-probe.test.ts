@@ -1,7 +1,13 @@
+import { lookup } from 'node:dns/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { probeLink } from '@/server/links/probe';
+
+vi.mock('node:dns/promises', async (importOriginal) => {
+  const dns = await importOriginal<typeof import('node:dns/promises')>();
+  return { ...dns, lookup: vi.fn(dns.lookup) };
+});
 
 /**
  * `probeLink` against a real HTTP server.
@@ -114,9 +120,11 @@ describe('probeLink', () => {
     expect(result.status).toBe('BLOCKED');
   });
 
-  it('reports an unresolvable host as broken, not working', async () => {
+  it('blocks a host whose address cannot be verified', async () => {
+    vi.mocked(lookup).mockRejectedValueOnce(Object.assign(new Error('Host not found'), { code: 'ENOTFOUND' }));
     const result = await probeLink('https://this-name-does-not-resolve.invalid/');
 
-    expect(result.status).not.toBe('WORKING');
+    expect(result.status).toBe('BLOCKED');
+    expect(result.reason).toContain('could not be resolved');
   });
 });

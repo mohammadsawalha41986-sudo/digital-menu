@@ -15,9 +15,9 @@ See [execution status](ASAD_V2_EXECUTION_STATUS.md) for verification and blocker
 - [x] Prevent lost edits on concurrent saves across dish edits, channel listings and draft updates.
 - [x] Review Prisma schema and apply clean additive Database Migrations.
 - [x] Test independence of sales channel prices from base public menu prices.
-- [ ] Test multi-tenant restaurant and branch data isolation.
+- [x] Test multi-tenant restaurant and branch data isolation.
 - [x] Verify tax-on-fees, commissions, payment fees, delivery fees and contribution margin calculations.
-- [ ] Test Arabic/English CSV and Excel exports/imports.
+- [x] Test Arabic/English CSV and Excel exports/imports.
 - [x] Ensure internal costs and commissions never leak into external catalogues.
 
 ## Phase 2 — App-Grade Storefront & Admin-Controlled Homepage

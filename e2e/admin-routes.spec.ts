@@ -25,6 +25,7 @@ const GLOBAL_ROUTES = [
   '/admin/create',
   '/admin/search',
   '/admin/staff',
+  '/admin/locations',
   '/admin/account',
   '/admin/api-keys',
 ];

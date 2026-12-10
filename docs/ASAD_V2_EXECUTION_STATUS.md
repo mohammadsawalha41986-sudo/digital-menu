@@ -13,6 +13,8 @@ Branch `feat/asad-digital-menu-v2` · PR #12 · Baseline `5c3cb6c79956ec4e87ac37
 
 ## Phase 1
 
+Both GitHub regression runs passed for `beeb3d8`. The branch grant migration was applied on isolated PostgreSQL, and the focused authorization and catalogue suites passed 50 tests. Existing restaurant-wide roles continue to apply; branch-only grants provide access to the selected location and preserve its menu URL. The full CI gate for the follow-up revision is separate.
+
 | Requirement | Status | Files and verification | Remaining |
 | --- | --- | --- | --- |
 | Desktop concurrent-save layout | COMPLETED & VERIFIED | `manage/manage.css` and `manage/dish-drawer.tsx` put the alerts and resolution controls in the status row and give the scrollable editor a separate row. `e2e/menu-manage.spec.ts` asserts the resolution button intersects the viewport before the click. | Targeted conflict scenarios passed on mobile and desktop, including the in-viewport assertion and the resolution action. |
@@ -23,9 +25,9 @@ Branch `feat/asad-digital-menu-v2` · PR #12 · Baseline `5c3cb6c79956ec4e87ac37
 | Draft concurrent saves | COMPLETED & VERIFIED | `src/server/admin/asad-drafts.ts` creates hidden classics with unique item codes and duplicate skipping. | A real PostgreSQL test confirms two concurrent edits through the existing dish editor preserve exactly one write and leave the draft hidden and unpriced. A separate content draft publication workflow remains part of Phase 3. |
 | Prisma and additive migrations | COMPLETED & VERIFIED | Official Prisma CLI validated and deployed all 39 migration files on isolated PostgreSQL 16 and reported the schema up to date. No new migration in this patch. | Upgrade rehearsal against production-equivalent restored data remains part of release QA. |
 | Independence of channel and base prices | COMPLETED & VERIFIED | Channel rows are separate from menu item rows. Integration test asserts a channel price change leaves the base price intact. | The full required database suite passed, including the assertion that the base price remains intact. |
-| Restaurant and branch isolation | PARTIALLY IMPLEMENTED | Full database suite passed, including cross-restaurant branch modification denial and tenant-scoped channel writes. | Verify branch-level role coverage across the required new workflows. |
+| Restaurant and branch isolation | COMPLETED & VERIFIED | Real PostgreSQL tests cover branch viewer and manager grants, revocation, sibling/cross-restaurant denial, and protection of restaurant-wide operations. The staff screen manages grants, and the Branch hours workspace shows the permitted locations. | Future branch-specific order and delivery workflows still need the same authorization checks. |
 | Tax, commissions, payment fees, delivery fees and margin | COMPLETED & VERIFIED | `src/lib/channel-pricing.ts` and the existing channel pricing unit tests ran; focused ZIP/Asad/pricing suite passed all nine tests. | The storefront E2E asserted the calculated settlement and contribution margin, stored a channel listing and verified the external selling price. |
-| Bilingual CSV/XLSX export/import | PARTIALLY IMPLEMENTED | Existing Excel tooling and Asad channel CSV route inspected. | The required Vitest import/export suites passed, and Playwright verified an XLSX import and rollback on mobile and desktop. The Asad partner-specific export templates remain in Phase 7. |
+| Bilingual CSV/XLSX export/import | COMPLETED & VERIFIED | Real CSV and XLSX export and re-import preserve Arabic and English names, quoted punctuation and multiline descriptions without replacing item IDs or changing base prices. Both test formats passed. | Partner-specific templates remain in Phase 7. |
 | External catalogue confidentiality | COMPLETED & VERIFIED | Asad CSV route selects customer-facing fields via an allowlist, omitting cost, commissions and margin. | The storefront browser test verified that the external CSV header excludes internal cost, commission, payment and margin fields. The tenant-scope integration checks passed. |
 
 ## Phases 2–10

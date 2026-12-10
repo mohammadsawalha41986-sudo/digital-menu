@@ -113,3 +113,27 @@ export async function requireTenantContext(
 export function tenantScope(context: TenantContext): { businessId: string } {
   return { businessId: context.businessId };
 }
+
+/** Authorize an operation on one location without promoting a branch grant. */
+export async function requireBranchContext(
+  user: AuthenticatedUser,
+  businessId: string,
+  branchId: string,
+  minimumRole: BusinessRole = 'VIEWER',
+): Promise<TenantContext & { readonly branchId: string }> {
+  const branch = await prisma.branch.findFirst({
+    where: { id: branchId, businessId },
+    select: {
+      id: true,
+      memberships: { where: { userId: user.id }, select: { role: true } },
+    },
+  });
+  if (!branch) throw new TenantAccessError();
+
+  const tenant = await resolveTenantContext(user, businessId);
+  if (tenant && roleAtLeast(tenant.role, minimumRole)) return { ...tenant, branchId: branch.id };
+  const grant = branch.memberships[0];
+  if (!grant || !roleAtLeast(grant.role, minimumRole)) throw new TenantAccessError();
+
+  return { userId: user.id, businessId, branchId: branch.id, role: grant.role, viaPlatformRole: false };
+}

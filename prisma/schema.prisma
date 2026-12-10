@@ -79,6 +79,7 @@ model User {
   lastLoginAt DateTime?
 
   memberships       BusinessMembership[]
+  branchMemberships BranchMembership[]
   publishedMenues   MenuVersion[]        @relation("MenuVersionPublisher")
   auditLogs         AuditLog[]
   uploadedFiles     PublicFileVersion[]
@@ -232,6 +233,21 @@ model BusinessMembership {
   @@unique([userId, businessId])
   @@index([businessId])
   @@map("business_memberships")
+}
+
+/// Access to an individual branch without granting access to the restaurant.
+model BranchMembership {
+  userId    String
+  branchId  String
+  role      BusinessRole @default(VIEWER)
+  createdAt DateTime     @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@id([userId, branchId])
+  @@index([branchId])
+  @@map("branch_memberships")
 }
 
 /// Visual identity — the *theme* half of template/theme separation (GOALS I6).
@@ -553,6 +569,7 @@ model Branch {
 
   business  Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
   overrides BranchItemOverride[]
+  memberships BranchMembership[]
   qrCodes   QrCode[]
 
   @@unique([businessId, key])

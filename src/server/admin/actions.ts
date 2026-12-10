@@ -413,6 +413,7 @@ export async function updateWorkingHoursAction(
   return run(async () => {
     const business = await updateWorkingHours(user, businessId, target, hours);
     revalidateBusiness(businessId, business.publicId);
+    revalidatePath('/admin/locations');
     return hours === null ? 'Opening hours cleared' : 'Opening hours saved';
   });
 }
