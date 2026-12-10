@@ -1,3 +1,4 @@
+import type * as Dns from 'node:dns/promises';
 import { lookup } from 'node:dns/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -5,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { probeLink } from '@/server/links/probe';
 
 vi.mock('node:dns/promises', async (importOriginal) => {
-  const dns = await importOriginal<typeof import('node:dns/promises')>();
+  const dns = await importOriginal<typeof Dns>();
   return { ...dns, lookup: vi.fn(dns.lookup) };
 });
 
