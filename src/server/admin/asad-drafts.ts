@@ -7,36 +7,41 @@ import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
 const dishes = [
   {
     itemCode: 'ASAD-FRIED-HALF-RICE',
-    nameAr: 'نصف دجاج بخاري مقلي مع الأرز',
-    nameEn: 'Half fried Bukhari chicken with rice',
-    descriptionAr: 'نصف دجاجة مقلية تقدم مع الأرز البخاري.',
-    descriptionEn: 'Half a fried chicken served with Bukhari rice.',
+    nameAr: 'الدجاج البخاري المقلي مع الأرز',
+    nameEn: 'Fried Bukhari Chicken with Rice',
+    descriptionAr: 'دجاج بخاري مقلي يقدم مع الأرز.',
+    descriptionEn: 'Fried Bukhari chicken served with rice.',
+    aliases: ['نصف دجاج بخاري مقلي مع الأرز', 'Half fried Bukhari chicken with rice'],
   },
   {
     itemCode: 'ASAD-SALEEQ-CHICKEN',
-    nameAr: 'سليق بالدجاج',
-    nameEn: 'Chicken saleeq',
+    nameAr: 'السليق بالدجاج',
+    nameEn: 'Saleeg with Chicken',
+    aliases: ['سليق بالدجاج', 'Chicken saleeq'],
     descriptionAr: 'أرز السليق يقدم مع الدجاج.',
     descriptionEn: 'Traditional saleeq rice served with chicken.',
   },
   {
     itemCode: 'ASAD-RED-JAREESH',
-    nameAr: 'جريش أحمر',
-    nameEn: 'Red jareesh',
+    nameAr: 'الجريش الأحمر',
+    nameEn: 'Red Jareesh',
+    aliases: ['جريش أحمر'],
     descriptionAr: 'جريش أحمر على الطريقة الشعبية.',
     descriptionEn: 'Traditional red jareesh.',
   },
   {
     itemCode: 'ASAD-WHITE-JAREESH',
-    nameAr: 'جريش أبيض',
-    nameEn: 'White jareesh',
+    nameAr: 'الجريش الأبيض',
+    nameEn: 'White Jareesh',
+    aliases: ['جريش أبيض'],
     descriptionAr: 'جريش أبيض على الطريقة الشعبية.',
     descriptionEn: 'Traditional white jareesh.',
   },
   {
     itemCode: 'ASAD-BROASTED-RICE',
-    nameAr: 'دجاج بروستد مع الأرز',
-    nameEn: 'Broasted chicken with rice',
+    nameAr: 'البروستد مع الأرز',
+    nameEn: 'Broasted Chicken with Rice',
+    aliases: ['دجاج بروستد مع الأرز'],
     descriptionAr: 'دجاج بروستد يقدم مع الأرز.',
     descriptionEn: 'Broasted chicken served with rice.',
   },
@@ -84,8 +89,8 @@ export async function createAsadDrafts(user: AuthenticatedUser, businessId: stri
     const names = new Set(existing.flatMap((item) => [item.nameAr, item.nameEn ?? '']).map(normalizeSearchText));
     const { count } = await tx.menuItem.createMany({
       skipDuplicates: true,
-      data: dishes.flatMap((dish, sortOrder) => {
-        if (names.has(normalizeSearchText(dish.nameAr)) || names.has(normalizeSearchText(dish.nameEn))) return [];
+      data: dishes.flatMap(({ aliases, ...dish }, sortOrder) => {
+        if ([dish.nameAr, dish.nameEn, ...aliases].some((name) => names.has(normalizeSearchText(name)))) return [];
         return [{
           ...dish,
           businessId,

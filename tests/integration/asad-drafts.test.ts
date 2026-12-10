@@ -39,6 +39,32 @@ describe.skipIf(!databaseReachable)('Asad classics drafts', () => {
     await prisma.$disconnect();
   });
 
+  it('prepares all five bilingual dishes unpublished and leaves missing values unset', async () => {
+    const owner = { id: ownerId, role: 'SUPER_ADMIN' as const };
+    expect(await createAsadDrafts(owner, businessId)).toBe(5);
+    const draft = await prisma.menu.findUniqueOrThrow({
+      where: { businessId_key: { businessId, key: 'asad-classics-draft' } },
+      include: { categories: { include: { items: { orderBy: { sortOrder: 'asc' } } } } },
+    });
+    try {
+      expect(draft.status).toBe('DRAFT');
+      expect(draft.currentVersionId).toBeNull();
+      const dishes = draft.categories.flatMap(({ items }) => items);
+      expect(dishes.map(({ nameAr, nameEn }) => [nameAr, nameEn])).toEqual([
+        ['الدجاج البخاري المقلي مع الأرز', 'Fried Bukhari Chicken with Rice'],
+        ['السليق بالدجاج', 'Saleeg with Chicken'],
+        ['الجريش الأحمر', 'Red Jareesh'],
+        ['الجريش الأبيض', 'White Jareesh'],
+        ['البروستد مع الأرز', 'Broasted Chicken with Rice'],
+      ]);
+      for (const dish of dishes) {
+        expect(dish).toMatchObject({ availability: 'HIDDEN', priceMinor: null, calories: null, imageMediaId: null });
+      }
+    } finally {
+      await prisma.menu.delete({ where: { id: draft.id } });
+    }
+  });
+
   it('adds hidden unpriced drafts once, preserves the existing item and rejects a different restaurant', async () => {
     const owner = { id: ownerId, role: 'SUPER_ADMIN' as const };
     const menu = await prisma.menu.create({
