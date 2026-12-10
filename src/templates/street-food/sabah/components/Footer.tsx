@@ -24,12 +24,12 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenQr }) => {
           {/* Brand Info */}
           <div className="space-y-3 md:col-span-1">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600/30 to-amber-500/20 border border-emerald-500/40 flex items-center justify-center p-1 shadow">
+              <div className="h-10 rounded-xl bg-gradient-to-br from-emerald-600/30 to-amber-500/20 border border-emerald-500/40 overflow-hidden shadow">
                 {logoUrl ? (
                   <img
                     src={logoUrl}
                     alt={RESTAURANT_INFO.nameAr}
-                    className="w-full h-full object-contain"
+                    style={{ display: 'block', height: '100%', width: 'auto', maxWidth: '10rem', objectFit: 'contain' }}
                   />
                 ) : null}
               </div>
@@ -55,10 +55,14 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenQr }) => {
             <h4 className="text-amber-300 font-extrabold text-xs uppercase tracking-wider">
               {isAr ? 'أقسام القائمة' : 'Menu Sections'}
             </h4>
-            <ul className="space-y-2 font-medium">
-              {MENU_CATEGORIES.slice(0, 5).map((cat) => (
+            {/* Sections as chips in rows, not one under another. */}
+            <ul className="flex flex-wrap gap-2 font-medium">
+              {MENU_CATEGORIES.slice(0, 8).map((cat) => (
                 <li key={cat.id}>
-                  <a href={`#${cat.id}`} className="hover:text-amber-400 transition-colors">
+                  <a
+                    href={`#${cat.id}`}
+                    className="inline-block rounded-full border border-emerald-950 bg-stone-900/60 px-3 py-1.5 text-xs font-bold text-stone-200 transition-colors hover:border-amber-500/60 hover:text-amber-400"
+                  >
                     {isAr ? cat.nameAr : cat.nameEn}
                   </a>
                 </li>

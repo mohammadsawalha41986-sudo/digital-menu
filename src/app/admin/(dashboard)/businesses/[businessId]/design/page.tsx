@@ -1,13 +1,18 @@
 import Link from 'next/link';
+import { WelcomeForm } from './welcome-form';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
-import { TenantAccessError } from '@/server/tenancy/context';
 import { listMedia } from '@/server/media/service';
 import { updateBrandAction, updateTemplateAction } from '@/server/admin/actions';
 import { resolveTemplate } from '@/templates/registry';
 import { PhotoLayoutPicker } from '../../../photo-layout-picker';
 import { BrandForm } from './brand-form';
+import { ActionForm } from '../../../components';
+import { requireTenantContext, roleAtLeast, TenantAccessError } from '@/server/tenancy/context';
+import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
+import { readStorefrontConfig, STOREFRONT_CONTROLS } from '@/templates/street-food/sabah/storefront-config';
+import { saveStorefrontAction } from '@/server/admin/storefront-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +33,11 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
 
   const media = await listMedia(user, business.id);
   const logo = media.find((image) => image.id === business.logoMediaId) ?? null;
+  const welcome = media.find((image) => image.id === business.welcomeMediaId) ?? null;
   const { definition, variant } = resolveTemplate(business.templateKey, business.variantKey);
+  const storefrontConfig = readStorefrontConfig(business.brandTheme?.storefrontConfig);
+  const canEditAsadHomepage = business.publicId === ASAD_MENU_ID &&
+    roleAtLeast((await requireTenantContext(user, business.id)).role, 'MANAGER');
   const previewUrl = `/admin/preview/${business.id}?lang=ar`;
 
   return (
@@ -41,19 +50,38 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
             this changes the QR code, the link or the menu itself.
           </p>
         </div>
-        <Link href={`/admin/businesses/${business.id}`} className="admin__button admin__button--secondary">
-          Back to restaurant
-        </Link>
       </header>
 
       <div className="design__layout">
         <div className="design__controls">
+          {canEditAsadHomepage ? (
+            <section className="admin__panel" aria-labelledby="storefront-settings">
+              <h2 id="storefront-settings" className="admin__panel-title">واجهة المنيو · Homepage</h2>
+              <ActionForm action={saveStorefrontAction.bind(null, business.id)} submitLabel="Save homepage settings" keepValues>
+                {STOREFRONT_CONTROLS.map(({ key, label }) => (
+                  <label className="admin__field" key={key}>
+                    <span><input type="checkbox" name={key} defaultChecked={storefrontConfig[key]} /> {label}</span>
+                  </label>
+                ))}
+              </ActionForm>
+            </section>
+          ) : null}
+
           <section className="admin__panel">
             <h2 className="admin__panel-title">1 · الشعار · Logo</h2>
             <div className="design__logo">
               {logo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={logo.url} alt="Current logo" className="design__logo-image" />
+                <img
+                  src={logo.url}
+                  alt="Current logo"
+                  className="design__logo-image"
+                  style={{
+                    inlineSize: 'auto',
+                    blockSize: '6rem',
+                    maxInlineSize: '16rem',
+                  }}
+                />
               ) : (
                 <span className="design__logo-empty">No logo yet</span>
               )}
@@ -65,6 +93,33 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
                 <Link href={`/admin/build/${business.id}/brand`} className="admin__button">
                   {logo ? 'Change logo' : 'Upload logo'}
                 </Link>
+              </div>
+            </div>
+          </section>
+
+          <section className="admin__panel">
+            <h2 className="admin__panel-title">صورة الترحيب · Welcome figure</h2>
+            <div className="design__logo">
+              {welcome ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={welcome.url}
+                  alt="Current welcome figure"
+                  className="design__logo-image"
+                  style={{
+                    inlineSize: 'auto',
+                    blockSize: '6rem',
+                    maxInlineSize: '12rem',
+                  }}
+                />
+              ) : (
+                <span className="design__logo-empty">No figure yet</span>
+              )}
+              <div>
+                <p className="admin__hint">
+                  The figure appears in the welcome message when the menu opens. It is shown as uploaded.
+                </p>
+                <WelcomeForm businessId={business.id} hasFigure={Boolean(welcome)} />
               </div>
             </div>
           </section>

@@ -205,19 +205,170 @@
   aspect-ratio: 4 / 5;
 }
 
-/* A wide card sets its photo beside the text: the photo takes the card's
-   height, whatever shape regular cards use. */
-@media (min-width: 640px) {
-  .sf-root .sf-card--wide .sf-card-media {
-    aspect-ratio: auto;
+/* The dish grid. Its columns follow the width the menu gives it, not the
+   screen: the wrapper is the container, the grid inside it is styled by its
+   width. 1 column below 300px, 2 to 900px (every phone, portrait tablets),
+   3 to 1150px, 4 above. Each card sits in its own cell, in the order the
+   restaurant set.
+
+   No section ends on a lone card beside an empty space: the last cell, when
+   it starts a row by itself, spans that row (2 columns) or two columns
+   (3 and 4 columns) and draws its card horizontally. A last row of two or
+   three cards keeps normal cards. Nothing is reordered. */
+.sf-grid-wrap {
+  container: sfgrid / inline-size;
+}
+
+.sf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+/* The card fills its cell, so the cards of a row share one height. */
+.sf-grid__cell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container sfgrid (width < 300px) {
+  .sf-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sf-grid__cell {
+    container: sfrow / inline-size;
   }
 }
 
-/* Two dishes across a wide screen: each card is half the page wide, so its
-   photo gets a wider, lower frame instead of filling the screen's height. */
+@container sfgrid (300px <= width < 900px) {
+  .sf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sf-grid__cell:last-child:nth-child(2n + 1) {
+    grid-column: 1 / -1;
+    container: sfrow / inline-size;
+  }
+}
+
+@container sfgrid (900px <= width < 1150px) {
+  .sf-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sf-grid__cell:last-child:nth-child(3n + 1) {
+    grid-column: span 2;
+    container: sfrow / inline-size;
+  }
+}
+
+@container sfgrid (width >= 1150px) {
+  .sf-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .sf-grid__cell:last-child:nth-child(4n + 1) {
+    grid-column: span 2;
+    container: sfrow / inline-size;
+  }
+}
+
+@container sfgrid (600px <= width < 900px) {
+  .sf-grid {
+    gap: 1rem;
+  }
+}
+
+@container sfgrid (width >= 900px) {
+  .sf-grid {
+    gap: 1.5rem;
+  }
+}
+
+/* A cell that always draws its card horizontally (a featured dish). */
+.sf-row {
+  container: sfrow / inline-size;
+}
+
+/* A two-up card leaves the discount's saving out (the row card below shows it). */
+.sf-root .sf-card__saving {
+  display: none;
+}
+
+/* The horizontal card, in any row cell: the photo beside the text, as tall
+   as the card, whatever shape the restaurant chose for regular photos. */
+@container sfrow (min-width: 0px) {
+  .sf-root .sf-card {
+    flex-direction: row;
+  }
+
+  .sf-root .sf-card > .sf-card-media {
+    aspect-ratio: auto;
+    inline-size: clamp(6.5rem, 36%, 15rem);
+    min-block-size: 7rem;
+    flex-shrink: 0;
+  }
+
+  /* Without a photo the brand stripe runs down the start edge instead. */
+  .sf-root .sf-card > .sf-card__stripe {
+    inline-size: 0.375rem;
+    block-size: auto;
+    flex-shrink: 0;
+    --tw-gradient-position: to bottom in oklab;
+  }
+
+  .sf-root .sf-card__body {
+    padding: 0.75rem 0.875rem;
+  }
+
+  .sf-root .sf-card__desc {
+    -webkit-line-clamp: 2;
+  }
+
+  /* Too narrow for a label: the round 44px button. */
+  .sf-root .sf-card__action {
+    inline-size: 2.75rem;
+    padding-inline: 0;
+    border-radius: 9999px;
+  }
+
+  .sf-root .sf-card__label {
+    display: none;
+  }
+
+  /* A row has room for the discount's saving, which two-up cards leave out. */
+  .sf-root .sf-card__saving {
+    display: inline;
+  }
+
+  /* A featured dish stays compact: a little taller than a regular row. */
+  .sf-root .sf-card[data-card-size='wide'] {
+    min-block-size: 9rem;
+  }
+}
+
+@container sfrow (min-width: 26rem) {
+  .sf-root .sf-card__body {
+    padding: 1rem 1.25rem;
+  }
+
+  .sf-root .sf-card__action {
+    inline-size: auto;
+    padding-inline: 1rem;
+    border-radius: 0.75rem;
+  }
+
+  .sf-root .sf-card__label {
+    display: inline;
+  }
+}
+
 @media (min-width: 1024px) {
-  .sf-root .sf-pair .sf-card-media {
-    aspect-ratio: 21 / 9;
+  @container sfrow (min-width: 0px) {
+    .sf-root .sf-card[data-card-size='wide'] {
+      min-block-size: 12rem;
+    }
   }
 }
 
@@ -412,7 +563,8 @@
   animation: sf-dish-float 5s ease-in-out infinite;
 }
 
-.sf-root[data-dish-effect='float'] .sf-card:nth-child(2n) {
+.sf-root[data-dish-effect='float'] .sf-card:nth-child(2n),
+.sf-root[data-dish-effect='float'] .sf-grid__cell:nth-child(2n) > .sf-card {
   animation-delay: -2.5s;
 }
 
@@ -427,7 +579,8 @@
   animation: sf-dish-tilt 7s ease-in-out infinite;
 }
 
-.sf-root[data-dish-effect='tilt'] .sf-card:nth-child(2n) {
+.sf-root[data-dish-effect='tilt'] .sf-card:nth-child(2n),
+.sf-root[data-dish-effect='tilt'] .sf-grid__cell:nth-child(2n) > .sf-card {
   animation-delay: -3.5s;
 }
 
@@ -511,4 +664,160 @@
 
 .sf-action > span {
   color: var(--color-stone-200);
+}
+
+/* Quick actions under the hero on a phone: compact pills, the icon beside
+   its label. They share the row evenly, never narrower than their label, and
+   wrap onto rows of the same height when they do not fit. */
+.sf-quick {
+  display: flex;
+  flex: 1 1 0;
+  min-inline-size: max-content;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-block-size: 2.75rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.625rem;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--color-stone-900) 90%, transparent);
+  border: 1px solid var(--color-emerald-950);
+  color: var(--color-emerald-300);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+
+.sf-quick:active {
+  transform: scale(0.96);
+}
+
+.sf-quick > span {
+  color: var(--color-stone-200);
+}
+
+/* Tablet and desktop banner on a short screen (a 1280x720 or 1366x768
+   laptop): the banner follows the screen height, so its overlay tightens to
+   keep the chips row, the slide card and the slide controls apart. */
+@media (min-width: 640px) and (max-height: 880px) {
+  .sf-hero-overlay {
+    padding-block: 1.25rem;
+  }
+
+  .sf-hero-card {
+    padding: 1rem 1.25rem;
+  }
+
+  .sf-hero-title {
+    font-size: 2.5rem;
+    line-height: 1.12;
+  }
+}
+
+/* Hero photo crop: the phone crop below `sm`, the wide one above. Both come
+   from the same stored photo; only the point it is cropped around differs. */
+.sf-hero-img {
+  object-position: var(--sf-pos-m, 50% 50%);
+}
+
+@media (min-width: 640px) {
+  .sf-hero-img {
+    object-position: var(--sf-pos, 50% 50%);
+  }
+}
+
+/* Discounts. The badge colour is the restaurant's own (Design > Discount
+   badge); the text on it and the struck-through price carry the message, so
+   the colour is never the only signal. */
+.sf-sale-badge {
+  background: var(--brand-menu-sale, #dc2626);
+  color: #ffffff;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.sf-sale-text {
+  color: var(--brand-menu-price, #fbbf24);
+}
+
+[data-sale-was] {
+  text-decoration-thickness: 1.5px;
+}
+
+/* Phones: decorative glows and slides that sit past the edge must not widen
+   the page. `clip` (not `hidden`) keeps sticky headers working. */
+.sf-root {
+  overflow-x: clip;
+}
+
+/* The phone hero photo: the shape of the banner's own photo, so the frame
+   matches the screen with no band of empty colour. Wide screens use the full
+   banner height instead. */
+.sf-hero-photo {
+  aspect-ratio: var(--sf-hero-ratio, 4 / 3);
+}
+
+@media (min-width: 640px) {
+  .sf-hero-photo {
+    aspect-ratio: auto;
+  }
+}
+
+/* Scroll targets clear the sticky header and category bar, measured live (SabahApp sets --sf-sticky). */
+.sf-scroll-target {
+  scroll-margin-top: var(--sf-sticky, 9rem);
+}
+
+/* Browsers without container queries (Safari < 16, Chrome < 105) ignore every
+   @container rule above, which would leave two columns at any width. Give
+   them the viewport's version: 1 column on the narrowest phones, then 2, 3
+   and 4 by screen width. No orphan spans (cards stay regular); the featured
+   card is a row from 640px, stacked 16:10 below. */
+@supports not (container-type: inline-size) {
+  .sf-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sf-root .sf-row .sf-card > .sf-card-media {
+    aspect-ratio: 16 / 10;
+  }
+
+  @media (min-width: 360px) {
+    .sf-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 640px) {
+    .sf-grid {
+      gap: 1rem;
+    }
+
+    .sf-row .sf-card {
+      flex-direction: row;
+    }
+
+    .sf-root .sf-row .sf-card > .sf-card-media {
+      aspect-ratio: auto;
+      inline-size: 40%;
+      max-inline-size: 30rem;
+      flex-shrink: 0;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .sf-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .sf-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
 }

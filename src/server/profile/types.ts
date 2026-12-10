@@ -45,6 +45,8 @@ export interface PublicModifierGroup {
   key: string;
   nameAr: string;
   nameEn: string | null;
+  descriptionAr?: string | null;
+  descriptionEn?: string | null;
   minSelect: number;
   maxSelect: number;
   options: {
@@ -52,8 +54,25 @@ export interface PublicModifierGroup {
     nameAr: string;
     nameEn: string | null;
     priceDeltaMinor: number;
+    /** Calorie difference; null when the restaurant has not given it. */
+    caloriesDelta?: number | null;
+    /** How many of this option one dish may carry. */
+    maxQty?: number;
     isDefault: boolean;
   }[];
+}
+
+export interface PublicDiscount {
+  /** The price before the discount, minor units. */
+  originalMinor: number;
+  /** Whole-number percentage saved, for the badge. */
+  percent: number;
+  savingMinor: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  /** Position in the offers section when the restaurant orders it by hand. */
+  sortOrder: number;
+  updatedAt: string | null;
 }
 
 export interface PublicItem {
@@ -63,8 +82,13 @@ export interface PublicItem {
   nameEn: string | null;
   descriptionAr: string | null;
   descriptionEn: string | null;
-  /** Minor units, branch override already applied. */
+  /** Minor units: branch override applied, and the sale price while a discount is live. */
   priceMinor: number | null;
+  /**
+   * The dish's live discount, null when none applies in this view now.
+   * Computed at read time from the stored rule (src/lib/discount.ts).
+   */
+  discount?: PublicDiscount | null;
   currency: string;
   /** Only present when the business supplied it. Never inferred (§37). */
   calories: number | null;
@@ -95,6 +119,8 @@ export interface PublicCategory {
   isFeatured: boolean;
   /** The section's layout on the menu (`auto` and the rest, see section-layout). */
   displayStyle: string;
+  /** The section's stored role for suggestions; null reads it from the names. */
+  role: string | null;
   items: PublicItem[];
 }
 
@@ -183,6 +209,12 @@ export interface PublicSeo {
   ogImage: PublicImage | null;
 }
 
+export interface PublicDelivery {
+  origin: { lat: number; lng: number } | null;
+  /** Nearest first. The farthest band is the delivery limit. */
+  zones: { maxKm: number; feeMinor: number }[];
+}
+
 export interface PublicProfile {
   /** The permanent public identifier the QR encodes. */
   publicId: string;
@@ -195,6 +227,8 @@ export interface PublicProfile {
   descriptionAr: string | null;
   descriptionEn: string | null;
   logo: PublicImage | null;
+  /** The restaurant's own figure for the welcome message, if it has set one. */
+  welcome: PublicImage | null;
 
   /** Structure selection, resolved against the in-code template registry. */
   templateKey: string;
@@ -218,7 +252,41 @@ export interface PublicProfile {
 
   menus: PublicMenu[];
   offers: PublicOffer[];
+  /** Pictures the restaurant chose for the hero, in its order; empty when none. */
+  heroBanners: PublicHeroBanner[];
+  /** Seconds each hero slide stays. */
+  heroIntervalSec: number;
+  /**
+   * Delivery by distance. `origin` is null until the restaurant sets it; no
+   * zones means the cart adds no fee and the restaurant confirms it.
+   */
+  delivery?: PublicDelivery;
+  /** The restaurant collects sign-ups for its offers on the menu. */
+  offersSignup?: boolean;
+  /** How the automatic offers section orders discounted dishes. */
+  offersSort?: 'PERCENT' | 'SAVING' | 'NEWEST' | 'ENDING' | 'MANUAL';
+  /** Suggest dishes automatically where a dish has no picks of its own. */
+  autoUpsell?: boolean;
+  /** The next instant a discount starts or ends (ISO), so an open page can refresh. */
+  offersRefreshAt?: string | null;
   downloads: PublicDownload[];
+}
+
+export interface PublicHeroBanner {
+  id: string;
+  headingAr: string | null;
+  headingEn: string | null;
+  subheadingAr: string | null;
+  subheadingEn: string | null;
+  ctaLabelAr: string | null;
+  ctaLabelEn: string | null;
+  ctaUrl: string | null;
+  /** 0-60: how much the photo is darkened behind the text. */
+  overlay: number;
+  /** objectPosition is the wide-screen crop. */
+  image: PublicImage;
+  /** The phone crop of the same photo. */
+  mobilePosition: string;
 }
 
 export interface PublicOffer {

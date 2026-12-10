@@ -1,10 +1,13 @@
+import { discountFieldValues } from './discount-fields';
+import { MAX_LINKS } from './upsell-links';
 import type { z } from 'zod';
 import { generatePublicId, isValidPublicId } from '@/lib/public-id';
-import { parsePriceToMinor } from '@/lib/money';
+import { formatMinorAsDecimal, parsePriceToMinor } from '@/lib/money';
 import { prisma } from '@/server/db/client';
 import { diffFields, recordAudit } from '@/server/audit/log';
 import {
   TenantAccessError,
+  requireBranchContext,
   requireTenantContext,
   roleAtLeast,
   tenantScope,
@@ -12,7 +15,9 @@ import {
 } from '@/server/tenancy/context';
 import { isValidTemplateSelection } from '@/templates/registry';
 import { isFoodBusinessType } from './validation';
+import { sectionKeyFor, uniqueKey } from '@/lib/keys';
 import { isSectionStyle } from '@/templates/street-food/sabah/section-layout';
+import { isSectionRole } from '@/lib/upsell';
 import { parseSnapshot, summarise } from '@/server/menus/snapshot';
 import {
   applySnapshot,
@@ -27,6 +32,7 @@ import type {
   brandSchema,
   businessSchema,
   categorySchema,
+  categoryCreateSchema,
   itemSchema,
   menuSchema,
   templateSelectionSchema,
@@ -59,6 +65,7 @@ type MenuDesignKey =
   | 'menuPage'
   | 'menuCard'
   | 'menuPrice'
+  | 'menuSale'
   | 'textScale'
   | 'spacing'
   | 'imageShape'
@@ -71,6 +78,7 @@ type MenuDesignKey =
 type BrandInput = Omit<BrandOutput, MenuDesignKey> & Partial<Pick<BrandOutput, MenuDesignKey>>;
 type MenuInput = z.infer<typeof menuSchema>;
 type CategoryInput = z.infer<typeof categorySchema>;
+type CategoryCreateInput = z.infer<typeof categoryCreateSchema>;
 type ItemInput = z.infer<typeof itemSchema>;
 type TemplateInput = z.infer<typeof templateSelectionSchema>;
 
@@ -563,24 +571,47 @@ export async function getPendingChanges(
   return pendingChanges(prisma, menu.id);
 }
 
+/** Names compared the way an owner reads them: trimmed, spaces folded. */
+const sameName = (a: string, b: string) => a.trim().replace(/\s+/g, ' ') === b.trim().replace(/\s+/g, ' ');
+
 export async function createCategory(
   user: AuthenticatedUser,
   businessId: string,
   menuId: string,
-  input: CategoryInput,
+  input: CategoryCreateInput,
 ) {
   const context = await requireTenantContext(user, businessId, 'EDITOR');
 
   const menu = await prisma.menu.findFirst({
     where: { id: menuId, ...tenantScope(context) },
-    select: { id: true },
+    select: { id: true, categories: { select: { key: true, nameAr: true, sortOrder: true } } },
   });
 
   if (!menu) throw new TenantAccessError('Menu not found');
 
-  const category = await prisma.menuCategory.create({
-    data: { ...input, menuId: menu.id, businessId: context.businessId },
-  });
+  // Two sections with one name would be indistinguishable to the owner and
+  // to every customer reading the menu.
+  if (menu.categories.some((existing) => sameName(existing.nameAr, input.nameAr))) {
+    throw new ValidationError(`A section named “${input.nameAr.trim()}” already exists in this menu`);
+  }
+
+  const taken = menu.categories.map((existing) => existing.key);
+  if (input.key && taken.includes(input.key)) {
+    throw new ValidationError(`The section key “${input.key}” is already used in this menu`);
+  }
+  const key = input.key ?? uniqueKey(sectionKeyFor(input.nameAr, input.nameEn), taken);
+  const sortOrder =
+    input.sortOrder ?? menu.categories.reduce((last, existing) => Math.max(last, existing.sortOrder + 1), 0);
+
+  const category = await prisma.menuCategory
+    .create({ data: { ...input, key, sortOrder, menuId: menu.id, businessId: context.businessId } })
+    .catch((error: unknown) => {
+      // Another save made the same key a moment ago.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ValidationError('That section was just added — reload the page');
+      }
+      throw error;
+    });
 
   await recordAudit({
     action: 'category.created',
@@ -626,6 +657,15 @@ export async function deleteCategory(
 ) {
   const context = await requireTenantContext(user, businessId, 'MANAGER');
 
+  // Deleting a section used to take its dishes, prices and photos with it
+  // (the rows cascade). A section is removed only once it is empty.
+  const dishes = await prisma.menuItem.count({ where: { categoryId, businessId: context.businessId } });
+  if (dishes > 0) {
+    throw new ValidationError(
+      `This section still has ${dishes} ${dishes === 1 ? 'dish' : 'dishes'}; move or delete them first`,
+    );
+  }
+
   const result = await prisma.menuCategory.deleteMany({
     where: { id: categoryId, ...tenantScope(context) },
   });
@@ -664,12 +704,32 @@ export async function upsertItem(
     select: { currency: true },
   });
 
-  const category = await prisma.menuCategory.findFirst({
-    where: { key: input.categoryKey, ...tenantScope(context) },
-    select: { id: true },
-  });
+  // A section key is unique within a menu, not across a restaurant's menus:
+  // "drinks" may exist in lunch and dinner both. The menu decides, then the
+  // menu the dish is already in; a key that still names two sections is
+  // refused rather than guessed.
+  const [candidates, current] = await Promise.all([
+    prisma.menuCategory.findMany({
+      where: { key: input.categoryKey, ...(input.menuId ? { menuId: input.menuId } : {}), ...tenantScope(context) },
+      select: { id: true, menuId: true },
+    }),
+    prisma.menuItem.findUnique({
+      where: { businessId_itemCode: { businessId: context.businessId, itemCode: input.itemCode } },
+      select: { category: { select: { menuId: true } } },
+    }),
+  ]);
+  const category =
+    candidates.length === 1
+      ? candidates[0]
+      : candidates.find((candidate) => candidate.menuId === current?.category.menuId);
 
-  if (!category) throw new ValidationError(`Unknown category: ${input.categoryKey}`);
+  if (!category) {
+    throw new ValidationError(
+      candidates.length > 1
+        ? `The section ${input.categoryKey} is in more than one menu; choose the menu`
+        : `Unknown category: ${input.categoryKey}`,
+    );
+  }
 
   const priceMinor =
     input.price.trim() === '' ? null : parsePriceToMinor(input.price, business.currency);
@@ -867,7 +927,9 @@ export async function updateWorkingHours(
   target: { kind: 'business' } | { kind: 'branch'; branchId: string },
   hours: WorkingHours | null,
 ) {
-  const context = await requireTenantContext(user, businessId, 'MANAGER');
+  const context = target.kind === 'branch'
+    ? await requireBranchContext(user, businessId, target.branchId, 'MANAGER')
+    : await requireTenantContext(user, businessId, 'MANAGER');
 
   if (target.kind === 'business') {
     const updated = await prisma.business.update({
@@ -945,7 +1007,7 @@ export async function getHoursForAdmin(user: AuthenticatedUser, businessId: stri
 }
 
 /** At most this many dishes are suggested with any one dish. */
-export const MAX_PAIRINGS = 3;
+export const MAX_PAIRINGS = MAX_LINKS;
 
 /** The tag that marks a dish as new on the menu ("جديد"). */
 export const NEW_TAG = 'new';
@@ -998,7 +1060,8 @@ export async function setItemUpsell(
 
   const updated = await prisma.menuItem.update({
     where: { id: item.id },
-    data: { pairsWith, tags },
+    // Saved by the restaurant, so these are its own picks, not automatic links.
+    data: { pairsWith, tags, pairsAuto: false },
     select: { itemCode: true, pairsWith: true, tags: true },
   });
 
@@ -1018,10 +1081,90 @@ export async function setItemUpsell(
  * Section layouts on the public menu, one style per category. Only the
  * restaurant's own categories are touched; an unknown style is refused.
  */
+/** Turns automatic suggestions on or off for the whole menu. */
+export async function setAutoUpsell(user: AuthenticatedUser, businessId: string, enabled: boolean) {
+  const context = await requireTenantContext(user, businessId, 'EDITOR');
+  const before = await prisma.business.findUniqueOrThrow({
+    where: { id: context.businessId },
+    select: { autoUpsell: true },
+  });
+  if (before.autoUpsell === enabled) return false;
+  // Switching off also clears the links the menu wrote. The restaurant's own
+  // picks are not touched. Both writes succeed or neither does.
+  await prisma.$transaction([
+    prisma.business.update({ where: { id: context.businessId }, data: { autoUpsell: enabled } }),
+    ...(enabled
+      ? []
+      : [
+          prisma.menuItem.updateMany({
+            where: { businessId: context.businessId, pairsAuto: true },
+            data: { pairsWith: [], pairsAuto: false },
+          }),
+        ]),
+  ]);
+  await recordAudit({
+    action: 'item.upsell_updated',
+    entity: 'business',
+    entityId: context.businessId,
+    businessId: context.businessId,
+    userId: user.id,
+    metadata: { autoUpsell: { before: before.autoUpsell, after: enabled } },
+  });
+  return true;
+}
+
+/**
+ * Sets a section's role for suggestions. An empty role returns the section to
+ * reading its role from its names.
+ */
+export async function setCategoryRoles(
+  user: AuthenticatedUser,
+  businessId: string,
+  roles: { categoryId: string; role: string | null }[],
+) {
+  const context = await requireTenantContext(user, businessId, 'EDITOR');
+  const bad = roles.find((entry) => entry.role !== null && !isSectionRole(entry.role));
+  if (bad) throw new ValidationError(`Unknown section role: ${bad.role}`);
+
+  const categories = await prisma.menuCategory.findMany({
+    where: { businessId: context.businessId, id: { in: roles.map((entry) => entry.categoryId) } },
+    select: { id: true, role: true },
+  });
+  if (categories.length !== new Set(roles.map((entry) => entry.categoryId)).size) {
+    throw new ValidationError('A section does not belong to this restaurant');
+  }
+
+  const changed = roles.filter(
+    (entry) => (categories.find((category) => category.id === entry.categoryId)?.role ?? null) !== entry.role,
+  );
+  if (changed.length === 0) return 0;
+
+  await prisma.$transaction(
+    changed.map((entry) =>
+      prisma.menuCategory.update({ where: { id: entry.categoryId }, data: { role: entry.role } }),
+    ),
+  );
+  await recordAudit({
+    action: 'category.display_style_updated',
+    entity: 'business',
+    entityId: context.businessId,
+    businessId: context.businessId,
+    userId: user.id,
+    metadata: {
+      roles: changed.map((entry) => ({
+        categoryId: entry.categoryId,
+        before: categories.find((category) => category.id === entry.categoryId)?.role ?? null,
+        after: entry.role,
+      })),
+    },
+  });
+  return changed.length;
+}
+
 export async function setCategoryStyles(
   user: AuthenticatedUser,
   businessId: string,
-  styles: { categoryId: string; style: string }[],
+  styles: { categoryId: string; style: string; visible?: boolean }[],
 ) {
   const context = await requireTenantContext(user, businessId, 'EDITOR');
   const bad = styles.find((entry) => !isSectionStyle(entry.style));
@@ -1029,20 +1172,30 @@ export async function setCategoryStyles(
 
   const categories = await prisma.menuCategory.findMany({
     where: { businessId: context.businessId, id: { in: styles.map((entry) => entry.categoryId) } },
-    select: { id: true, displayStyle: true },
+    select: { id: true, displayStyle: true, isActive: true },
   });
   if (categories.length !== new Set(styles.map((entry) => entry.categoryId)).size) {
     throw new ValidationError('A section does not belong to this restaurant');
   }
 
-  const changed = styles.filter(
-    (entry) => categories.find((category) => category.id === entry.categoryId)?.displayStyle !== entry.style,
-  );
+  const current = (categoryId: string) => categories.find((category) => category.id === categoryId);
+  // A section the restaurant hides keeps its dishes and its layout; the menu
+  // simply does not draw it until it is shown again.
+  const changed = styles.filter((entry) => {
+    const before = current(entry.categoryId);
+    return before?.displayStyle !== entry.style || (entry.visible !== undefined && before?.isActive !== entry.visible);
+  });
   if (changed.length === 0) return 0;
 
   await prisma.$transaction(
     changed.map((entry) =>
-      prisma.menuCategory.update({ where: { id: entry.categoryId }, data: { displayStyle: entry.style } }),
+      prisma.menuCategory.update({
+        where: { id: entry.categoryId },
+        data: {
+          displayStyle: entry.style,
+          ...(entry.visible === undefined ? {} : { isActive: entry.visible }),
+        },
+      }),
     ),
   );
 
@@ -1055,11 +1208,124 @@ export async function setCategoryStyles(
     metadata: {
       changes: changed.map((entry) => ({
         categoryId: entry.categoryId,
-        before: categories.find((category) => category.id === entry.categoryId)?.displayStyle,
+        before: current(entry.categoryId)?.displayStyle,
         after: entry.style,
+        visibleBefore: current(entry.categoryId)?.isActive,
+        visibleAfter: entry.visible,
       })),
     },
   });
 
   return changed.length;
+}
+
+/**
+ * Renames a section and nothing else: its key, order, description and
+ * dishes stay as they are. (The full category form rewrites every field, so
+ * a rename through it would clear what it did not show.)
+ */
+export async function renameCategory(
+  user: AuthenticatedUser,
+  businessId: string,
+  categoryId: string,
+  names: { nameAr: string; nameEn: string | null },
+) {
+  const context = await requireTenantContext(user, businessId, 'EDITOR');
+  const nameAr = names.nameAr.trim();
+  if (!nameAr) throw new ValidationError('Enter the section name in Arabic');
+
+  const category = await prisma.menuCategory.findFirst({
+    where: { id: categoryId, ...tenantScope(context) },
+    select: { id: true, menuId: true, nameAr: true, nameEn: true },
+  });
+  if (!category) throw new TenantAccessError('Category not found');
+
+  const clash = await prisma.menuCategory.findFirst({
+    where: { menuId: category.menuId, id: { not: category.id }, nameAr },
+    select: { id: true },
+  });
+  if (clash) throw new ValidationError(`A section named “${nameAr}” already exists in this menu`);
+
+  const nameEn = names.nameEn?.trim() || null;
+  await prisma.menuCategory.update({ where: { id: category.id }, data: { nameAr, nameEn } });
+
+  await recordAudit({
+    action: 'category.updated',
+    entity: 'menu_category',
+    entityId: category.id,
+    businessId: context.businessId,
+    userId: user.id,
+    metadata: { before: { nameAr: category.nameAr, nameEn: category.nameEn }, after: { nameAr, nameEn } },
+  });
+}
+
+/** The dish with this code, inside the tenant, or a TenantAccessError. */
+export async function itemIdByCode(user: AuthenticatedUser, businessId: string, itemCode: string) {
+  const context = await requireTenantContext(user, businessId, 'VIEWER');
+  const item = await prisma.menuItem.findUnique({
+    where: { businessId_itemCode: { businessId: context.businessId, itemCode: itemCode.trim().toUpperCase() } },
+    select: { id: true },
+  });
+  if (!item) throw new TenantAccessError('Item not found');
+  return item.id;
+}
+
+/**
+ * A code for a new dish, made by the server so it can never be one that
+ * already exists. (The builder used to make it in the browser from a count
+ * of dishes, which repeats after a delete — and saving under a repeated code
+ * overwrote the dish that had it.)
+ */
+export async function newItemCode(user: AuthenticatedUser, businessId: string) {
+  const context = await requireTenantContext(user, businessId, 'EDITOR');
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const code = `D-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`.toUpperCase();
+    const taken = await prisma.menuItem.findUnique({
+      where: { businessId_itemCode: { businessId: context.businessId, itemCode: code } },
+      select: { id: true },
+    });
+    if (!taken) return code;
+  }
+  throw new Error('Could not make a free dish code');
+}
+
+/**
+ * A stored dish as the raw values the dish form would send, so a form that
+ * shows only some fields can be merged over it. Without this, saving from a
+ * form without (say) the English description or the tags wrote them back as
+ * empty: editing a price in the builder wiped a dish's "new" and "spicy"
+ * tags, its English description, ingredients, allergens and order.
+ */
+export async function itemFormValues(user: AuthenticatedUser, businessId: string, itemCode: string) {
+  const context = await requireTenantContext(user, businessId, 'EDITOR');
+  const item = await prisma.menuItem.findUnique({
+    where: { businessId_itemCode: { businessId: context.businessId, itemCode: itemCode.trim().toUpperCase() } },
+    include: { category: { select: { key: true } } },
+  });
+  if (!item) return null;
+  const business = await prisma.business.findUnique({
+    where: { id: context.businessId },
+    select: { workingHours: true },
+  });
+  const zone = parseWorkingHours(business?.workingHours)?.timezone ?? 'Asia/Riyadh';
+  return {
+    itemCode: item.itemCode,
+    categoryKey: item.category.key,
+    ...discountFieldValues(item, item.currency, zone),
+    nameAr: item.nameAr,
+    nameEn: item.nameEn ?? '',
+    descriptionAr: item.descriptionAr ?? '',
+    descriptionEn: item.descriptionEn ?? '',
+    price: item.priceMinor === null ? '' : formatMinorAsDecimal(item.priceMinor, item.currency),
+    calories: item.calories === null ? '' : String(item.calories),
+    servingSizeAr: item.servingSizeAr ?? '',
+    servingSizeEn: item.servingSizeEn ?? '',
+    ingredientsAr: item.ingredientsAr ?? '',
+    ingredientsEn: item.ingredientsEn ?? '',
+    allergens: item.allergens,
+    tags: item.tags,
+    availability: item.availability,
+    isFeatured: item.isFeatured,
+    sortOrder: String(item.sortOrder),
+  } satisfies Record<string, unknown>;
 }

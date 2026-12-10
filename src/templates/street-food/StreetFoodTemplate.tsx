@@ -1,4 +1,5 @@
 import SabahApp from './sabah/SabahApp';
+import { readStorefrontConfig } from './sabah/storefront-config';
 import { profileToSabah } from './profile-to-sabah';
 import { renderQr } from '@/server/qr/service';
 import { menuTone } from '@/design/brand';
@@ -27,7 +28,8 @@ export function StreetFoodTemplate({ profile, locale }: TemplateRenderProps) {
 }
 
 async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; locale: Locale }) {
-  const { restaurantInfo, menuCategories, menuItems, logoUrl, slides, offers } = profileToSabah(profile);
+  const { restaurantInfo, menuCategories, menuItems, logoUrl, welcome, slides, offers, heroIntervalMs, offersSort, offersRefreshAt } =
+    profileToSabah(profile);
 
   // The QR encodes the permanent `/m/{publicId}` destination — the same one
   // printed on the restaurant's tables. A failure here must not take the menu
@@ -42,15 +44,22 @@ async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; l
       menuCategories={menuCategories}
       menuItems={menuItems}
       logoUrl={logoUrl}
+      welcome={welcome}
       slides={slides}
       qrDataUri={qrDataUri}
       imageLayout={IMAGE_LAYOUTS[profile.variantKey] ?? 'grid'}
       initialLang={locale}
       publicId={profile.publicId}
+      branchKey={profile.activeBranchKey ?? undefined}
+      menuKey={profile.activeMenuKey ?? undefined}
       offers={offers}
       sectionOrder={profile.brand.sectionOrder}
       offersInsideMenu={profile.brand.offersInsideMenu ?? true}
+      storefrontConfig={readStorefrontConfig(profile.brand.storefrontConfig)}
       heroEffect={profile.brand.heroEffect}
+      heroIntervalMs={heroIntervalMs}
+      offersSort={offersSort}
+      offersRefreshAt={offersRefreshAt}
       dishEffect={profile.brand.dishEffect}
       backgroundStyle={profile.brand.backgroundStyle}
       tone={menuTone(profile.brand)}

@@ -5,6 +5,9 @@ import { getBusinessForAdmin } from '@/server/admin/business-service';
 import { TenantAccessError } from '@/server/tenancy/context';
 import { TIME_RANGES, buildReport, type TimeRange } from '@/server/analytics/report';
 
+import { buildOrderReport } from '@/server/analytics/order-report';
+import { formatMinorAsDecimal } from '@/lib/money';
+
 export const dynamic = 'force-dynamic';
 
 const RANGE_VALUES = TIME_RANGES.map((range) => range.value);
@@ -20,7 +23,8 @@ export default async function AnalyticsPage({
   const query = await searchParams;
   const user = await requireUser();
 
-  const business = await getBusinessForAdmin(user, businessId).catch((error) => {
+  // The check itself: a restaurant the user cannot see is not found.
+  await getBusinessForAdmin(user, businessId).catch((error) => {
     if (error instanceof TenantAccessError) notFound();
     throw error;
   });
@@ -30,7 +34,10 @@ export default async function AnalyticsPage({
     ? (requested as TimeRange)
     : '30d';
 
-  const report = await buildReport(user, businessId, range);
+  const [report, orders] = await Promise.all([
+    buildReport(user, businessId, range),
+    buildOrderReport(user, businessId, range),
+  ]);
 
   return (
     <>
@@ -42,12 +49,6 @@ export default async function AnalyticsPage({
             salted hash that rotates daily and cannot be reversed or linked across businesses.
           </p>
         </div>
-        <Link
-          href={`/admin/businesses/${business.id}`}
-          className="admin__button admin__button--secondary"
-        >
-          Back to business
-        </Link>
       </header>
 
       <nav className="admin__actions" aria-label="Time range">
@@ -61,6 +62,31 @@ export default async function AnalyticsPage({
           </Link>
         ))}
       </nav>
+
+      <section className="admin__panel" aria-labelledby="order-performance">
+        <h2 id="order-performance">Confirmed orders · الطلبات المؤكدة</h2>
+        <div className="admin__cards">
+          <Metric label="Confirmed orders" value={orders.confirmedCount} />
+          <Metric label="Cancelled orders" value={orders.cancelledCount} />
+          {orders.previousConfirmed !== null ? <Metric label="Confirmed in previous period" value={orders.previousConfirmed} /> : null}
+        </div>
+        {orders.currencies.length > 0 ? (
+          <table className="admin__table">
+            <caption>Confirmed order value by currency</caption>
+            <thead><tr><th scope="col">Currency</th><th scope="col">Total</th><th scope="col">Average order</th></tr></thead>
+            <tbody>
+              {orders.currencies.map(({ currency, totalMinor, averageMinor }) => (
+                <tr key={currency}>
+                  <th scope="row">{currency}</th>
+                  <td>{formatMinorAsDecimal(totalMinor, currency)}</td>
+                  <td>{formatMinorAsDecimal(averageMinor, currency)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
+      </section>
+      {orders.bestSellers.length > 0 ? <Breakdown title="Best sellers by confirmed quantity" rows={orders.bestSellers} /> : null}
 
       {report.empty ? (
         <section className="admin__panel">

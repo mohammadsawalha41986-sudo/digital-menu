@@ -2,9 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@/generated/prisma/client';
 import {
+  requireBranchContext,
   TenantAccessError,
   type AuthenticatedUser,
 } from '@/server/tenancy/context';
+import { setBranchAccess } from '@/server/admin/branch-access';
 import { resolveDatabase } from '../database';
 import {
   ValidationError,
@@ -14,6 +16,7 @@ import {
   publishMenu,
   updateBrand,
   updateBusiness,
+  updateWorkingHours,
   updateTemplate,
   upsertItem,
 } from '@/server/admin/business-service';
@@ -528,5 +531,42 @@ describe.skipIf(!databaseReachable)('the newer surfaces respect the same boundar
         expect(business.id).not.toBe(betaId);
       }
     }
+  });
+});
+
+
+describe.skipIf(!databaseReachable)('Branch grants', () => {
+  it('limits a branch manager to the granted branch and keeps restaurant-wide operations restricted', async () => {
+    const staff = await prisma.user.create({
+      data: { email: `branch-only-${SUFFIX}@example.test`, name: 'Branch operator' },
+    });
+    const user: AuthenticatedUser = { id: staff.id, role: 'STAFF' };
+    const branch = await prisma.branch.findFirstOrThrow({ where: { businessId: alphaId } });
+    const sibling = await prisma.branch.create({
+      data: { businessId: alphaId, key: 'other-location', nameAr: 'فرع آخر' },
+    });
+    const hours = {
+      timezone: 'Asia/Riyadh',
+      days: { monday: { closed: false, intervals: [{ opens: '09:00', closes: '18:00' }] } },
+    };
+
+    await expect(setBranchAccess(alphaUser, staff.id, branch.id, 'MANAGER')).rejects.toBeInstanceOf(TenantAccessError);
+    await setBranchAccess(superAdmin, staff.id, branch.id, 'VIEWER');
+    await expect(requireBranchContext(user, alphaId, branch.id)).resolves.toMatchObject({ branchId: branch.id, role: 'VIEWER' });
+    await expect(updateWorkingHours(user, alphaId, { kind: 'branch', branchId: branch.id }, hours)).rejects.toBeInstanceOf(TenantAccessError);
+
+    await setBranchAccess(superAdmin, staff.id, branch.id, 'MANAGER');
+    await expect(updateWorkingHours(user, alphaId, { kind: 'branch', branchId: sibling.id }, hours)).rejects.toBeInstanceOf(TenantAccessError);
+    await expect(updateWorkingHours(user, alphaId, { kind: 'branch', branchId: betaBranchId }, hours)).rejects.toBeInstanceOf(TenantAccessError);
+    await expect(updateWorkingHours(user, betaId, { kind: 'branch', branchId: branch.id }, hours)).rejects.toBeInstanceOf(TenantAccessError);
+    await expect(updateWorkingHours(user, alphaId, { kind: 'business' }, hours)).rejects.toBeInstanceOf(TenantAccessError);
+    await expect(getBusinessForAdmin(user, alphaId)).rejects.toBeInstanceOf(TenantAccessError);
+    await expect(deleteBranch(user, alphaId, branch.id)).rejects.toBeInstanceOf(TenantAccessError);
+    await updateWorkingHours(user, alphaId, { kind: 'branch', branchId: branch.id }, hours);
+    expect(await prisma.branch.findUnique({ where: { id: branch.id } })).toMatchObject({ workingHours: hours, key: branch.key });
+    expect(await prisma.branch.findUnique({ where: { id: sibling.id } })).toMatchObject({ workingHours: null });
+
+    await setBranchAccess(superAdmin, staff.id, branch.id, null);
+    await expect(updateWorkingHours(user, alphaId, { kind: 'branch', branchId: branch.id }, null)).rejects.toBeInstanceOf(TenantAccessError);
   });
 });

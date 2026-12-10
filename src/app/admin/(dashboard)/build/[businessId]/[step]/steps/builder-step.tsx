@@ -1,8 +1,12 @@
 'use client';
 
-import { useActionState, useId, useState } from 'react';
+import { useActionState, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import type { ActionState } from '@/server/admin/actions';
+import { DishImagePicker, type LibraryPhoto } from './dish-image-picker';
+import { DishAi, type DishAiActions } from './dish-ai';
+import { DishDiscount } from './dish-discount';
+import { DishOptions, type OptionGroupChoice } from './dish-options';
 
 /**
  * Step 7 — the builder.
@@ -20,16 +24,32 @@ export interface BuilderItem {
   nameAr: string;
   nameEn: string;
   descriptionAr: string;
+  descriptionEn: string;
   price: string;
   calories: string;
+  discountEnabled: boolean;
+  discountMode: string;
+  discountValue: string;
+  discountStartsAt: string;
+  discountEndsAt: string;
+  discountBranchKeys: string[];
+  discountState: 'none' | 'live' | 'scheduled' | 'expired' | 'disabled' | 'unavailable';
+  /** The option groups this dish takes, by group key. */
+  modifierKeys: string[];
   categoryKey: string;
   availability: string;
   imageUrl: string | null;
+  imageId: string | null;
+  focalX: number | null;
+  focalY: number | null;
 }
 
 export interface BuilderCategory {
+  id: string;
   key: string;
   name: string;
+  nameAr: string;
+  nameEn: string;
   items: BuilderItem[];
 }
 
@@ -38,43 +58,98 @@ const BLANK: BuilderItem = {
   nameAr: '',
   nameEn: '',
   descriptionAr: '',
+  descriptionEn: '',
   price: '',
   calories: '',
+  discountEnabled: false,
+  discountMode: 'PERCENT',
+  discountValue: '',
+  discountStartsAt: '',
+  discountEndsAt: '',
+  discountBranchKeys: [],
+  discountState: 'none',
+  modifierKeys: [],
   categoryKey: '',
   availability: 'AVAILABLE',
   imageUrl: null,
+  imageId: null,
+  focalX: null,
+  focalY: null,
 };
+
+type Action = (previous: ActionState, formData: FormData) => Promise<ActionState>;
+
+export interface BuilderActions {
+  saveItem: Action;
+  addCategory: Action;
+  renameCategory: Action;
+  moveCategory: Action;
+  deleteCategory: Action;
+  deleteItem: Action;
+  duplicateItem: Action;
+  uploadPhoto: Action;
+  assignPhoto: Action;
+  photoFocal: Action;
+}
 
 export function BuilderStep({
   categories,
+  optionGroups,
+  optionsHref,
   currency,
-  saveItem,
-  addCategory,
+  branches,
+  zone,
+  actions,
+  library,
+  ai,
 }: {
   categories: BuilderCategory[];
+  /** Option groups the restaurant has made; a dish takes any of them. */
+  optionGroups: OptionGroupChoice[];
+  /** The options page, where groups are made and edited. */
+  optionsHref: string;
   currency: string;
-  saveItem: (previous: ActionState, formData: FormData) => Promise<ActionState>;
-  addCategory: (previous: ActionState, formData: FormData) => Promise<ActionState>;
+  /** The restaurant's branches, for a discount that applies in some of them. */
+  branches: { key: string; nameAr: string }[];
+  /** The zone the discount dates are typed in. */
+  zone: string;
+  actions: BuilderActions;
+  /** The AI assistant: whether the server has a key, and its actions. */
+  ai: { ready: boolean; actions: DishAiActions };
+  /** The restaurant's photos, for the dish image picker. */
+  library: LibraryPhoto[];
 }) {
-  const [itemState, submitItem] = useActionState<ActionState, FormData>(saveItem, {});
-  const [categoryState, submitCategory] = useActionState<ActionState, FormData>(addCategory, {});
-  const [selected, setSelected] = useState<BuilderItem | null>(null);
+  const [itemState, submitItem] = useActionState<ActionState, FormData>(actions.saveItem, {});
+  const [categoryState, submitCategory] = useActionState<ActionState, FormData>(actions.addCategory, {});
+  const [renameState, submitRename] = useActionState<ActionState, FormData>(actions.renameCategory, {});
+  const [moveState, submitMove] = useActionState<ActionState, FormData>(actions.moveCategory, {});
+  const [removeState, submitRemove] = useActionState<ActionState, FormData>(actions.deleteCategory, {});
+  const [dishDeleteState, submitDishDelete] = useActionState<ActionState, FormData>(actions.deleteItem, {});
+  const [copyState, submitCopy] = useActionState<ActionState, FormData>(actions.duplicateItem, {});
   const [addingSection, setAddingSection] = useState(categories.length === 0);
+  const dishForm = useRef<HTMLFormElement>(null);
 
-  // A new dish needs a code that is stable across renders — the spreadsheet
-  // matches on it, and a value regenerated mid-typing would remount the fields.
-  // It is derived from data instead of from a clock: the component's own id
-  // plus the number of dishes that exist. After a save the server sends fresh
-  // data, the count moves, and the next new dish gets the next code — so two
-  // added in a row never collide, with no clock and no effect.
-  const instance = useId().replace(/[^a-zA-Z0-9]/g, '').slice(-5).toUpperCase();
-  const total = categories.reduce((sum, category) => sum + category.items.length, 0);
+  // Each choice remembers the action result current when it was made, so a
+  // rename that saves closes its form and a deleted dish leaves the editor
+  // without an effect writing state back.
+  const [pick, setPick] = useState<{ item: BuilderItem; since: ActionState } | null>(null);
+  // Read through to the latest data by code, so a photo or price saved a
+  // moment ago shows here without re-opening the dish.
+  const picked = pick && !(dishDeleteState.ok && dishDeleteState !== pick.since) ? pick.item : null;
+  const selected = picked
+    ? (categories.flatMap((category) => category.items).find((item) => item.code === picked.code) ?? picked)
+    : null;
+  const setSelected = (item: BuilderItem | null) => setPick(item ? { item, since: dishDeleteState } : null);
+  const [renameOpen, setRenameOpen] = useState<{ id: string; since: ActionState } | null>(null);
+  const renaming =
+    renameOpen && (renameState === renameOpen.since || renameState.error) ? renameOpen.id : null;
+  const setRenaming = (id: string | null) => setRenameOpen(id ? { id, since: renameState } : null);
 
-  const editing = selected ?? {
-    ...BLANK,
-    categoryKey: categories[0]?.key ?? '',
-    code: `NEW-${instance}-${total + 1}`,
-  };
+  // A new dish carries no code: the server gives it one that is free. (A
+  // code made here from a count of dishes repeated after a delete, and the
+  // save then overwrote the dish that already had it.)
+  const editing = selected ?? { ...BLANK, categoryKey: categories[0]?.key ?? '' };
+  const sectionNotice = [renameState, moveState, removeState].find((state) => state.error);
 
   return (
     <div className="build__builder">
@@ -85,12 +160,85 @@ export function BuilderStep({
           <p className="admin__empty">No sections yet.</p>
         ) : (
           <ol className="build__sections">
-            {categories.map((category) => (
-              <li key={category.key}>
-                <p className="studio__category">
-                  <span className="studio__category-name">{category.name}</span>
-                  <span className="studio__category-count">{category.items.length}</span>
-                </p>
+            {categories.map((category, index) => (
+              <li key={category.key} data-builder-section={category.key}>
+                {renaming === category.id ? (
+                  <form action={submitRename} className="build__inline-form" aria-label="Rename section">
+                    <input type="hidden" name="categoryId" value={category.id} />
+                    <input
+                      name="nameAr"
+                      dir="rtl"
+                      className="admin__input"
+                      defaultValue={category.nameAr}
+                      aria-label="اسم القسم بالعربي · Section name (AR)"
+                      required
+                    />
+                    <input
+                      name="nameEn"
+                      className="admin__input"
+                      defaultValue={category.nameEn}
+                      aria-label="Section name (EN)"
+                    />
+                    <div className="build__actions">
+                      <Save label="حفظ الاسم · Save name" />
+                      <button type="button" className="admin__button admin__button--secondary" onClick={() => setRenaming(null)}>
+                        إلغاء · Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="studio__category build__section-head">
+                    <span className="studio__category-name">{category.name}</span>
+                    <span className="studio__category-count">{category.items.length}</span>
+                    <span className="build__section-tools">
+                      <form action={submitMove}>
+                        <input type="hidden" name="categoryId" value={category.id} />
+                        <button
+                          name="direction"
+                          value="up"
+                          className="build__icon-button"
+                          disabled={index === 0}
+                          aria-label={`نقل «${category.name}» للأعلى · Move up`}
+                        >
+                          ▲
+                        </button>
+                        <button
+                          name="direction"
+                          value="down"
+                          className="build__icon-button"
+                          disabled={index === categories.length - 1}
+                          aria-label={`نقل «${category.name}» للأسفل · Move down`}
+                        >
+                          ▼
+                        </button>
+                      </form>
+                      <button
+                        type="button"
+                        className="build__icon-button"
+                        onClick={() => setRenaming(category.id)}
+                        aria-label={`تعديل اسم «${category.name}» · Rename`}
+                      >
+                        ✎
+                      </button>
+                      <form
+                        action={submitRemove}
+                        onSubmit={(event) => {
+                          if (!window.confirm(`حذف قسم «${category.name}»؟`)) event.preventDefault();
+                        }}
+                      >
+                        <input type="hidden" name="categoryId" value={category.id} />
+                        <button
+                          className="build__icon-button"
+                          disabled={category.items.length > 0}
+                          title={category.items.length > 0 ? 'انقل أطباقه أو احذفها أولاً · Empty it first' : undefined}
+                          aria-label={`حذف «${category.name}» · Delete section`}
+                        >
+                          🗑
+                        </button>
+                      </form>
+                    </span>
+                  </div>
+                )}
 
                 <ul className="studio__items">
                   {category.items.map((item) => (
@@ -118,6 +266,12 @@ export function BuilderStep({
             ))}
           </ol>
         )}
+
+        {sectionNotice?.error ? (
+          <p className="admin__message admin__message--error" role="alert">
+            {sectionNotice.error}
+          </p>
+        ) : null}
 
         <div className="build__actions">
           <button
@@ -175,7 +329,7 @@ export function BuilderStep({
         ) : null}
       </section>
 
-      <form action={submitItem} className="build__card build__builder-edit" aria-label="Edit dish">
+      <form ref={dishForm} action={submitItem} className="build__card build__builder-edit" aria-label="Edit dish">
         <h2 className="build__step-subtitle">{selected ? 'Edit dish' : 'New dish'}</h2>
 
         {itemState.error ? (
@@ -195,7 +349,23 @@ export function BuilderStep({
           <>
             {/* The code is the stable key the spreadsheet matches on. It is
                 generated for a new dish and never shown as something to edit. */}
-            <input type="hidden" name="itemCode" value={editing.code} key={editing.code} />
+            {/* Always present, empty for a new dish. Rendered conditionally, a
+                deleted dish's code was left behind in the form after the
+                delete, and the next "new" dish was saved under it. */}
+            <input type="hidden" name="itemCode" value={editing.code} readOnly />
+
+            <DishImagePicker
+              key={editing.code || 'new'}
+              itemCode={editing.code || null}
+              dishName={editing.nameAr}
+              current={
+                editing.imageId && editing.imageUrl
+                  ? { id: editing.imageId, url: editing.imageUrl, focalX: editing.focalX, focalY: editing.focalY }
+                  : null
+              }
+              library={library}
+              actions={{ upload: actions.uploadPhoto, assign: actions.assignPhoto, focal: actions.photoFocal }}
+            />
 
             <div className="admin__field">
               <label className="admin__label" htmlFor="item-name-ar">
@@ -270,6 +440,54 @@ export function BuilderStep({
               />
             </div>
 
+            <div className="admin__field">
+              <label className="admin__label" htmlFor="item-description-en">
+                Description, in English
+              </label>
+              <textarea
+                id="item-description-en"
+                name="descriptionEn"
+                dir="ltr"
+                rows={2}
+                className="admin__input"
+                defaultValue={editing.descriptionEn}
+                key={`desc-en-${editing.code}`}
+              />
+            </div>
+
+            <DishOptions
+              key={`options-${editing.code || 'new'}`}
+              groups={optionGroups}
+              href={optionsHref}
+              chosen={editing.modifierKeys}
+            />
+
+            <DishDiscount
+              key={`discount-${editing.code || 'new'}`}
+              formRef={dishForm}
+              currency={currency}
+              branches={branches}
+              zone={zone}
+              price={editing.price}
+              value={{
+                discountState: editing.discountState,
+                discountEnabled: editing.discountEnabled,
+                discountMode: editing.discountMode,
+                discountValue: editing.discountValue,
+                discountStartsAt: editing.discountStartsAt,
+                discountEndsAt: editing.discountEndsAt,
+                discountBranchKeys: editing.discountBranchKeys,
+              }}
+            />
+
+            <DishAi
+              key={`ai-${editing.code || 'new'}`}
+              formRef={dishForm}
+              section={categories.find((category) => category.key === editing.categoryKey)?.name ?? ''}
+              ready={ai.ready}
+              actions={ai.actions}
+            />
+
             <div className="admin__grid">
               <div className="admin__field">
                 <label className="admin__label" htmlFor="item-category">
@@ -280,7 +498,9 @@ export function BuilderStep({
                   name="categoryKey"
                   className="admin__select"
                   defaultValue={editing.categoryKey || categories[0]?.key}
-                  key={`cat-${editing.code}`}
+                  // The saved section is the default too: keyed on it, the
+                  // select shows the new section after a save, not the old one.
+                  key={`cat-${editing.code}-${editing.categoryKey}`}
                 >
                   {categories.map((category) => (
                     <option key={category.key} value={category.key}>
@@ -299,7 +519,7 @@ export function BuilderStep({
                   name="availability"
                   className="admin__select"
                   defaultValue={editing.availability}
-                  key={`avail-${editing.code}`}
+                  key={`avail-${editing.code}-${editing.availability}`}
                 >
                   <option value="AVAILABLE">Available</option>
                   <option value="UNAVAILABLE">Temporarily unavailable</option>
@@ -313,16 +533,48 @@ export function BuilderStep({
           </>
         )}
       </form>
+
+      {selected ? (
+        <div className="build__card build__dish-tools" aria-label="Dish tools">
+          {[dishDeleteState, copyState].map((state, index) =>
+            state.error ? (
+              <p key={index} className="admin__message admin__message--error" role="alert">
+                {state.error}
+              </p>
+            ) : state.ok && state.message ? (
+              <p key={index} className="admin__message admin__message--ok" role="status">
+                {state.message}
+              </p>
+            ) : null,
+          )}
+          <div className="build__actions">
+            <form action={submitCopy}>
+              <input type="hidden" name="itemCode" value={selected.code} />
+              <Save label="نسخ الطبق · Duplicate" secondary />
+            </form>
+            <form
+              action={submitDishDelete}
+              onSubmit={(event) => {
+                if (!window.confirm(`حذف «${selected.nameAr}» نهائياً؟`)) event.preventDefault();
+              }}
+            >
+              <input type="hidden" name="itemCode" value={selected.code} />
+              <Save label="حذف الطبق · Delete dish" danger />
+            </form>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function Save({ label }: { label: string }) {
+function Save({ label, secondary, danger }: { label: string; secondary?: boolean; danger?: boolean }) {
   const { pending } = useFormStatus();
+  const tone = danger ? ' admin__button--danger' : secondary ? ' admin__button--secondary' : '';
 
   return (
     <div className="build__actions">
-      <button type="submit" className="admin__button" disabled={pending}>
+      <button type="submit" className={`admin__button${tone}`} disabled={pending}>
         {pending ? 'Saving…' : label}
       </button>
     </div>

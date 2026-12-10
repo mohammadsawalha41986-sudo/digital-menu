@@ -22,23 +22,40 @@ import {
 import type { MenuItem, MenuCategory, RestaurantInfo } from './data/menuData';
 import { SabahDataProvider, type HeroSlide, type MenuOffer } from './context';
 import type { CartItem, Language } from './types';
+import { ASAD_MENU_ID, asadCategories, belongsToCategory } from './asad-sections';
+import { AsadCategoryTiles, AsadMobileNav } from './components/AsadNavigation';
+import { AsadCatering } from './components/AsadCatering';
+import { readStorefrontConfig, type StorefrontConfig } from './storefront-config';
+
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { CategoryNav } from './components/CategoryNav';
 import { MenuSearchAndFilter } from './components/MenuSearchAndFilter';
 import { SectionDishes } from './components/SectionDishes';
-import { resolveSectionLayout } from './section-layout';
+import { resolveSectionLayout, type SectionLayout } from './section-layout';
 import { selectionKey, stillValid } from './choices';
+import { useMinute } from './clock';
+import { InstallPrompt } from './components/InstallPrompt';
+import { WelcomeGreeting } from './components/WelcomeGreeting';
+import { DEALS_ID, dealsOf } from './deals';
+import { matchesSearch } from '@/lib/search-text';
+import type { OfferSort } from '@/lib/discount';
 import { OffersStrip } from './components/OffersStrip';
 import { CustomerReviewsSection } from './components/CustomerReviewsSection';
 import { GoogleLocationSection } from './components/GoogleLocationSection';
 import { CaloriesTableModal } from './components/CaloriesTableModal';
 import { ItemCustomizeModal } from './components/ItemCustomizeModal';
 import { CartDrawer } from './components/CartDrawer';
+import { OffersSignup } from './components/OffersSignup';
 import { QrCodeModal } from './components/QrCodeModal';
 import { Footer } from './components/Footer';
 import { ShoppingBag, MessageCircle, Phone, ArrowUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+
+/** Dishes whose photos load first: the first row or two of the first section. */
+const FIRST_PHOTOS = 4;
+
+const DEFAULT_STOREFRONT_CONFIG = readStorefrontConfig(null);
 
 export interface SabahAppProps {
   restaurantInfo?: RestaurantInfo;
@@ -46,6 +63,8 @@ export interface SabahAppProps {
   menuItems?: MenuItem[];
   initialLang?: Language;
   logoUrl?: string | null;
+  /** The restaurant's own welcome figure, if it has set one. */
+  welcome?: { url: string; altAr: string | null; altEn: string | null } | null;
   slides?: HeroSlide[];
   qrDataUri?: string | null;
   /** How dishes are laid out by default; the visitor can still switch. */
@@ -58,13 +77,22 @@ export interface SabahAppProps {
   customColors?: { page: boolean; card: boolean; price: boolean };
   /** The restaurant's permanent id; it scopes the visitor's cart. */
   publicId?: string;
+  branchKey?: string;
+  menuKey?: string;
   /** Current offers, for the strip in the middle of the menu. */
   offers?: MenuOffer[];
+  /** How the automatic "offers & savings" section orders discounted dishes. */
+  offersSort?: OfferSort;
+  /** When a discount next starts or ends (ISO): the page refreshes then. */
+  offersRefreshAt?: string | null;
   /** Order of the page's sections. */
   sectionOrder?: string[];
   /** Offers inside the menu (after the second category) or in their own place. */
   offersInsideMenu?: boolean;
+  storefrontConfig?: StorefrontConfig;
   heroEffect?: string;
+  /** Milliseconds each hero slide stays; the effect's own pace when absent. */
+  heroIntervalMs?: number;
   dishEffect?: string;
   backgroundStyle?: string;
 }
@@ -75,14 +103,21 @@ export default function App({
   menuItems,
   initialLang,
   logoUrl = null,
+  welcome = null,
   slides = [],
   qrDataUri = null,
   imageLayout = 'grid',
-  publicId = 'reference',
+  publicId,
+  branchKey,
+  menuKey,
   offers = [],
+  offersSort = 'PERCENT',
+  offersRefreshAt = null,
   sectionOrder = ['hero', 'menu', 'offers', 'reviews', 'location'],
   offersInsideMenu = true,
+  storefrontConfig = DEFAULT_STOREFRONT_CONFIG,
   heroEffect = 'slide',
+  heroIntervalMs,
   dishEffect = 'zoom',
   backgroundStyle = 'solid',
   tone = 'dark',
@@ -96,13 +131,26 @@ export default function App({
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('focus') !== 'dishes') return;
     const dishes = document.getElementById('menu-items-container');
-    if (dishes) window.scrollTo(0, dishes.getBoundingClientRect().top + window.scrollY - 120);
+    if (dishes) window.scrollTo(0, dishes.getBoundingClientRect().top + window.scrollY - stickyOffset());
   }, []);
 
   // Opening hours depend on the visitor's "now", so they are worked out in
   // the browser (and refreshed each minute); the server render carries no
   // time-sensitive claim.
-  const minute = useSyncExternalStore(subscribeToMinutes, currentMinute, noMinuteOnServer);
+  const minute = useMinute();
+
+  // A discount that starts or ends while the page is open changes the prices
+  // shown: refresh at that instant (only when it is within the day).
+  useEffect(() => {
+    if (!offersRefreshAt) return;
+    const wait = new Date(offersRefreshAt).getTime() - Date.now();
+    if (!(wait < 24 * 60 * 60 * 1000)) return;
+    const id = setTimeout(() => window.location.reload(), Math.max(0, wait) + 1500);
+    return () => clearTimeout(id);
+  }, [offersRefreshAt]);
+
+  // The automatic section: every dish with a live discount, in the chosen order.
+  const deals = useMemo(() => dealsOf(menuItems ?? [], offersSort), [menuItems, offersSort]);
   const hours = useMemo(
     () => (minute === null || !BASE_INFO.workingHours ? null : hoursLine(BASE_INFO.workingHours, new Date(minute * 60_000))),
     [minute, BASE_INFO.workingHours],
@@ -111,8 +159,17 @@ export default function App({
   const RESTAURANT_INFO: RestaurantInfo = hours
     ? { ...BASE_INFO, openingHoursAr: hours.ar, openingHoursEn: hours.en }
     : BASE_INFO;
-  const MENU_CATEGORIES: MenuCategory[] = menuCategories ?? DEFAULT_CATEGORIES;
+  const isAsad = publicId === ASAD_MENU_ID;
+  const baseCategories = menuCategories ?? DEFAULT_CATEGORIES;
   const MENU_ITEMS: MenuItem[] = menuItems ?? DEFAULT_ITEMS;
+  const MENU_CATEGORIES = useMemo(
+    () => isAsad ? asadCategories(baseCategories, MENU_ITEMS).filter(({ id }) =>
+      (id !== 'smart-popular' || storefrontConfig.popularSection) &&
+      (id !== 'smart-new' || storefrontConfig.classicsSection)
+    ) : baseCategories,
+    [baseCategories, isAsad, MENU_ITEMS, storefrontConfig.popularSection, storefrontConfig.classicsSection],
+  );
+
 
   const [lang, setLang] = useState<Language>(initialLang ?? 'ar');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -121,18 +178,51 @@ export default function App({
   // The visitor's own grid/list switch; until they touch it every section
   // follows the layout the restaurant chose for it.
   const [visitorView, setVisitorView] = useState<'grid' | 'list' | null>(null);
+  // A visitor's own choice for one section (cards or list). It wins over the
+  // restaurant-wide view and the section's layout, and a change to the
+  // restaurant-wide view clears it.
+  const [sectionViews, setSectionViews] = useState<Record<string, 'cards' | 'list'>>({});
+  const changeViewForAll = (mode: 'grid' | 'list') => {
+    setVisitorView(mode);
+    setSectionViews({});
+  };
+
+  // What a section is drawn as: the visitor's choice, else the restaurant-wide
+  // view, else the layout the restaurant chose for the section.
+  const sectionLayout = (cat: MenuCategory, count: number): SectionLayout => {
+    const choice = sectionViews[cat.id];
+    if (choice === 'list') return { kind: 'list' };
+    if (choice === 'cards') return resolveSectionLayout('grid', imageLayout === 'list' ? 'grid' : imageLayout, count);
+    if (visitorView === 'list') return { kind: 'list' };
+    return resolveSectionLayout(
+      cat.displayStyle ?? 'auto',
+      visitorView === 'grid' && imageLayout === 'list' ? 'grid' : imageLayout,
+      count,
+    );
+  };
   const viewMode = visitorView ?? (imageLayout === 'list' ? 'list' : 'grid');
   
   // Modals & Drawers
   const [activeItemForCustomization, setActiveItemForCustomization] = useState<MenuItem | null>(null);
+  // Opening a dish is the visitor's first real step: the install offer waits for it.
+  const [dishOpened, setDishOpened] = useState(false);
+  const openDish = (dish: MenuItem) => {
+    setDishOpened(true);
+    setActiveItemForCustomization(dish);
+  };
   const [isCartOpen, setIsCartOpen] = useState(false);
+  // A suggestion opened from the cart or from another sheet: that dish's own sheet.
+  const openSuggested = (dish: MenuItem) => {
+    setIsCartOpen(false);
+    openDish(dish);
+  };
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [isCaloriesOpen, setIsCaloriesOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   // Cart state
   // One cart per restaurant, read without disturbing hydration.
-  const cartKey = cartStorageKey(publicId);
+  const cartKey = cartStorageKey(publicId ?? 'reference');
   const storedCart = useSyncExternalStore(subscribeToCart, () => getCart(cartKey), getServerCart);
   const setCart = (update: CartItem[] | ((previous: CartItem[]) => CartItem[])) =>
     writeCart(cartKey, typeof update === 'function' ? update : () => update);
@@ -159,6 +249,17 @@ export default function App({
   // layout and this app renders inside a profile root that already carries
   // them, so there is nothing to mutate here. Kept as a no-op comment so a
   // reader can see the deliberate omission.
+
+  // The sticky header and category bar change height with the width, the
+  // language and the restaurant's name: measure them, and let every scroll
+  // target clear them (`--sf-sticky` feeds `scroll-margin-top`).
+  useEffect(() => {
+    const update = () => document.documentElement.style.setProperty('--sf-sticky', `${stickyOffset()}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    document.querySelectorAll('[data-sticky-bar]').forEach((bar) => observer.observe(bar));
+    return () => observer.disconnect();
+  }, []);
 
   // Track scroll position for Back to Top button
   useEffect(() => {
@@ -190,9 +291,10 @@ export default function App({
     // it cannot go to the kitchen half-ordered.
     if ((dish.choices ?? []).some((group) => group.min > 0)) {
       setIsCartOpen(false);
-      setActiveItemForCustomization(dish);
+      openDish(dish);
       return;
     }
+    announceAdded(dish, 1);
     setCart((prev) => {
       const existing = prev.find(
         (line) => line.item.id === dish.id && !line.selectedOption && !line.choices?.length && !line.notes && !line.spiceLevel,
@@ -209,7 +311,28 @@ export default function App({
     });
   };
 
+  // A brief, polite "added" for screen readers and a bump on the cart badge.
+  // `addedCount` only grows (it drives the badge); the announcement names the
+  // dish and the new total, so a second add is announced too.
+  const [addedCount, setAddedCount] = useState(0);
+  const [addedNotice, setAddedNotice] = useState('');
+  const announceAdded = (dish: MenuItem, quantity: number) => {
+    setAddedCount((count) => count + 1);
+    const total = cart.reduce((sum, line) => sum + line.quantity, 0) + quantity;
+    setAddedNotice(
+      lang === 'ar'
+        ? `تمت إضافة ${dish.nameAr} — في الطلب ${total}`
+        : `Added ${dish.nameEn} — ${total} in your order`,
+    );
+  };
+  useEffect(() => {
+    if (!addedNotice) return;
+    const id = setTimeout(() => setAddedNotice(''), 2500);
+    return () => clearTimeout(id);
+  }, [addedNotice]);
+
   const handleAddToCart = (newItem: CartItem) => {
+    announceAdded(newItem.item, newItem.quantity);
     setCart((prev) => {
       const existingIndex = prev.findIndex(
         (ci) =>
@@ -275,15 +398,13 @@ export default function App({
   // Filtered Items logic
   const filteredItems = useMemo(() => {
     return MENU_ITEMS.filter((item) => {
-      if (selectedCategory !== 'all' && item.categoryId !== selectedCategory) {
+      if (selectedCategory !== 'all' && !belongsToCategory(item, selectedCategory, isAsad)) {
         return false;
       }
 
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase().trim();
-        const matchAr = item.nameAr.toLowerCase().includes(query) || (item.descriptionAr && item.descriptionAr.toLowerCase().includes(query));
-        const matchEn = item.nameEn.toLowerCase().includes(query) || (item.descriptionEn && item.descriptionEn.toLowerCase().includes(query));
-        if (!matchAr && !matchEn) return false;
+      // Spelling-tolerant: أ/ا, ة/ه, ى/ي, tashkeel and digits all fold together.
+      if (searchQuery.trim() && !matchesSearch(searchQuery, [item.nameAr, item.nameEn, item.descriptionAr, item.descriptionEn])) {
+        return false;
       }
 
       if (activeFilter === 'popular' && !item.isPopular) return false;
@@ -292,7 +413,7 @@ export default function App({
 
       return true;
     });
-  }, [selectedCategory, searchQuery, activeFilter, MENU_ITEMS]);
+  }, [selectedCategory, searchQuery, activeFilter, MENU_ITEMS, isAsad]);
 
   // Group items by category for layout
   const categoriesToDisplay = useMemo(() => {
@@ -303,8 +424,17 @@ export default function App({
     return MENU_CATEGORIES;
   }, [selectedCategory, MENU_CATEGORIES]);
 
-  const isAr = lang === 'ar';
+  // The first section on screen: its first photos are above the fold, so
+  // they load at once instead of waiting their turn.
+  const showDeals = selectedCategory === 'all' && activeFilter === 'all' && searchQuery.trim() === '' && deals.length > 0;
+  const firstSectionId = showDeals
+    ? DEALS_ID
+    : categoriesToDisplay.find((cat) => filteredItems.some((item) => belongsToCategory(item, cat.id, isAsad)))?.id;
 
+  const isAr = lang === 'ar';
+  const offersHref = offers.length > 0 && (offersInsideMenu || sectionOrder.includes('offers'))
+    ? '#asad-offers'
+    : showDeals ? `#${DEALS_ID}` : undefined;
 
   // The page's sections, in the order the restaurant chose on the Design page.
   // Reordered in the DOM, not with CSS, so reading and focus order follow the
@@ -316,8 +446,9 @@ export default function App({
         <HeroSection 
           lang={lang} 
           effect={heroEffect}
+          intervalMs={heroIntervalMs}
           onOpenCalories={() => setIsCaloriesOpen(true)}
-          onSelectFeaturedItem={(item) => setActiveItemForCustomization(item)}
+          onSelectFeaturedItem={(item) => openDish(item)}
         />
       </>
     ),
@@ -332,7 +463,8 @@ export default function App({
               setSelectedCategory(id);
               const el = document.getElementById('menu-items-container');
               if (el) {
-                el.scrollIntoView({ behavior: 'smooth' });
+                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - stickyOffset(), behavior: reduce ? 'auto' : 'smooth' });
               }
             }}
           />
@@ -346,20 +478,50 @@ export default function App({
             onFilterChange={setActiveFilter}
             resultCount={filteredItems.length}
             viewMode={viewMode}
-            onToggleViewMode={setVisitorView}
+            onToggleViewMode={changeViewForAll}
             onOpenCaloriesModal={() => setIsCaloriesOpen(true)}
             showSearch={MENU_ITEMS.length >= MENU_SEARCH_THRESHOLD}
+            offerCount={MENU_ITEMS.filter((item) => item.isOffer && !item.isUnavailable).length}
           />
 
-          {/* 5. Menu Items Display with framer-motion Scroll Reveal Entrance */}
-          <div id="menu-items-container" className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+          {isAsad && storefrontConfig.categoryDirectory && selectedCategory === 'all' && !searchQuery && activeFilter === 'all' ? (
+            <AsadCategoryTiles categories={MENU_CATEGORIES} lang={lang} onSelect={setSelectedCategory} />
+          ) : null}
+          {isAsad && offersInsideMenu && offers.length > 0 ? (
+            <div id="asad-offers" className="asad-offer-wrap sf-scroll-target"><OffersStrip lang={lang} /></div>
+          ) : null}
+          {/* 5. Menu Items Display */}
+          <div id="menu-items-container" className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-6 sm:py-10 space-y-8 sm:space-y-12">
+            {/* The automatic section: appears only while some dish has a live discount. */}
+            {showDeals ? (
+              <section id={DEALS_ID} data-deals-section aria-label={isAr ? 'العروض والتوفير' : 'Deals & savings'} className="space-y-3 sm:space-y-6 sf-scroll-target">
+                <div className="flex items-end justify-between gap-2 pb-2.5 sm:pb-3.5 border-b border-amber-500/40">
+                  <div className="flex items-center gap-2.5">
+                    <span aria-hidden="true" className="text-xl">🔥</span>
+                    <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                      {isAr ? 'العروض والتوفير' : 'Deals & savings'}
+                    </h2>
+                    <span className="text-xs text-amber-400 font-mono font-bold bg-stone-900/90 px-2.5 py-0.5 rounded-full border border-amber-500/30" data-deals-count>
+                      {deals.length}
+                    </span>
+                  </div>
+                </div>
+                <SectionDishes
+                  layout={resolveSectionLayout('auto', visitorView === 'grid' && imageLayout === 'list' ? 'grid' : imageLayout, deals.length)}
+                  dishes={deals}
+                  lang={lang}
+                  onSelect={(item) => openDish(item)}
+                  eager={FIRST_PHOTOS}
+                />
+              </section>
+            ) : null}
             {categoriesToDisplay.map((cat: MenuCategory, catIndex: number) => {
-              const itemsInThisCat = filteredItems.filter((i) => i.categoryId === cat.id);
+              const itemsInThisCat = filteredItems.filter((i) => belongsToCategory(i, cat.id, isAsad));
               if (itemsInThisCat.length === 0) return null;
               // The offers strip sits after the second category of the full
               // menu, where a visitor scrolling the dishes meets it.
               const showOffersAfter =
-                offersInsideMenu &&
+                !isAsad && offersInsideMenu &&
                 catIndex === Math.min(1, categoriesToDisplay.length - 1) &&
                 selectedCategory === 'all' &&
                 activeFilter === 'all' &&
@@ -367,24 +529,21 @@ export default function App({
 
               return (
                 <React.Fragment key={cat.id}>
-                <motion.section 
+                <section
                   id={cat.id}
                   data-category={cat.id}
-                  initial={{ opacity: 0, y: 35 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.55, delay: catIndex * 0.05, ease: [0.22, 1, 0.36, 1] }}
-                  className="space-y-4 sm:space-y-6 scroll-mt-28 sm:scroll-mt-36"
+                  className="space-y-3 sm:space-y-6 sf-scroll-target"
                 >
                   {/* Category Header with Scroll Reveal */}
-                  <div className="flex items-end justify-between gap-2 pb-3.5 border-b border-emerald-950/80">
-                    <div>
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-3 h-3 rounded-full bg-emerald-500 shadow-md shadow-emerald-500/50" />
-                        <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                  {/* The title takes the room it needs and wraps; the switch keeps its own size beside it. */}
+                  <div className="flex items-end justify-between gap-x-3 gap-y-2 pb-2.5 sm:pb-3.5 border-b border-emerald-950/80">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline gap-2">
+                        <span aria-hidden="true" className="w-2.5 h-2.5 shrink-0 self-center rounded-full bg-emerald-500 shadow-md shadow-emerald-500/50" />
+                        <h2 className="min-w-0 text-xl sm:text-3xl font-black text-white tracking-tight leading-tight break-words">
                           {isAr ? cat.nameAr : cat.nameEn}
                         </h2>
-                        <span className="text-xs text-amber-400 font-mono font-bold bg-stone-900/90 px-2.5 py-0.5 rounded-full border border-amber-500/30">
+                        <span className="shrink-0 text-xs text-amber-400 font-mono font-bold bg-stone-900/90 px-2 py-0.5 rounded-full border border-amber-500/30">
                           {itemsInThisCat.length}
                         </span>
                       </div>
@@ -394,23 +553,23 @@ export default function App({
                         </p>
                       )}
                     </div>
+                    {itemsInThisCat.length > 1 ? (
+                      <SectionViewSwitch
+                        isAr={isAr}
+                        listed={sectionViews[cat.id] ? sectionViews[cat.id] === 'list' : visitorView === 'list' || cat.displayStyle === 'list'}
+                        onChange={(next) => setSectionViews((current) => ({ ...current, [cat.id]: next }))}
+                      />
+                    ) : null}
                   </div>
 
                   <SectionDishes
-                    layout={
-                      visitorView === 'list'
-                        ? { kind: 'list' }
-                        : resolveSectionLayout(
-                            cat.displayStyle ?? 'auto',
-                            visitorView === 'grid' && imageLayout === 'list' ? 'grid' : imageLayout,
-                            itemsInThisCat.length,
-                          )
-                    }
+                    layout={sectionLayout(cat, itemsInThisCat.length)}
                     dishes={itemsInThisCat}
                     lang={lang}
-                    onSelect={(item) => setActiveItemForCustomization(item)}
+                    onSelect={(item) => openDish(item)}
+                    eager={cat.id === firstSectionId ? FIRST_PHOTOS : 0}
                   />
-                </motion.section>
+                </section>
                 {showOffersAfter ? <OffersStrip lang={lang} /> : null}
                 </React.Fragment>
               );
@@ -450,7 +609,7 @@ export default function App({
       </>
     ),
     offers: offersInsideMenu ? null : (
-      <div className="max-w-[1400px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
+      <div id={isAsad ? "asad-offers" : undefined} className="sf-scroll-target max-w-[1400px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
         <OffersStrip lang={lang} />
       </div>
     ),
@@ -474,7 +633,9 @@ export default function App({
     >
     <div
       className="sf-root min-h-screen pb-24 md:pb-0 bg-[var(--sf-ink-070b08)] text-stone-100 flex flex-col font-sans selection:bg-amber-500 selection:text-stone-950"
-      data-menu-tone={tone}
+      id={isAsad ? 'asad-home' : undefined}
+      data-asad-menu={isAsad ? '' : undefined}
+      data-menu-tone={isAsad ? 'light' : tone}
       data-image-shape={imageShape}
       data-dish-effect={dishEffect}
       data-background={backgroundStyle}
@@ -493,16 +654,34 @@ export default function App({
         lang={lang}
         onToggleLang={toggleLanguage}
         cartCount={totalCartCount}
+        bump={addedCount}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenQr={() => setIsQrOpen(true)}
         onOpenCalories={() => setIsCaloriesOpen(true)}
       />
 
+      <p className="sr-only" aria-live="polite" data-added-announcement>
+        {addedNotice}
+      </p>
+
       <main className="flex-1">
         {sectionOrder.map((key) => (
-          <React.Fragment key={key}>{sections[key] ?? null}</React.Fragment>
+          <React.Fragment key={key}>
+            {isAsad && storefrontConfig.catering && key === 'location' ? <AsadCatering lang={lang} whatsapp={RESTAURANT_INFO.whatsappNumber} /> : null}
+            {sections[key] ?? null}
+          </React.Fragment>
         ))}
       </main>
+
+      {/* Offers sign-up, when the restaurant collects it. */}
+      {publicId && RESTAURANT_INFO.offersSignup ? (
+        <OffersSignup
+          lang={lang}
+          publicId={publicId}
+          restaurantNameAr={RESTAURANT_INFO.nameAr}
+          restaurantNameEn={RESTAURANT_INFO.nameEn}
+        />
+      ) : null}
 
       {/* 8. Footer */}
       <Footer
@@ -510,8 +689,11 @@ export default function App({
         onOpenQr={() => setIsQrOpen(true)}
       />
 
-      {/* Floating Bottom Quick Bar on Mobile */}
+      {isAsad ? (storefrontConfig.mobileNavigation ? (
+        <AsadMobileNav lang={lang} offersHref={offersHref} cartCount={totalCartCount} onOpenCart={() => setIsCartOpen(true)} />
+      ) : null) : (
       <div
+        data-dock="mobile"
         className="fixed inset-x-3 z-30 md:hidden flex items-center gap-1.5 p-1.5 rounded-[1.25rem] bg-black/55 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/60"
         style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
       >
@@ -561,6 +743,8 @@ export default function App({
         ) : null}
       </div>
 
+      )}
+
       {/* Scroll to Top floating button on desktop */}
       <AnimatePresence>
         {showScrollTop && (
@@ -594,6 +778,7 @@ export default function App({
         onClose={() => setActiveItemForCustomization(null)}
         onAddToCart={handleAddToCart}
         onQuickAdd={quickAdd}
+        onOpenDish={openSuggested}
       />
 
       <CartDrawer
@@ -605,6 +790,9 @@ export default function App({
         onRemoveItem={handleRemoveItem}
         onClearCart={handleClearCart}
         onQuickAdd={quickAdd}
+        onOpenDish={openSuggested}
+        publicId={publicId}
+        checkoutScope={isAsad ? { branchKey, menuKey } : undefined}
       />
 
       <QrCodeModal
@@ -613,23 +801,67 @@ export default function App({
         lang={lang}
       />
 
+      {/* Offers to install the menu as an app on the visitor's device. */}
+      {publicId ? (
+        <InstallPrompt
+          lang={lang}
+          publicId={publicId}
+          engaged={dishOpened || totalCartCount > 0}
+          hidden={isCartOpen || activeItemForCustomization !== null || isQrOpen || isCaloriesOpen}
+        />
+      ) : null}
+
+      {/* The original templates retain their welcome message. */}
+      {publicId && !isAsad ? (
+        <WelcomeGreeting
+          lang={lang}
+          publicId={publicId}
+          nameAr={RESTAURANT_INFO.nameAr}
+          nameEn={RESTAURANT_INFO.nameEn}
+          figure={welcome}
+        />
+      ) : null}
+
     </div>
     </SabahDataProvider>
   );
 }
 
+/** The height of the sticky bars (header and category rail) a scroll target must clear, plus a little air. */
+function stickyOffset(): number {
+  const bars = Array.from(document.querySelectorAll<HTMLElement>('[data-sticky-bar]'));
+  const bottom = Math.max(0, ...bars.map((bar) => bar.getBoundingClientRect().height + (parseFloat(getComputedStyle(bar).top) || 0)));
+  return Math.ceil(bottom) + 12;
+}
+
 /** The same threshold the platform used before: below it, scrolling wins. */
 const MENU_SEARCH_THRESHOLD = 6;
 
-function subscribeToMinutes(onChange: () => void) {
-  const id = setInterval(onChange, 60_000);
-  return () => clearInterval(id);
-}
-
-function currentMinute(): number | null {
-  return Math.floor(Date.now() / 60_000);
-}
-
-function noMinuteOnServer(): number | null {
-  return null;
+/**
+ * A visitor's switch between photo cards and a list for one section. Both
+ * states are labelled, and the active one says so to a screen reader too.
+ */
+function SectionViewSwitch({
+  isAr,
+  listed,
+  onChange,
+}: {
+  isAr: boolean;
+  listed: boolean;
+  onChange: (next: 'cards' | 'list') => void;
+}) {
+  const button = (active: boolean) =>
+    `px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${
+      active ? 'bg-emerald-500 text-stone-950' : 'text-stone-300 hover:text-white'
+    }`;
+  return (
+    <div role="group" aria-label={isAr ? 'طريقة عرض القسم' : 'How this section is shown'} className="flex shrink-0 gap-0.5 rounded-xl border border-emerald-950 bg-stone-900/80 p-0.5">
+      <button type="button" aria-pressed={!listed} className={button(!listed)} onClick={() => onChange('cards')} data-section-view="cards">
+        {isAr ? 'بطاقات' : 'Cards'}
+      </button>
+      <button type="button" aria-pressed={listed} className={button(listed)} onClick={() => onChange('list')} data-section-view="list">
+        {isAr ? 'قائمة' : 'List'}
+      </button>
+    </div>
+  );
 }

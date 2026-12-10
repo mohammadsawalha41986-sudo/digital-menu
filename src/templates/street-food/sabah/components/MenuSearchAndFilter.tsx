@@ -17,6 +17,8 @@ interface MenuSearchAndFilterProps {
   onOpenCaloriesModal: () => void;
   /** Short menus are faster to scroll than to search. */
   showSearch: boolean;
+  /** Dishes on offer right now, shown on the offers tab. */
+  offerCount?: number;
 }
 
 export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
@@ -30,14 +32,15 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
   onToggleViewMode,
   onOpenCaloriesModal,
   showSearch,
+  offerCount,
 }) => {
   const isAr = lang === 'ar';
 
   return (
-    <div className="py-5 border-b border-emerald-950/80 bg-[var(--sf-ink-0e140f)]/70 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+    <div className="py-2.5 sm:py-5 border-b border-emerald-950/80 bg-[var(--sf-ink-0e140f)]/70 backdrop-blur-md">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5 sm:space-y-4">
         
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 sm:gap-3">
           
           {/* Search Input Box — offered only when the menu is long enough to need it */}
           {showSearch ? (
@@ -56,23 +59,28 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
                 type="button"
                 aria-label={isAr ? 'مسح' : 'Clear'}
                 onClick={() => onSearchChange('')}
-                className="absolute left-3 rtl:left-3 ltr:right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white p-1 rounded-md"
+                className="absolute end-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center text-stone-400 hover:text-white rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
           </div>
           ) : (
-            <div className="flex-1" />
+            // Holds the filters to the end of the row on wide screens; below
+            // that the row stacks, and an empty item would only add a gap.
+            <div className="hidden lg:block flex-1" />
           )}
 
           {/* Quick Filter Buttons & View Mode Controls */}
-          <div className="flex flex-wrap items-center gap-2 justify-between lg:justify-end">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 sm:gap-y-2 justify-between lg:justify-end">
             
             {/* Filter buttons */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 hide-scrollbar">
               <motion.button
                 whileTap={{ scale: 0.95 }}
+                type="button"
+                data-menu-filter
+                aria-pressed={activeFilter === 'all'}
                 onClick={() => onFilterChange('all')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer border ${
                   activeFilter === 'all'
@@ -85,6 +93,9 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
 
               <motion.button
                 whileTap={{ scale: 0.95 }}
+                type="button"
+                data-menu-filter
+                aria-pressed={activeFilter === 'popular'}
                 onClick={() => onFilterChange('popular')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
                   activeFilter === 'popular'
@@ -98,6 +109,9 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
 
               <motion.button
                 whileTap={{ scale: 0.95 }}
+                type="button"
+                data-menu-filter
+                aria-pressed={activeFilter === 'offers'}
                 onClick={() => onFilterChange('offers')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
                   activeFilter === 'offers'
@@ -107,10 +121,18 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
               >
                 <Sparkles className="w-3 h-3 text-amber-300" />
                 <span>{isAr ? 'عروض التوفير' : 'Value Combos'}</span>
+                {offerCount ? (
+                  <span className="font-mono text-amber-300" data-offer-count>
+                    ({offerCount})
+                  </span>
+                ) : null}
               </motion.button>
 
               <motion.button
                 whileTap={{ scale: 0.95 }}
+                type="button"
+                data-menu-filter
+                aria-pressed={activeFilter === 'spicy'}
                 onClick={() => onFilterChange('spicy')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
                   activeFilter === 'spicy'
@@ -174,7 +196,7 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
         </div>
 
         {/* Results Count Line */}
-        <div className="flex items-center justify-between text-xs text-stone-400 pt-1">
+        <div className="flex items-center justify-between text-xs text-stone-400 sm:pt-1">
           <span className="text-emerald-300/80 font-medium" role="status">
             {isAr ? `${resultCount} نتيجة` : `${resultCount} ${resultCount === 1 ? 'result' : 'results'}`}
           </span>

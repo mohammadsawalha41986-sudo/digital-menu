@@ -7,18 +7,24 @@ export function UpsellRow({
   code,
   name,
   pairsWith,
+  automaticLinks,
   isNew,
   options,
   max,
   action,
+  automatic,
 }: {
   code: string;
   name: string;
   pairsWith: string[];
+  /** The picks were written from the automatic suggestions, not by the restaurant. */
+  automaticLinks: boolean;
   isNew: boolean;
   options: { code: string; name: string }[];
   max: number;
   action: (previous: ActionState, formData: FormData) => Promise<ActionState>;
+  /** What the menu suggests on its own for this dish, when it has no picks. */
+  automatic: string[];
 }) {
   const [state, submit, isPending] = useActionState<ActionState, FormData>(action, {});
 
@@ -60,6 +66,18 @@ export function UpsellRow({
             </select>
           ))}
         </div>
+
+        {automaticLinks && pairsWith.length > 0 ? (
+          <span className="admin__hint upsell__auto-hint" data-auto-link={code}>
+            تلقائي من المنيو · Linked automatically. Save your own picks to replace them.
+          </span>
+        ) : null}
+
+        {automatic.length > 0 && pairsWith.length === 0 ? (
+          <span className="admin__hint upsell__auto-hint" data-automatic={code}>
+            يقترح المنيو تلقائياً: {automatic.join('، ')} · Automatic: {automatic.join(', ')}
+          </span>
+        ) : null}
 
         <Save pending={isPending} />
         {state.error ? (

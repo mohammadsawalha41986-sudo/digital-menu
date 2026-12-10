@@ -28,11 +28,10 @@ export async function buildProfileMetadata(
 
   const locale = await resolveRequestLocale(searchParams, profile.defaultLocale);
 
+  // The restaurant's own name, as entered in its details. A stored SEO title
+  // is not used: nothing in the admin edits it, so it could keep an old name.
   const title =
-    resolveContent(
-      { ar: profile.seo.metaTitleAr ?? profile.nameAr, en: profile.seo.metaTitleEn ?? profile.nameEn },
-      locale,
-    )?.value ?? profile.nameAr;
+    resolveContent({ ar: profile.nameAr, en: profile.nameEn ?? profile.nameAr }, locale)?.value ?? profile.nameAr;
 
   const description = resolveContent(
     {
@@ -71,6 +70,11 @@ export async function buildProfileMetadata(
     title: pageTitle,
     description: pageDescription,
     alternates: { canonical, languages },
+    // Installable as an app on a phone or computer: the manifest, and the
+    // iOS Home Screen title and icon.
+    manifest: `/m/${profile.publicId}/manifest.webmanifest`,
+    appleWebApp: { capable: true, title: title.slice(0, 24), statusBarStyle: 'default' },
+    ...(profile.logo ? { icons: { apple: profile.logo.url } } : {}),
     robots: profile.seo.indexProfile
       ? { index: true, follow: true }
       : { index: false, follow: false },

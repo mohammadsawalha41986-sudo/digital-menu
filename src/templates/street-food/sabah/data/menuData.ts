@@ -1,11 +1,14 @@
 import type { ChoiceGroup } from '../choices';
 import type { SectionStyle } from '../section-layout';
 import type { WorkingHours } from '@/server/business/hours';
+import type { SectionRole } from '@/lib/upsell';
 export interface MenuItem {
   id: string;
   nameAr: string;
   nameEn: string;
   categoryId: string;
+  /** The role of the dish's section (main, side, drink, dessert, other). Groups suggestions by type. */
+  role?: SectionRole;
   price: number;
   calories?: number;
   descriptionAr?: string;
@@ -26,6 +29,21 @@ export interface MenuItem {
   pairsWith?: string[];
   /** Marked new by the restaurant. */
   isNew?: boolean;
+  tags?: string[];
+  /**
+   * A live discount: `price` is already the sale price, this is what it was.
+   * The same dish object is listed in its section and in the offers section,
+   * so the discount can never be applied twice.
+   */
+  sale?: {
+    originalPrice: number;
+    percent: number;
+    saving: number;
+    startsAt?: string;
+    endsAt?: string;
+    sortOrder: number;
+    updatedAt?: string;
+  };
   /** The restaurant's choices on this dish: size, rice, extras, swaps. */
   choices?: ChoiceGroup[];
   options?: {
@@ -61,6 +79,13 @@ export interface RestaurantInfo {
   phone: string;
   phoneFormatted: string;
   whatsappNumber: string;
+  /**
+   * Delivery by distance. Fees are decimal amounts in the restaurant's currency,
+   * like every other price in the cart. No zones: the restaurant confirms the fee.
+   */
+  delivery: { origin: { lat: number; lng: number } | null; zones: { maxKm: number; fee: number }[] };
+  /** The restaurant collects sign-ups for its offers: the sign-up card and the cart's opt-in box. */
+  offersSignup: boolean;
   addressAr: string;
   addressEn: string;
   landmarkAr: string;
@@ -91,6 +116,8 @@ export const RESTAURANT_INFO: RestaurantInfo = {
   phone: '0580060067',
   phoneFormatted: '058 006 0067',
   whatsappNumber: '966580060067',
+  delivery: { origin: null, zones: [] },
+  offersSignup: false,
   addressAr: 'حي الصحافة، شمال الرياض، المملكة العربية السعودية',
   addressEn: 'Al-Sahafa District, North Riyadh, Saudi Arabia',
   landmarkAr: 'بالقرب من طريق أنس بن مالك وطريق الملك فهد',

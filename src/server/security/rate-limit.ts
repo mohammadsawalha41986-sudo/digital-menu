@@ -109,6 +109,10 @@ export function clientIdentity(source: Request | Headers): string {
 export const RULES = {
   /** Analytics beacons: generous, since one visitor legitimately sends several. */
   events: { namespace: 'events', windowMs: 60_000, max: 60 },
+  /** Orders sent from a menu, per visitor and menu. A table orders a few times an evening, not twenty. */
+  menuOrders: { namespace: 'menu-orders', windowMs: 10 * 60_000, max: 20 },
+  /** Offers sign-ups, per visitor and menu: one person, a handful of tries. */
+  offersSignup: { namespace: 'offers-signup', windowMs: 10 * 60_000, max: 8 },
   /** Password attempts per account. Slow enough to make guessing useless. */
   loginAccount: { namespace: 'login:account', windowMs: 15 * 60_000, max: 8 },
   /** Password attempts per client, so one source cannot spray many accounts. */
@@ -117,6 +121,11 @@ export const RULES = {
   api: { namespace: 'api', windowMs: 60_000, max: 120 },
   /** Client preview tokens, per client — brute-forcing a token is the threat. */
   previewToken: { namespace: 'preview', windowMs: 60_000, max: 30 },
+  /**
+   * Staff availability links, per visitor. A staff page makes several requests
+   * a minute on a busy shift; guessing a token is the threat, so a ceiling.
+   */
+  staffToken: { namespace: 'staff', windowMs: 60_000, max: 60 },
   /**
    * Command palette, per signed-in account. High, because it queries on every
    * keystroke and a fast typist is not an attacker — but a ceiling, because a

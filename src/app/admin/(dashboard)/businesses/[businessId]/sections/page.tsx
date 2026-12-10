@@ -1,10 +1,10 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
 import { TenantAccessError } from '@/server/tenancy/context';
 import { setSectionStylesAction } from '@/server/admin/actions';
 import { isSectionStyle } from '@/templates/street-food/sabah/section-layout';
+import { effectiveRole } from '@/lib/upsell';
 import { SectionsForm } from './sections-form';
 
 export const dynamic = 'force-dynamic';
@@ -31,6 +31,9 @@ export default async function SectionsPage({ params }: { params: Promise<{ busin
       dishes: category.items.filter((item) => item.availability !== 'HIDDEN').length,
       active: category.isActive,
       style: isSectionStyle(category.displayStyle) ? category.displayStyle : 'auto',
+      // The stored role ('' reads it from the names), and what the names give.
+      role: category.role ?? '',
+      readRole: effectiveRole(category.role, category.key, category.nameAr, category.nameEn),
     })),
   );
 
@@ -53,9 +56,6 @@ export default async function SectionsPage({ params }: { params: Promise<{ busin
           >
             معاينة المنيو · Preview
           </a>
-          <Link href={`/admin/businesses/${business.id}`} className="admin__button admin__button--secondary">
-            Back to restaurant
-          </Link>
         </div>
       </header>
 

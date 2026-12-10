@@ -1,13 +1,22 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { currencyUnit, formatAmount } from '../money';
-import { X, Trash2, Plus, Minus, MessageCircle, Phone, ShoppingBag, MapPin, Store, Utensils } from 'lucide-react';
+import { X, Trash2, Plus, Minus, MessageCircle, Phone, ShoppingBag, MapPin, Store, Utensils, LocateFixed } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { CartItem, Language, OrderType } from '../types';
 import { useSabah } from '../context';
 import type { MenuItem } from '../data/menuData';
 import { Suggestions, orderableSuggestions } from './Suggestions';
+import { distanceKm, isValidPhone, mapLink, quoteDelivery, toLatinDigits, type LatLng } from '@/lib/delivery';
+
+const INPUT_CLASS =
+  'w-full bg-stone-900 border border-emerald-950 rounded-xl px-3 py-2 text-xs text-white placeholder-stone-400 focus:outline-none focus:border-emerald-400 aria-[invalid=true]:border-red-400';
+
+/** One decimal under ten kilometres ("2.4"), whole kilometres beyond, and never "8.0". */
+function formatKm(km: number): string {
+  return String(km < 10 ? Math.round(km * 10) / 10 : Math.round(km));
+}
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -19,6 +28,11 @@ interface CartDrawerProps {
   onClearCart: () => void;
   /** Adds a suggested dish as it is, keeping the cart open. */
   onQuickAdd?: (dish: MenuItem) => void;
+  /** Opens a suggested dish in its own sheet, closing the cart. */
+  onOpenDish?: (dish: MenuItem) => void;
+  /** The menu's public id: orders sent from the cart are recorded for the restaurant under it. */
+  publicId?: string;
+  checkoutScope?: { branchKey?: string; menuKey?: string };
 }
 
 export const CartDrawer: React.FC<CartDrawerProps> = ({
@@ -30,6 +44,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onRemoveItem,
   onClearCart,
   onQuickAdd,
+  onOpenDish,
+  publicId,
+  checkoutScope,
 }) => {
   const { info: RESTAURANT_INFO, items: MENU_ITEMS } = useSabah();
 
@@ -49,21 +66,101 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [customerName, setCustomerName] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [generalNotes, setGeneralNotes] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [apartment, setApartment] = useState('');
+  const [location, setLocation] = useState<LatLng | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
+  const [wantsOffers, setWantsOffers] = useState(false);
+  // A send is held for a few seconds: a second tap must not open WhatsApp, or
+  // record the order, twice.
+  const [sent, setSent] = useState(false);
+  const [trackingPath, setTrackingPath] = useState<string | null>(null);
+  const sentRef = useRef(false);
+  useEffect(() => {
+    if (!sent) return;
+    const id = setTimeout(() => {
+      sentRef.current = false;
+      setSent(false);
+    }, SEND_HOLD_MS);
+    return () => clearTimeout(id);
+  }, [sent]);
+  // Emptying the whole cart asks first.
+  const [confirmClear, setConfirmClear] = useState(false);
+  // The question does not outlive the cart it was about, or the open drawer.
+  const [askedForLength, setAskedForLength] = useState(cart.length);
+  if (askedForLength !== cart.length) {
+    setAskedForLength(cart.length);
+    if (cart.length === 0 && confirmClear) setConfirmClear(false);
+  }
+  const close = () => {
+    setConfirmClear(false);
+    onClose();
+  };
 
   if (!isOpen) return null;
 
   const isAr = lang === 'ar';
+  const unit = currencyUnit(RESTAURANT_INFO.currency, isAr);
+  const money = (amount: number) => `${formatAmount(amount, RESTAURANT_INFO.currency)} ${unit}`;
 
   const subtotal = cart.reduce((acc, item) => acc + item.totalPrice, 0);
 
+  // Delivery by distance: the fee is known once the customer shares a location
+  // and the restaurant has set where it delivers from and what each distance costs.
+  const delivery = RESTAURANT_INFO.delivery;
+  const isDelivery = orderType === 'delivery';
+  const hasZones = Boolean(delivery.origin) && delivery.zones.length > 0;
+  const limitKm = hasZones ? Math.max(...delivery.zones.map((zone) => zone.maxKm)) : null;
+  const quote = isDelivery && location && delivery.origin ? quoteDelivery(delivery.zones, distanceKm(delivery.origin, location)) : null;
+  const deliveryFee = quote?.status === 'in_range' ? quote.fee : 0;
+  const outOfRange = quote?.status === 'out_of_range';
+  const total = subtotal + (isDelivery ? deliveryFee : 0);
+
+  const errors = {
+    name: isDelivery && !customerName.trim() ? (isAr ? 'أدخل الاسم' : 'Enter your name') : null,
+    phone: isDelivery && !isValidPhone(customerPhone) ? (isAr ? 'أدخل رقم جوال صحيح' : 'Enter a valid phone number') : null,
+    address: isDelivery && !deliveryAddress.trim() ? (isAr ? 'أدخل عنوان التوصيل' : 'Enter the delivery address') : null,
+  };
+  const canSend = !errors.name && !errors.phone && !errors.address && !outOfRange;
+  const phoneGiven = isValidPhone(customerPhone);
+  const offersBox = RESTAURANT_INFO.offersSignup && Boolean(publicId) && phoneGiven;
+
+  const locate = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocationError(true);
+      return;
+    }
+    setLocating(true);
+    setLocationError(false);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+        setLocationError(true);
+      },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+    );
+  };
+
   const handleSendWhatsAppOrder = () => {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || sentRef.current) return;
+    if (!canSend) {
+      setShowErrors(true);
+      return;
+    }
+    sentRef.current = true;
+    setSent(true);
 
     let orderTypeLabel = 'استلام سفري من المطعم';
     if (orderType === 'dineIn') {
       orderTypeLabel = `تناول داخل المطعم (طاولة رقم: ${tableNumber || 'غير محدد'})`;
     } else if (orderType === 'delivery') {
-      orderTypeLabel = `توصيل إلى: ${deliveryAddress || 'العنوان يحدد مع المندوب'}`;
+      orderTypeLabel = 'توصيل';
     }
 
     const itemsText = cart.map((ci, index) => {
@@ -72,14 +169,35 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       const noteStr = ci.notes ? ` (ملاحظة: ${ci.notes})` : '';
       // One line per choice under the dish, so the kitchen reads them apart.
       const choiceLines = (ci.choices ?? [])
-        .map((group) => `\n   • ${group.nameAr}: ${group.options.map((option) => option.nameAr).join('، ')}`)
+        .map((group) => `\n   • ${group.nameAr}: ${group.options.map((option) => ((option.qty ?? 1) > 1 ? `${option.nameAr} ×${option.qty}` : option.nameAr)).join('، ')}`)
         .join('');
 
       return `${index + 1}. ${ci.item.nameAr}${optionStr}${spiceStr} x ${ci.quantity} = ${formatAmount(ci.totalPrice, RESTAURANT_INFO.currency)} ${currencyUnit(RESTAURANT_INFO.currency, true)}${noteStr}${choiceLines}`;
     }).join('\n');
 
-    const customerInfo = customerName.trim() ? `\n👤 الاسم: ${customerName}` : '';
+    const amountAr = (amount: number) => `${formatAmount(amount, RESTAURANT_INFO.currency)} ${currencyUnit(RESTAURANT_INFO.currency, true)}`;
+    const customerInfo = isDelivery
+      ? [
+          `\n👤 الاسم: ${customerName.trim()}`,
+          `\n📞 الجوال: ${toLatinDigits(customerPhone.replace(/\s+/g, ''))}`,
+          `\n🏠 العنوان: ${deliveryAddress.trim()}`,
+          apartment.trim() ? `\n🚪 الشقة / الطابق: ${apartment.trim()}` : '',
+          location ? `\n📍 موقع العميل: ${mapLink(location)}` : '\n📍 موقع العميل: لم يُشارَك',
+          quote ? `\n📏 المسافة التقريبية: ${formatKm(quote.km)} كم` : '',
+        ].join('')
+      : [
+          customerName.trim() ? `\n👤 الاسم: ${customerName.trim()}` : '',
+          phoneGiven ? `\n📞 الجوال: ${toLatinDigits(customerPhone.replace(/\s+/g, ''))}` : '',
+        ].join('');
     const noteInfo = generalNotes.trim() ? `\n📝 ملاحظات عامة: ${generalNotes}` : '';
+
+    // Delivery orders carry an invoice: items, the delivery fee, and the total
+    // the customer will pay. Without a known fee, the restaurant confirms it.
+    const totals = isDelivery
+      ? `🧾 مجموع الأصناف: ${amountAr(subtotal)}
+🚚 رسوم التوصيل: ${quote?.status === 'in_range' ? (deliveryFee === 0 ? 'مجاناً' : amountAr(deliveryFee)) : 'يحددها المطعم عند التأكيد'}
+💰 *الإجمالي النهائي:* ${amountAr(total)}${quote?.status === 'in_range' ? '' : ' + رسوم التوصيل'}`
+      : `💰 *الإجمالي النهائي:* ${amountAr(subtotal)}`;
 
     const message = `السلام عليكم ورحمة الله وبركاته 🌙
 أود تأكيد طلب جديد من منيو *${RESTAURANT_INFO.nameAr}*:
@@ -89,19 +207,65 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 📋 *تفاصيل الطلب:*
 ${itemsText}
 
-💰 *الإجمالي النهائي:* ${formatAmount(subtotal, RESTAURANT_INFO.currency)} ${currencyUnit(RESTAURANT_INFO.currency, true)}
+${totals}
 ${noteInfo}
 شكراً لكم وفي انتظار تأكيدكم!`;
 
     const encoded = encodeURIComponent(message);
     const waUrl = `https://wa.me/${RESTAURANT_INFO.whatsappNumber}?text=${encoded}`;
     window.open(waUrl, '_blank');
+    recordOrder();
+  };
+
+  // The restaurant's copy of the order, for its order log. Sent after WhatsApp
+  // opens and never awaited: recording must not hold up or block an order.
+  const recordOrder = () => {
+    if (!publicId) return;
+    setTrackingPath(null);
+    try {
+      void fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          publicId,
+          locale: lang,
+          orderType,
+          name: customerName,
+          phone: phoneGiven ? customerPhone : '',
+          table: tableNumber,
+          offers: offersBox && wantsOffers,
+          ...(checkoutScope && (!isDelivery || (location && quote?.status === 'in_range')) ? {
+            checkout: {
+              ...checkoutScope,
+              ...(isDelivery ? { location } : {}),
+              items: cart.map((line) => ({
+                code: line.item.id,
+                quantity: line.quantity,
+                selections: Object.fromEntries((line.choices ?? []).map(({ group, options }) => [
+                  group, options.flatMap(({ key, qty }) => Array<string>(qty ?? 1).fill(key)),
+                ])),
+              })),
+            },
+          } : {
+            deliveryFee: isDelivery ? deliveryFee : 0,
+            items: cart.map((line) => ({ code: line.item.id, qty: line.quantity, total: line.totalPrice })),
+          }),
+        }),
+      }).then(async (response) => {
+        if (response.status !== 201) return;
+        const { trackingPath: path } = await response.json() as { trackingPath?: unknown };
+        if (typeof path === 'string' && path.startsWith(`/m/${publicId}/track/`)) setTrackingPath(path);
+      }).catch(() => undefined);
+    } catch {
+      // Never in the way of the order itself.
+    }
   };
 
   return (
     <AnimatePresence>
       <div className="fixed inset-0 z-50 overflow-hidden bg-stone-950/80 backdrop-blur-sm">
-        <div className="absolute inset-0" onClick={onClose} />
+        <div className="absolute inset-0" onClick={close} />
 
         <div className="absolute inset-y-0 right-0 rtl:right-0 ltr:right-auto ltr:left-0 max-w-full flex">
           <motion.div 
@@ -131,23 +295,55 @@ ${noteInfo}
               </div>
 
               <div className="flex items-center gap-2">
-                {cart.length > 0 && (
+                {cart.length > 0 && !confirmClear && (
                   <button
-                    onClick={onClearCart}
-                    className="text-xs text-stone-400 hover:text-red-400 transition-colors p-1"
+                    type="button"
+                    onClick={() => setConfirmClear(true)}
+                    aria-label={isAr ? 'تفريغ السلة' : 'Clear Cart'}
                     title={isAr ? 'تفريغ السلة' : 'Clear Cart'}
+                    className="w-11 h-11 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-900 flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 )}
                 <button
-                  onClick={onClose}
-                  className="w-8 h-8 rounded-lg bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                  type="button"
+                  onClick={close}
+                  aria-label={lang === 'ar' ? 'إغلاق السلة' : 'Close cart'}
+                  className="w-11 h-11 rounded-lg bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
+
+            {cart.length > 0 && confirmClear ? (
+              <div role="alertdialog" aria-labelledby="sf-clear-cart-q" data-clear-confirm className="px-4 py-3 border-b border-emerald-950 bg-stone-950 flex flex-wrap items-center justify-between gap-2">
+                <p id="sf-clear-cart-q" className="text-sm font-bold text-white">
+                  {isAr ? 'تفريغ السلة من كل الأصناف؟' : 'Remove everything from your order?'}
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    autoFocus
+                    onClick={() => setConfirmClear(false)}
+                    className="min-h-11 px-4 rounded-xl bg-stone-900 border border-emerald-950 text-stone-200 text-xs font-bold cursor-pointer"
+                  >
+                    {isAr ? 'إبقاء الطلب' : 'Keep order'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmClear(false);
+                      onClearCart();
+                    }}
+                    className="min-h-11 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-black cursor-pointer"
+                  >
+                    {isAr ? 'نعم، تفريغ السلة' : 'Yes, clear it'}
+                  </button>
+                </div>
+              </div>
+            ) : null}
 
             {/* Cart Items List */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -165,7 +361,7 @@ ${noteInfo}
                       : 'Explore the menu and add your favorite dishes.'}
                   </p>
                   <button
-                    onClick={onClose}
+                    onClick={close}
                     className="mt-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs shadow-md transition-colors cursor-pointer"
                   >
                     {isAr ? 'تصفح المنيو الآن' : 'Browse Menu Now'}
@@ -230,23 +426,144 @@ ${noteInfo}
                       />
                     )}
 
-                    {orderType === 'delivery' && (
-                      <input
-                        type="text"
-                        value={deliveryAddress}
-                        onChange={(e) => setDeliveryAddress(e.target.value)}
-                        placeholder={isAr ? 'عنوان التوصيل (الحي، الشارع، رقم المبنى)' : 'Delivery address'}
-                        className="w-full bg-stone-900 border border-emerald-950 rounded-xl px-3 py-1.5 text-xs text-white placeholder-stone-400 focus:outline-none focus:border-emerald-400"
-                      />
-                    )}
+                    {orderType === 'delivery' ? (
+                      <div className="space-y-2" data-delivery-form="">
+                        <DeliveryField
+                          label={isAr ? 'الاسم' : 'Name'}
+                          error={showErrors ? errors.name : null}
+                        >
+                          <input
+                            type="text"
+                            autoComplete="name"
+                            value={customerName}
+                            onChange={(e) => setCustomerName(e.target.value)}
+                            aria-invalid={showErrors && Boolean(errors.name)}
+                            placeholder={isAr ? 'اسمك الكريم' : 'Your name'}
+                            className={INPUT_CLASS}
+                          />
+                        </DeliveryField>
+                        <DeliveryField
+                          label={isAr ? 'رقم الجوال' : 'Phone number'}
+                          error={showErrors ? errors.phone : null}
+                        >
+                          <input
+                            type="tel"
+                            inputMode="tel"
+                            autoComplete="tel"
+                            dir="ltr"
+                            value={customerPhone}
+                            onChange={(e) => setCustomerPhone(e.target.value)}
+                            aria-invalid={showErrors && Boolean(errors.phone)}
+                            placeholder="05XXXXXXXX"
+                            className={`${INPUT_CLASS} text-start`}
+                          />
+                        </DeliveryField>
+                        <DeliveryField
+                          label={isAr ? 'العنوان' : 'Address'}
+                          error={showErrors ? errors.address : null}
+                        >
+                          <input
+                            type="text"
+                            autoComplete="street-address"
+                            value={deliveryAddress}
+                            onChange={(e) => setDeliveryAddress(e.target.value)}
+                            aria-invalid={showErrors && Boolean(errors.address)}
+                            placeholder={isAr ? 'الحي، الشارع، رقم المبنى' : 'District, street, building number'}
+                            className={INPUT_CLASS}
+                          />
+                        </DeliveryField>
+                        <DeliveryField label={isAr ? 'الشقة / الطابق (إن وجد)' : 'Apartment / floor (if any)'} error={null}>
+                          <input
+                            type="text"
+                            value={apartment}
+                            onChange={(e) => setApartment(e.target.value)}
+                            placeholder={isAr ? 'مثال: شقة 12، الطابق الثالث' : 'e.g. Apt 12, 3rd floor'}
+                            className={INPUT_CLASS}
+                          />
+                        </DeliveryField>
 
-                    <input
-                      type="text"
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder={isAr ? 'اسمك الكريم (اختياري)' : 'Your name (Optional)'}
-                      className="w-full bg-stone-900 border border-emerald-950 rounded-xl px-3 py-1.5 text-xs text-white placeholder-stone-400 focus:outline-none focus:border-emerald-400"
-                    />
+                        <button
+                          type="button"
+                          onClick={locate}
+                          disabled={locating}
+                          className="w-full min-h-11 py-2 px-3 rounded-xl border border-amber-400/60 text-amber-300 hover:bg-amber-400/10 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                        >
+                          <LocateFixed className="w-4 h-4" />
+                          <span>
+                            {locating
+                              ? isAr ? 'جاري تحديد موقعك…' : 'Finding your location…'
+                              : location
+                                ? isAr ? 'تحديث موقعي' : 'Update my location'
+                                : hasZones
+                                  ? isAr ? 'حدد موقعي لحساب رسوم التوصيل' : 'Use my location for the delivery fee'
+                                  : isAr ? 'أرسل موقعي للمندوب' : 'Share my location with the driver'}
+                          </span>
+                        </button>
+
+                        <p className="text-[11px] leading-relaxed" aria-live="polite" data-delivery-status="">
+                          {quote?.status === 'in_range' ? (
+                            <span className="text-emerald-300">
+                              {isAr
+                                ? `المسافة تقريباً ${formatKm(quote.km)} كم · رسوم التوصيل ${deliveryFee === 0 ? 'مجاناً' : money(deliveryFee)}`
+                                : `About ${formatKm(quote.km)} km · delivery ${deliveryFee === 0 ? 'free' : money(deliveryFee)}`}
+                            </span>
+                          ) : quote?.status === 'out_of_range' ? (
+                            <span className="text-red-300" role="alert">
+                              {isAr
+                                ? `موقعك على بعد ${formatKm(quote.km)} كم تقريباً، والمطعم يوصّل حتى ${formatKm(quote.limitKm)} كم. اختر السفري أو تواصل مع المطعم.`
+                                : `You are about ${formatKm(quote.km)} km away; the restaurant delivers up to ${formatKm(quote.limitKm)} km. Choose takeaway or contact the restaurant.`}
+                            </span>
+                          ) : locationError ? (
+                            <span className="text-amber-200">
+                              {isAr
+                                ? 'تعذّر تحديد موقعك. يمكنك إرسال الطلب وسيحدد المطعم رسوم التوصيل.'
+                                : 'We could not get your location. You can still send the order; the restaurant will confirm the delivery fee.'}
+                            </span>
+                          ) : location ? (
+                            <span className="text-emerald-300">{isAr ? 'تم تحديد موقعك وسيُرسل مع الطلب.' : 'Your location will be sent with the order.'}</span>
+                          ) : limitKm !== null ? (
+                            <span className="text-stone-400">{isAr ? `يوصّل المطعم حتى ${formatKm(limitKm)} كم.` : `The restaurant delivers up to ${formatKm(limitKm)} km.`}</span>
+                          ) : null}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <input
+                          type="text"
+                          value={customerName}
+                          onChange={(e) => setCustomerName(e.target.value)}
+                          placeholder={isAr ? 'اسمك الكريم (اختياري)' : 'Your name (Optional)'}
+                          aria-label={isAr ? 'الاسم (اختياري)' : 'Name (optional)'}
+                          className="w-full bg-stone-900 border border-emerald-950 rounded-xl px-3 py-1.5 text-xs text-white placeholder-stone-400 focus:outline-none focus:border-emerald-400"
+                        />
+                        <input
+                          type="tel"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          dir="ltr"
+                          value={customerPhone}
+                          onChange={(e) => setCustomerPhone(e.target.value)}
+                          placeholder={isAr ? 'رقم جوالك (اختياري) 05xxxxxxxx' : 'Your phone (Optional)'}
+                          aria-label={isAr ? 'رقم الجوال (اختياري)' : 'Phone (optional)'}
+                          className="w-full bg-stone-900 border border-emerald-950 rounded-xl px-3 py-1.5 text-xs text-white placeholder-stone-400 focus:outline-none focus:border-emerald-400 rtl:text-right"
+                        />
+                      </div>
+                    )}
+                    {offersBox ? (
+                      <label className="flex items-start gap-2 text-[11px] leading-5 text-stone-300 cursor-pointer" data-offers-optin="">
+                        <input
+                          type="checkbox"
+                          checked={wantsOffers}
+                          onChange={(e) => setWantsOffers(e.target.checked)}
+                          className="mt-1 h-4 w-4 accent-emerald-500"
+                        />
+                        <span>
+                          {isAr
+                            ? `أرغب باستلام عروض ${RESTAURANT_INFO.nameAr} على هذا الرقم (واتساب أو رسالة). يمكنني الإلغاء في أي وقت.`
+                            : `Send me ${RESTAURANT_INFO.nameEn}'s offers on this number (WhatsApp or SMS). I can stop any time.`}
+                        </span>
+                      </label>
+                    ) : null}
                   </div>
 
                   {/* Items */}
@@ -270,7 +587,9 @@ ${noteInfo}
                           {ci.choices?.map((group) => (
                             <span key={group.group} className="text-[11px] text-amber-300 font-semibold block" data-cart-choice={group.group}>
                               {isAr ? group.nameAr : group.nameEn}:{' '}
-                              {group.options.map((option) => (isAr ? option.nameAr : option.nameEn)).join(isAr ? '، ' : ', ')}
+                              {group.options
+                                .map((option) => `${isAr ? option.nameAr : option.nameEn}${(option.qty ?? 1) > 1 ? ` ×${option.qty}` : ''}`)
+                                .join(isAr ? '، ' : ', ')}
                             </span>
                           ))}
 
@@ -294,25 +613,31 @@ ${noteInfo}
                         {/* Stepper & Delete */}
                         <div className="flex flex-col items-end gap-2 shrink-0">
                           <button
+                            type="button"
                             onClick={() => onRemoveItem(ci.cartItemId)}
-                            className="text-stone-500 hover:text-red-400 transition-colors p-1"
+                            aria-label={isAr ? `حذف ${ci.item.nameAr}` : `Remove ${ci.item.nameEn}`}
+                            className="w-11 h-11 -m-2 rounded-lg text-stone-400 hover:text-red-400 flex items-center justify-center transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
 
                           <div className="flex items-center bg-stone-900 border border-emerald-950 rounded-lg p-0.5">
                             <button
+                              type="button"
                               onClick={() => onUpdateQuantity(ci.cartItemId, ci.quantity - 1)}
-                              className="w-6 h-6 rounded bg-stone-800 hover:bg-stone-750 text-white flex items-center justify-center text-xs"
+                              aria-label={isAr ? 'إنقاص الكمية' : 'Decrease quantity'}
+                              className="w-11 h-11 rounded-md bg-stone-800 hover:bg-stone-750 text-white flex items-center justify-center text-xs"
                             >
                               <Minus className="w-3 h-3" />
                             </button>
-                            <span className="w-7 text-center font-bold text-xs text-white tabular-nums">
+                            <span className="w-8 text-center font-bold text-sm text-white tabular-nums" aria-live="polite">
                               {ci.quantity}
                             </span>
                             <button
+                              type="button"
                               onClick={() => onUpdateQuantity(ci.cartItemId, ci.quantity + 1)}
-                              className="w-6 h-6 rounded bg-stone-800 hover:bg-stone-750 text-white flex items-center justify-center text-xs"
+                              aria-label={isAr ? 'زيادة الكمية' : 'Increase quantity'}
+                              className="w-11 h-11 rounded-md bg-stone-800 hover:bg-stone-750 text-white flex items-center justify-center text-xs"
                             >
                               <Plus className="w-3 h-3" />
                             </button>
@@ -333,10 +658,11 @@ ${noteInfo}
 
                   {onQuickAdd ? (
                     <Suggestions
-                      title={paired.length > 0 ? (isAr ? 'قد يعجبك أيضاً' : 'You may also like') : isAr ? 'جرّب الجديد' : 'Try something new'}
+                      title={paired.length > 0 ? (isAr ? 'أكمل وجبتك مع' : 'Complete your meal') : isAr ? 'جرّب الجديد' : 'Try something new'}
                       dishes={paired.length > 0 ? paired : fresh}
                       isAr={isAr}
                       onAdd={onQuickAdd}
+                      onOpen={onOpenDish}
                     />
                   ) : null}
                 </>
@@ -351,15 +677,35 @@ ${noteInfo}
                 <div className="space-y-1.5 text-xs text-stone-300">
                   <div className="flex justify-between">
                     <span>{isAr ? 'مجموع الأصناف' : 'Subtotal'}</span>
-                    <span className="tabular-nums font-semibold">{formatAmount(subtotal, RESTAURANT_INFO.currency)} {currencyUnit(RESTAURANT_INFO.currency, isAr)}</span>
+                    <span className="tabular-nums font-semibold">{money(subtotal)}</span>
                   </div>
+                  {isDelivery ? (
+                    <div className="flex justify-between" data-delivery-fee="">
+                      <span>{isAr ? 'رسوم التوصيل' : 'Delivery fee'}</span>
+                      <span className="tabular-nums font-semibold">
+                        {quote?.status === 'in_range'
+                          ? deliveryFee === 0
+                            ? isAr ? 'مجاناً' : 'Free'
+                            : money(deliveryFee)
+                          : isAr ? 'يحددها المطعم' : 'Confirmed by the restaurant'}
+                      </span>
+                    </div>
+                  ) : null}
                   <div className="flex justify-between text-base font-black text-white pt-1.5 border-t border-emerald-950">
                     <span>{isAr ? 'الإجمالي النهائي' : 'Total Amount'}</span>
-                    <span className="text-amber-400 tabular-nums font-black text-lg">
-                      {formatAmount(subtotal, RESTAURANT_INFO.currency)} {currencyUnit(RESTAURANT_INFO.currency, isAr)}
+                    <span className="text-amber-400 tabular-nums font-black text-lg" data-order-total="">
+                      {money(total)}
                     </span>
                   </div>
                 </div>
+
+                {showErrors && !canSend ? (
+                  <p className="text-[11px] text-red-300 text-center" role="alert">
+                    {outOfRange
+                      ? isAr ? 'العنوان خارج نطاق التوصيل.' : 'This address is outside the delivery area.'
+                      : isAr ? 'أكمل بيانات التوصيل المطلوبة أعلاه.' : 'Complete the delivery details above.'}
+                  </p>
+                ) : null}
 
                 {/* Send WhatsApp Order Button with Motion */}
 
@@ -370,11 +716,27 @@ ${noteInfo}
                   whileTap={{ scale: 0.97 }}
                   type="button"
                   onClick={handleSendWhatsAppOrder}
-                  className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-600 hover:from-emerald-500 hover:to-emerald-400 text-white font-black text-sm shadow-xl shadow-emerald-700/30 flex items-center justify-center gap-2 transition-all cursor-pointer border border-emerald-400/40"
+                  aria-disabled={sent}
+                  data-sent={sent ? '' : undefined}
+                  className="aria-disabled:opacity-60 aria-disabled:cursor-default w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-600 hover:from-emerald-500 hover:to-emerald-400 text-white font-black text-sm shadow-xl shadow-emerald-700/30 flex items-center justify-center gap-2 transition-all cursor-pointer border border-emerald-400/40"
                 >
                   <MessageCircle className="w-5 h-5 fill-white" />
+                  {/* The name stays the same while held, so it is still found by it; the state shows beside it. */}
                   <span>{isAr ? 'إرسال الطلب عبر واتساب الآن' : 'Send Order via WhatsApp'}</span>
+                  {sent ? <span aria-hidden="true" className="text-xs font-bold">· {isAr ? 'تم الإرسال' : 'Sent'}</span> : null}
                 </motion.button>
+                ) : null}
+                {trackingPath ? (
+                  <a href={`${trackingPath}?lang=${lang}`} className="block py-2 text-center font-semibold underline">
+                    {isAr ? 'متابعة الطلب' : 'Track your order'}
+                  </a>
+                ) : null}
+                {RESTAURANT_INFO.whatsappNumber && publicId ? (
+                  <p className="text-[10px] leading-4 text-stone-500 text-center" data-order-privacy="">
+                    {isAr
+                      ? 'يحتفظ المطعم بنسخة من طلبك، وباسمك ورقمك إن أدخلتهما، لمتابعة طلبك وخدمتك.'
+                      : 'The restaurant keeps a copy of your order, with your name and number if you give them, to follow it up.'}
+                  </p>
                 ) : null}
 
                 {/* Call Cashier Option */}
@@ -401,3 +763,35 @@ ${noteInfo}
     </AnimatePresence>
   );
 };
+
+/** How long a sent order holds the send button. */
+const SEND_HOLD_MS = 4000;
+
+/**
+ * A labelled field with its error underneath. The error sits outside the label
+ * so the field keeps its own name, and is tied to the input as its description.
+ */
+function DeliveryField({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error: string | null;
+  children: React.ReactElement<{ 'aria-describedby'?: string }>;
+}) {
+  const errorId = React.useId();
+  return (
+    <div className="space-y-1">
+      <label className="block space-y-1">
+        <span className="text-[11px] font-bold text-emerald-200">{label}</span>
+        {error ? React.cloneElement(children, { 'aria-describedby': errorId }) : children}
+      </label>
+      {error ? (
+        <span id={errorId} className="block text-[11px] text-red-300">
+          {error}
+        </span>
+      ) : null}
+    </div>
+  );
+}

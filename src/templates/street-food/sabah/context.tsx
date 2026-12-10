@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 import {
   MENU_CATEGORIES,
   MENU_ITEMS,
@@ -28,6 +28,8 @@ export interface MenuOffer {
 }
 
 export interface HeroSlide {
+  /** Width over height of the photo, when the photo's size is known. */
+  aspect?: number;
   id: string;
   tagAr: string;
   tagEn: string;
@@ -41,6 +43,13 @@ export interface HeroSlide {
   image: string;
   imageSrcSet?: string;
   imagePosition?: string;
+  /** Phone crop of the same photo; imagePosition is the wide-screen one. */
+  imageMobilePosition?: string;
+  /** 0-60: darkening behind the text, for a restaurant's own banner. */
+  overlay?: number;
+  ctaLabelAr?: string;
+  ctaLabelEn?: string;
+  ctaUrl?: string;
 }
 
 /**
@@ -76,4 +85,12 @@ export const SabahDataProvider = SabahDataContext.Provider;
 
 export function useSabah(): SabahData {
   return useContext(SabahDataContext);
+}
+
+
+const subscribeToHydration = () => () => undefined;
+
+/** Server-rendered dish controls become actionable when React owns their events. */
+export function useDishControlsReady(): boolean {
+  return useSyncExternalStore(subscribeToHydration, () => true, () => false);
 }

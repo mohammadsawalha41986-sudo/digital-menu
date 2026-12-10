@@ -10,6 +10,8 @@ interface NavbarProps {
   lang: Language;
   onToggleLang: () => void;
   cartCount: number;
+  /** Changes each time a dish is added: the cart badge bumps. */
+  bump?: number;
   onOpenCart: () => void;
   onOpenQr: () => void;
   onOpenCalories: () => void;
@@ -19,6 +21,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   lang,
   onToggleLang,
   cartCount,
+  bump = 0,
   onOpenCart,
   onOpenQr,
   onOpenCalories,
@@ -27,7 +30,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const isAr = lang === 'ar';
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[var(--sf-ink-080d09)]/95 backdrop-blur-md border-b border-emerald-950/80 transition-colors shadow-lg shadow-black/30">
+    <header data-sticky-bar className="sticky top-0 z-40 w-full bg-[var(--sf-ink-080d09)]/95 backdrop-blur-md border-b border-emerald-950/80 transition-colors shadow-lg shadow-black/30">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-18 flex items-center justify-between gap-3 md:gap-8">
         
         {/* Zone 1: Brand Wordmark & Logo */}
@@ -35,12 +38,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           <motion.div 
             whileHover={{ scale: 1.05, rotate: 2 }}
             whileTap={{ scale: 0.95 }}
-            className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl bg-gradient-to-br from-emerald-600/25 via-amber-500/20 to-emerald-950/60 border border-emerald-500/50 flex items-center justify-center overflow-hidden p-1 shadow-md shadow-emerald-950/40 group-hover:border-amber-400/90 transition-colors relative"
+            className="h-9 sm:h-11 shrink-0 rounded-xl bg-gradient-to-br from-emerald-600/25 via-amber-500/20 to-emerald-950/60 border border-emerald-500/50 overflow-hidden shadow-md shadow-emerald-950/40 group-hover:border-amber-400/90 transition-colors relative" data-logo-frame
           >
             {logoUrl ? <img
               src={logoUrl}
               alt={RESTAURANT_INFO.nameAr}
-              className="w-full h-full object-contain filter drop-shadow"
+              className="filter drop-shadow"
+              style={{ display: 'block', height: '100%', width: 'auto', maxWidth: '9rem', objectFit: 'contain' }}
               referrerPolicy="no-referrer"
               onError={(e) => {
                 (e.target as HTMLElement).style.display = 'none';
@@ -115,6 +119,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             whileTap={{ scale: 0.92 }}
             onClick={onToggleLang}
             className="px-2.5 py-1.5 rounded-xl border border-emerald-900/60 bg-emerald-950/40 hover:bg-emerald-900/40 text-stone-200 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            data-language-switch
             title={isAr ? 'Switch to English' : 'التحويل للعربية'}
           >
             <Globe className="w-3.5 h-3.5 text-emerald-400" />
@@ -149,10 +154,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key="cart-badge"
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
+                  data-cart-badge
                   exit={{ scale: 0 }}
                   className="w-5 h-5 rounded-full bg-emerald-900 text-amber-300 border border-amber-400 text-xs flex items-center justify-center font-black tabular-nums shadow"
                 >
-                  {cartCount}
+                  {/* One badge; only the number pops when a dish is added. */}
+                  <motion.span key={bump} initial={bump ? { scale: 1.6 } : false} animate={{ scale: 1 }} className="inline-block">
+                    {cartCount}
+                  </motion.span>
                 </motion.span>
               )}
             </AnimatePresence>

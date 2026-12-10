@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@/generated/prisma/client';
-import { createBusiness, publishMenu, setCategoryStyles } from '@/server/admin/business-service';
+import { createBusiness, publishMenu, setCategoryRoles, setCategoryStyles } from '@/server/admin/business-service';
 import { getPublicProfile } from '@/server/profile/repository';
 import { TenantAccessError } from '@/server/tenancy/context';
 import { resetEnvCache } from '@/lib/env';
@@ -139,5 +139,71 @@ describe.skipIf(!databaseReachable)('section styles', () => {
     await expect(
       setCategoryStyles(outsider, businessId, [{ categoryId: mainsId, style: 'grid' }]),
     ).rejects.toBeInstanceOf(TenantAccessError);
+  });
+
+  it('hides a section from the public menu without losing its dishes or layout, and shows it again', async () => {
+    const hidden = await setCategoryStyles(user, businessId, [
+      { categoryId: drinksId, style: 'list', visible: false },
+      { categoryId: mainsId, style: 'featured', visible: true },
+    ]);
+    expect(hidden).toBe(1);
+
+    const menu = (await getPublicProfile(publicId))?.menus[0];
+    expect(menu?.categories.map((category) => category.key)).toEqual(['mains']);
+    const kept = await prisma.menuCategory.findUniqueOrThrow({ where: { id: drinksId }, include: { items: true } });
+    expect([kept.isActive, kept.displayStyle, kept.items.length]).toEqual([false, 'list', 1]);
+
+    await setCategoryStyles(user, businessId, [
+      { categoryId: drinksId, style: 'list', visible: true },
+      { categoryId: mainsId, style: 'featured', visible: true },
+    ]);
+    const back = (await getPublicProfile(publicId))?.menus[0];
+    expect(back?.categories.map((category) => category.key)).toEqual(['mains', 'drinks']);
+  });
+
+  it('records a visibility change in the audit trail', async () => {
+    await setCategoryStyles(user, businessId, [
+      { categoryId: drinksId, style: 'list', visible: false },
+      { categoryId: mainsId, style: 'featured', visible: true },
+    ]);
+    const audit = await prisma.auditLog.findFirst({
+      where: { businessId, action: 'category.display_style_updated' },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(audit?.metadata).toMatchObject({
+      changes: [{ categoryId: drinksId, visibleBefore: true, visibleAfter: false }],
+    });
+    await setCategoryStyles(user, businessId, [
+      { categoryId: drinksId, style: 'list', visible: true },
+      { categoryId: mainsId, style: 'featured', visible: true },
+    ]);
+  });
+
+  it('another restaurant cannot hide a section', async () => {
+    await expect(
+      setCategoryStyles(outsider, businessId, [{ categoryId: drinksId, style: 'list', visible: false }]),
+    ).rejects.toBeInstanceOf(TenantAccessError);
+    const still = await prisma.menuCategory.findUniqueOrThrow({ where: { id: drinksId } });
+    expect(still.isActive).toBe(true);
+  });
+
+  it('saves a section type for suggestions, and blank returns it to reading the name', async () => {
+    const set = await setCategoryRoles(user, businessId, [{ categoryId: drinksId, role: 'SIDE' }]);
+    expect(set).toBe(1);
+    expect((await prisma.menuCategory.findUniqueOrThrow({ where: { id: drinksId } })).role).toBe('SIDE');
+
+    const cleared = await setCategoryRoles(user, businessId, [{ categoryId: drinksId, role: null }]);
+    expect(cleared).toBe(1);
+    expect((await prisma.menuCategory.findUniqueOrThrow({ where: { id: drinksId } })).role).toBeNull();
+  });
+
+  it('refuses an unknown section type, and another restaurant’s section', async () => {
+    await expect(setCategoryRoles(user, businessId, [{ categoryId: drinksId, role: 'SNACK' }])).rejects.toThrow(/SNACK/);
+    await expect(setCategoryRoles(user, businessId, [{ categoryId: otherCategoryId, role: 'MAIN' }])).rejects.toThrow(
+      /does not belong/,
+    );
+    await expect(setCategoryRoles(outsider, businessId, [{ categoryId: drinksId, role: 'MAIN' }])).rejects.toBeInstanceOf(
+      TenantAccessError,
+    );
   });
 });

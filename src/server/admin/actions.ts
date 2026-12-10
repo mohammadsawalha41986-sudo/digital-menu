@@ -7,9 +7,18 @@ import { invalidateProfile } from '@/server/profile/cache';
 import { TenantAccessError } from '@/server/tenancy/context';
 import { workingHoursFromForm } from '@/server/business/hours';
 import {
+  applyDiscountToMany,
+  saveOffersSettings,
+  saveDiscount,
+  setDiscountEnabled,
+  type DiscountForm,
+} from './discounts';
+import {
   deleteModifierGroup,
   saveOptionGroup,
+  duplicateOptionGroup,
   type OptionGroupForm,
+  setItemModifiers,
 } from '@/server/menu-studio/modifiers';
 import {
   ValidationError,
@@ -32,12 +41,27 @@ import {
   upsertItem,
   setItemUpsell,
   setCategoryStyles,
+  setCategoryRoles,
+  setAutoUpsell,
+  renameCategory,
+  itemFormValues,
+  itemIdByCode,
+  newItemCode,
 } from './business-service';
+import { duplicateItem, move } from './structure-service';
+import {
+  addHeroBanner,
+  deleteHeroBanner,
+  moveHeroBanner,
+  setHeroInterval,
+  updateHeroBanner,
+} from './hero-banners';
 import {
   branchSchema,
   brandSchema,
   businessSchema,
   categorySchema,
+  categoryCreateSchema,
   formDataToObject,
   itemSchema,
   menuSchema,
@@ -286,7 +310,7 @@ export async function createCategoryAction(
   formData: FormData,
 ): Promise<ActionState> {
   const user = await requireUser();
-  const parsed = categorySchema.safeParse(formDataToObject(formData));
+  const parsed = categoryCreateSchema.safeParse(formDataToObject(formData));
 
   if (!parsed.success) return { error: firstIssue(parsed.error.issues) };
 
@@ -389,6 +413,7 @@ export async function updateWorkingHoursAction(
   return run(async () => {
     const business = await updateWorkingHours(user, businessId, target, hours);
     revalidateBusiness(businessId, business.publicId);
+    revalidatePath('/admin/locations');
     return hours === null ? 'Opening hours cleared' : 'Opening hours saved';
   });
 }
@@ -447,12 +472,23 @@ export async function setSectionStylesAction(
   formData: FormData,
 ): Promise<ActionState> {
   const user = await requireUser();
+  // Every section row posts its layout; the "show" box is ticked only when the
+  // section should be on the menu, so an absent box means hidden.
   const styles = Array.from(formData.entries())
     .filter(([name]) => name.startsWith('style:'))
-    .map(([name, value]) => ({ categoryId: name.slice('style:'.length), style: String(value) }));
+    .map(([name, value]) => {
+      const categoryId = name.slice('style:'.length);
+      return { categoryId, style: String(value), visible: formData.has(`show:${categoryId}`) };
+    });
+
+  // A section's role for suggestions, when the form sends one: blank returns it to its names.
+  const roles = Array.from(formData.entries())
+    .filter(([name]) => name.startsWith('role:'))
+    .map(([name, value]) => ({ categoryId: name.slice('role:'.length), role: String(value) || null }));
 
   return run(async () => {
     const changed = await setCategoryStyles(user, businessId, styles);
+    if (roles.length > 0) await setCategoryRoles(user, businessId, roles);
     revalidateBusiness(businessId, publicId);
     revalidatePath(`/admin/businesses/${businessId}/sections`);
     return changed === 0 ? 'Nothing changed' : 'Saved';
@@ -482,6 +518,21 @@ export async function saveOptionGroupAction(
   });
 }
 
+/** An independent copy of a shared group, on no dish yet. */
+export async function duplicateOptionGroupAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    await duplicateOptionGroup(user, businessId, String(formData.get('key') ?? ''));
+    revalidatePath(`/admin/businesses/${businessId}/options`);
+    return 'نُسخت المجموعة · Copied';
+  });
+}
+
 export async function deleteOptionGroupAction(
   businessId: string,
   publicId: string,
@@ -494,5 +545,319 @@ export async function deleteOptionGroupAction(
     revalidateBusiness(businessId, publicId);
     revalidatePath(`/admin/businesses/${businessId}/options`);
     return 'Deleted';
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Step 7, the builder                                                         */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A dish from the builder. A new dish arrives without a code and gets one
+ * from the server; an existing one keeps its own. The menu id pins the
+ * section to the menu being edited.
+ */
+export async function saveDishAction(
+  businessId: string,
+  menuId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  const raw = formDataToObject(formData);
+  const isNew = !String(raw.itemCode ?? '').trim();
+  // An existing dish keeps every field this form does not show.
+  const stored = isNew ? null : await itemFormValues(user, businessId, String(raw.itemCode));
+  const parsed = itemSchema.safeParse({ ...stored, ...raw, itemCode: isNew ? 'PENDING' : raw.itemCode, menuId });
+  if (!parsed.success) return { error: firstIssue(parsed.error.issues) };
+
+  // The discount panel posts its own fields in this same form. Read from the
+  // form, not from `raw`: an unticked box is absent, and must mean "off".
+  const discountRequested = formData.has('discountMode');
+
+  return run(async () => {
+    const itemCode = isNew ? await newItemCode(user, businessId) : parsed.data.itemCode;
+    await upsertItem(user, businessId, { ...parsed.data, itemCode });
+    // The option groups the form ticked. An empty tick list clears the dish's groups.
+    if (formData.has('modifiersPresent')) {
+      await setItemModifiers(user, businessId, itemCode, formData.getAll('modifierKeys').map(String));
+    }
+    if (discountRequested) {
+      try {
+        await saveDiscount(user, businessId, discountFromForm(formData, itemCode));
+      } catch (error) {
+        revalidateBusiness(businessId, publicId);
+        if (error instanceof ValidationError) {
+          // The dish itself is saved; the message says so, and shows as an error.
+          throw new ValidationError(
+            `${isNew ? 'The dish was added' : 'The dish was saved'}, but its discount was not: ${error.message}`,
+          );
+        }
+        throw error;
+      }
+    }
+    revalidateBusiness(businessId, publicId);
+    return isNew ? 'Dish added' : 'Dish saved';
+  });
+}
+
+/** The discount fields of a form, as the discount service reads them. */
+function discountFromForm(formData: FormData, itemCode: string): DiscountForm {
+  return {
+    itemCode,
+    enabled: formData.get('discountEnabled') === 'on',
+    mode: String(formData.get('discountMode') ?? ''),
+    value: String(formData.get('discountValue') ?? ''),
+    startsAt: String(formData.get('discountStartsAt') ?? ''),
+    endsAt: String(formData.get('discountEndsAt') ?? ''),
+    branchKeys: formData.getAll('discountBranchKeys').map(String),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Discounts page                                                              */
+/* -------------------------------------------------------------------------- */
+
+export async function setDiscountEnabledAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    await setDiscountEnabled(user, businessId, String(formData.get('itemCode') ?? ''), formData.get('enabled') === 'true');
+    revalidateBusiness(businessId, publicId);
+    return 'Saved';
+  });
+}
+
+export async function applyDiscountToManyAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    const count = await applyDiscountToMany(user, businessId, formData.getAll('itemCodes').map(String), {
+      enabled: formData.get('enabled') === 'on',
+      mode: String(formData.get('mode') ?? ''),
+      value: String(formData.get('value') ?? ''),
+      startsAt: String(formData.get('startsAt') ?? ''),
+      endsAt: String(formData.get('endsAt') ?? ''),
+      branchKeys: formData.getAll('branchKeys').map(String),
+    });
+    revalidateBusiness(businessId, publicId);
+    return `Saved for ${count} ${count === 1 ? 'dish' : 'dishes'}`;
+  });
+}
+
+export async function saveOffersSettingsAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    const order = String(formData.get('order') ?? '').split(',').map((code) => code.trim()).filter(Boolean);
+    await saveOffersSettings(user, businessId, {
+      sort: String(formData.get('sort') ?? ''),
+      includesOptions: formData.get('includesOptions') === 'on',
+      manualOrder: order,
+    });
+    revalidateBusiness(businessId, publicId);
+    return 'Saved';
+  });
+}
+
+export async function renameSectionAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    await renameCategory(user, businessId, String(formData.get('categoryId') ?? ''), {
+      nameAr: String(formData.get('nameAr') ?? ''),
+      nameEn: String(formData.get('nameEn') ?? '') || null,
+    });
+    revalidateBusiness(businessId, publicId);
+    return 'Section renamed';
+  });
+}
+
+export async function moveSectionAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    const direction = formData.get('direction') === 'up' ? 'up' : 'down';
+    await move(user, businessId, 'category', String(formData.get('categoryId') ?? ''), direction);
+    revalidateBusiness(businessId, publicId);
+    return 'Order updated';
+  });
+}
+
+export async function deleteSectionAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    await deleteCategory(user, businessId, String(formData.get('categoryId') ?? ''));
+    revalidateBusiness(businessId, publicId);
+    return 'Section deleted';
+  });
+}
+
+export async function deleteDishAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    await deleteItem(user, businessId, await itemIdByCode(user, businessId, String(formData.get('itemCode') ?? '')));
+    revalidateBusiness(businessId, publicId);
+    return 'Dish deleted';
+  });
+}
+
+export async function duplicateDishAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    const copy = await duplicateItem(
+      user,
+      businessId,
+      await itemIdByCode(user, businessId, String(formData.get('itemCode') ?? '')),
+    );
+    revalidateBusiness(businessId, publicId);
+    return `Copied as “${copy.nameAr}” — hidden until you show it`;
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Step 6, hero banners                                                        */
+/* -------------------------------------------------------------------------- */
+
+const num = (value: FormDataEntryValue | null) => {
+  const text = String(value ?? '').trim();
+  return text === '' ? null : Number(text);
+};
+
+export async function addHeroBannerAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    await addHeroBanner(user, businessId, String(formData.get('mediaId') ?? ''));
+    revalidateBusiness(businessId, publicId);
+    return 'Banner added';
+  });
+}
+
+export async function saveHeroBannerAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  const text = (name: string) => String(formData.get(name) ?? '');
+  return run(async () => {
+    await updateHeroBanner(user, businessId, text('id'), {
+      headingAr: text('headingAr'),
+      headingEn: text('headingEn'),
+      subheadingAr: text('subheadingAr'),
+      subheadingEn: text('subheadingEn'),
+      ctaLabelAr: text('ctaLabelAr'),
+      ctaLabelEn: text('ctaLabelEn'),
+      ctaUrl: text('ctaUrl'),
+      overlay: Number(text('overlay') || 0),
+      isVisible: formData.get('isVisible') === 'on',
+      focalX: num(formData.get('focalX')),
+      focalY: num(formData.get('focalY')),
+      mobileFocalX: num(formData.get('mobileFocalX')),
+      mobileFocalY: num(formData.get('mobileFocalY')),
+    });
+    revalidateBusiness(businessId, publicId);
+    return 'Banner saved';
+  });
+}
+
+export async function moveHeroBannerAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  const to = String(formData.get('to'));
+  return run(async () => {
+    await moveHeroBanner(user, businessId, String(formData.get('id') ?? ''), to === 'first' ? 'first' : to === 'up' ? 'up' : 'down');
+    revalidateBusiness(businessId, publicId);
+    return to === 'first' ? 'Now the main banner' : 'Order updated';
+  });
+}
+
+export async function deleteHeroBannerAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    await deleteHeroBanner(user, businessId, String(formData.get('id') ?? ''));
+    revalidateBusiness(businessId, publicId);
+    return 'Banner removed (the photo stays in the library)';
+  });
+}
+
+export async function setHeroIntervalAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    await setHeroInterval(user, businessId, Number(formData.get('seconds')));
+    revalidateBusiness(businessId, publicId);
+    return 'Saved';
+  });
+}
+
+/** Turns automatic suggestions on or off for the menu. */
+export async function setAutoUpsellAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    const changed = await setAutoUpsell(user, businessId, formData.get('autoUpsell') === 'on');
+    revalidateBusiness(businessId, publicId);
+    revalidatePath(`/admin/businesses/${businessId}/upsell`);
+    return changed ? 'Saved' : 'Nothing changed';
   });
 }

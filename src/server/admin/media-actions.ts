@@ -19,6 +19,8 @@ import {
 import { FOCAL_PRESETS, normaliseFocal } from '@/server/media/derivatives';
 import { formDataToObject } from './validation';
 import type { ActionState } from './actions';
+import { addHeroBanner } from './hero-banners';
+import { ValidationError } from './business-service';
 
 const uploadSchema = z.object({
   kind: z.enum(['LOGO', 'ITEM_IMAGE', 'CATEGORY_IMAGE', 'OFFER_IMAGE', 'GALLERY', 'OG_IMAGE']),
@@ -292,5 +294,113 @@ export async function backfillDerivativesAction(
     if (error instanceof TenantAccessError) return { error: 'Not found' };
     console.error('[admin] backfill failed', error);
     return { error: 'Something went wrong' };
+  }
+}
+
+/**
+ * One photo from the bulk uploader: stored (as WebP, with phone-sized copies)
+ * and, when a dish is given, set as that dish's photo. The uploader calls
+ * this once per file so a slow connection never sends one huge request.
+ */
+export async function uploadDishPhotoAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  const file = formData.get('file');
+  if (!(file instanceof File) || file.size === 0) return { error: 'Choose an image' };
+  const itemCode = String(formData.get('itemCode') ?? '').trim().toUpperCase();
+  const altAr = String(formData.get('altAr') ?? '').trim().slice(0, 300) || null;
+
+  try {
+    const media = await uploadMedia(user, businessId, {
+      kind: 'ITEM_IMAGE',
+      altAr,
+      altEn: null,
+      width: null,
+      height: null,
+      upload: {
+        fileName: file.name,
+        declaredContentType: file.type || 'application/octet-stream',
+        bytes: new Uint8Array(await file.arrayBuffer()),
+      },
+    });
+    if (itemCode) await assignMedia(user, businessId, media.id, { type: 'item', itemCode });
+
+    revalidatePath(`/admin/businesses/${businessId}/media`);
+    revalidatePath(`/admin/build/${businessId}`, 'layout');
+    revalidatePath(`/m/${publicId}`);
+    invalidateProfile(publicId);
+    return { ok: true, message: itemCode ? 'Photo set' : 'Photo added to the library' };
+  } catch (error) {
+    if (error instanceof FileValidationError) return { error: error.message };
+    if (error instanceof TenantAccessError) return { error: 'Not found or access denied' };
+    throw error;
+  }
+}
+
+/**
+ * The dish editor's "position" control: where the photo is cropped around.
+ * The photo itself is never changed; every frame shape crops around this
+ * point. It belongs to the photo, so a photo shared by two dishes shares it.
+ */
+export async function setDishFocalAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  const mediaId = String(formData.get('mediaId') ?? '');
+  const focal = formData.get('reset') ? null : normaliseFocal(formData.get('focalX'), formData.get('focalY'));
+
+  try {
+    await setFocalPoint(user, businessId, mediaId, focal);
+    revalidatePath(`/admin/build/${businessId}`, 'layout');
+    revalidatePath(`/m/${publicId}`);
+    invalidateProfile(publicId);
+    return { ok: true, message: focal ? 'Position saved' : 'Position reset to the centre' };
+  } catch (error) {
+    if (error instanceof TenantAccessError) return { error: 'Not found or access denied' };
+    throw error;
+  }
+}
+
+/** A new photo, uploaded straight into the hero banners (and the library). */
+export async function uploadHeroBannerAction(
+  businessId: string,
+  publicId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  const file = formData.get('file');
+  if (!(file instanceof File) || file.size === 0) return { error: 'Choose an image' };
+
+  try {
+    const media = await uploadMedia(user, businessId, {
+      kind: 'GALLERY',
+      altAr: null,
+      altEn: null,
+      width: null,
+      height: null,
+      upload: {
+        fileName: file.name,
+        declaredContentType: file.type || 'application/octet-stream',
+        bytes: new Uint8Array(await file.arrayBuffer()),
+      },
+    });
+    await addHeroBanner(user, businessId, media.id);
+    revalidatePath(`/admin/build/${businessId}`, 'layout');
+    revalidatePath(`/m/${publicId}`);
+    invalidateProfile(publicId);
+    return { ok: true, message: 'Banner added' };
+  } catch (error) {
+    if (error instanceof FileValidationError) return { error: error.message };
+    if (error instanceof ValidationError) return { error: error.message };
+    if (error instanceof TenantAccessError) return { error: 'Not found or access denied' };
+    throw error;
   }
 }

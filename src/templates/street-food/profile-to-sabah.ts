@@ -1,5 +1,7 @@
+import type { OfferSort } from '@/lib/discount';
+import { effectiveRole, suggestionsFor } from '@/lib/upsell';
 import { minorUnitDigits } from '@/lib/money';
-import type { PublicOffer, PublicProfile } from '@/server/profile/types';
+import type { PublicHeroBanner, PublicOffer, PublicProfile } from '@/server/profile/types';
 import type {
   MenuCategory,
   MenuItem,
@@ -29,8 +31,16 @@ export function profileToSabah(profile: PublicProfile): {
   menuCategories: MenuCategory[];
   menuItems: MenuItem[];
   logoUrl: string | null;
+  /** The restaurant's welcome figure, or null when it has none. */
+  welcome: { url: string; altAr: string | null; altEn: string | null } | null;
   slides: HeroSlide[];
+  /** How long each hero slide stays, chosen by the restaurant. */
+  heroIntervalMs: number;
   offers: MenuOffer[];
+  /** How the automatic offers section orders discounted dishes. */
+  offersSort: OfferSort;
+  /** When a discount next starts or ends (ISO), or null. */
+  offersRefreshAt: string | null;
 } {
   const categoriesAll = profile.menus.flatMap((menu) =>
     menu.categories.map((category) => ({
@@ -67,17 +77,31 @@ export function profileToSabah(profile: PublicProfile): {
           imageSrcSet: item.image?.srcSet ?? undefined,
           imagePosition: item.image?.objectPosition,
           isPopular: item.isFeatured,
-          isOffer: item.tags?.includes('offer') ?? false,
+          isOffer: (item.tags?.includes('offer') ?? false) || Boolean(item.discount),
+          sale: item.discount
+            ? {
+                originalPrice: toAmount(item.discount.originalMinor),
+                percent: item.discount.percent,
+                saving: toAmount(item.discount.savingMinor),
+                startsAt: item.discount.startsAt ?? undefined,
+                endsAt: item.discount.endsAt ?? undefined,
+                sortOrder: item.discount.sortOrder,
+                updatedAt: item.discount.updatedAt ?? undefined,
+              }
+            : undefined,
           isSpicyOption: item.tags?.includes('spicy') ?? false,
           isUnavailable: item.isUnavailable,
           // No price stored: shown without one, never as 0.00 (GOALS I9).
           noPrice: item.priceMinor === null,
           pairsWith: item.pairsWith,
+          tags: item.tags,
           isNew: item.tags?.includes('new') ?? false,
           choices: (item.modifiers ?? []).map((group) => ({
             key: group.key,
             nameAr: group.nameAr,
             nameEn: group.nameEn ?? group.nameAr,
+            descriptionAr: group.descriptionAr ?? undefined,
+            descriptionEn: group.descriptionEn ?? group.descriptionAr ?? undefined,
             min: group.minSelect,
             max: group.maxSelect,
             options: group.options.map((option) => ({
@@ -85,12 +109,42 @@ export function profileToSabah(profile: PublicProfile): {
               nameAr: option.nameAr,
               nameEn: option.nameEn ?? option.nameAr,
               price: toAmount(option.priceDeltaMinor),
+              calories: option.caloriesDelta ?? null,
+              maxQty: option.maxQty ?? 1,
               isDefault: option.isDefault,
             })),
           })),
         })),
     ),
   );
+
+  // Automatic suggestions: a dish with no picks of its own is offered the
+  // dishes its section's role calls for (src/lib/upsell.ts). Manual picks win.
+  const roleOfSection = new Map(
+    profile.menus.flatMap((menu) =>
+      menu.categories.map(
+        (category) =>
+          [category.key, effectiveRole(category.role, category.key, category.nameAr, category.nameEn)] as const,
+      ),
+    ),
+  );
+  const autoOn = profile.autoUpsell ?? true;
+  const pool = itemsAll.map((item, index) => ({
+    id: item.id,
+    role: roleOfSection.get(item.categoryId) ?? 'OTHER',
+    featured: Boolean(item.isPopular),
+    order: index,
+    orderable: !item.isUnavailable && !item.noPrice,
+  }));
+  // Each dish carries its section's role, so the dish sheet and the cart can
+  // group what they suggest into drinks, sides, desserts and popular dishes.
+  const menuItems: MenuItem[] = itemsAll.map((item) => {
+    const role = roleOfSection.get(item.categoryId) ?? 'OTHER';
+    const withRole: MenuItem = { ...item, role };
+    return (item.pairsWith?.length ?? 0) > 0 || !autoOn
+      ? withRole
+      : { ...withRole, pairsWith: suggestionsFor({ id: item.id, role }, pool) };
+  });
 
   // Keep only categories that actually have items — the app hides empty
   // sections anyway, but a chip rail chip pointing at no items reads broken.
@@ -112,6 +166,11 @@ export function profileToSabah(profile: PublicProfile): {
     phone,
     phoneFormatted: phone,
     whatsappNumber: whatsapp,
+    delivery: {
+      origin: profile.delivery?.origin ?? null,
+      zones: (profile.delivery?.zones ?? []).map((zone) => ({ maxKm: zone.maxKm, fee: toAmount(zone.feeMinor) })),
+    },
+    offersSignup: profile.offersSignup === true,
     addressAr: profile.contact.addressAr ?? '',
     addressEn: profile.contact.addressEn ?? profile.contact.addressAr ?? '',
     // Landmark text is a Sabah-specific nicety that the platform does not
@@ -145,13 +204,24 @@ export function profileToSabah(profile: PublicProfile): {
   return {
     restaurantInfo,
     menuCategories,
-    menuItems: itemsAll,
+    menuItems,
     logoUrl: profile.logo?.url ?? null,
+    welcome: profile.welcome
+      ? { url: profile.welcome.url, altAr: profile.welcome.altAr, altEn: profile.welcome.altEn }
+      : null,
     offers: menuOffers(profile.offers, toAmount),
-    slides: [
-      ...offerSlides(profile.offers, toAmount),
-      ...buildSlides(restaurantInfo, itemsAll.filter((item) => !item.isUnavailable)),
-    ].slice(0, 6),
+    // The restaurant's own banners, when it has chosen any, are the hero;
+    // otherwise it is built from its offers and photographed dishes.
+    slides:
+      (profile.heroBanners ?? []).length > 0
+        ? bannerSlides(profile.heroBanners)
+        : [
+            ...offerSlides(profile.offers, toAmount),
+            ...buildSlides(restaurantInfo, itemsAll.filter((item) => !item.isUnavailable)),
+          ].slice(0, 6),
+    heroIntervalMs: Math.min(15, Math.max(3, profile.heroIntervalSec ?? 6)) * 1000,
+    offersSort: profile.offersSort ?? 'PERCENT',
+    offersRefreshAt: profile.offersRefreshAt ?? null,
   };
 }
 
@@ -225,6 +295,29 @@ function offerSlides(offers: PublicOffer[], toAmount: (minor: number | null) => 
       imageSrcSet: offer.image?.srcSet ?? undefined,
       imagePosition: offer.image?.objectPosition,
     }));
+}
+
+function bannerSlides(banners: PublicHeroBanner[]): HeroSlide[] {
+  return banners.map((banner) => ({
+    aspect:
+      banner.image?.width && banner.image?.height ? banner.image.width / banner.image.height : undefined,
+    id: `banner:${banner.id}`,
+    tagAr: '',
+    tagEn: '',
+    headlineAr: banner.headingAr ?? '',
+    headlineEn: banner.headingEn ?? banner.headingAr ?? '',
+    subtitleAr: banner.subheadingAr ?? '',
+    subtitleEn: banner.subheadingEn ?? banner.subheadingAr ?? '',
+    price: 0,
+    image: banner.image.url,
+    imageSrcSet: banner.image.srcSet ?? undefined,
+    imagePosition: banner.image.objectPosition,
+    imageMobilePosition: banner.mobilePosition,
+    overlay: banner.overlay,
+    ctaLabelAr: banner.ctaLabelAr ?? undefined,
+    ctaLabelEn: banner.ctaLabelEn ?? banner.ctaLabelAr ?? undefined,
+    ctaUrl: banner.ctaUrl ?? undefined,
+  }));
 }
 
 /** Every current offer, photographed or not, for the strip mid-menu. */

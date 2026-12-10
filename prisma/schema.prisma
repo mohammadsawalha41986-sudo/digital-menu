@@ -78,14 +78,17 @@ model User {
 
   lastLoginAt DateTime?
 
-  memberships     BusinessMembership[]
-  publishedMenues MenuVersion[]        @relation("MenuVersionPublisher")
-  auditLogs       AuditLog[]
-  uploadedFiles   PublicFileVersion[]
-  importBatches   ImportBatch[]
-  priceChanges    PriceHistory[]
-  previewLinks       PreviewLink[]   @relation("PreviewLinkCreator")
-  completedRequests  ChangeRequest[] @relation("ChangeRequestCompleter")
+  memberships       BusinessMembership[]
+  branchMemberships BranchMembership[]
+  publishedMenues   MenuVersion[]        @relation("MenuVersionPublisher")
+  auditLogs         AuditLog[]
+  uploadedFiles     PublicFileVersion[]
+  importBatches     ImportBatch[]
+  priceChanges      PriceHistory[]
+  previewLinks      PreviewLink[]        @relation("PreviewLinkCreator")
+  staffLinks        StaffLink[]          @relation("StaffLinkCreator")
+  deletedRecords    DeletedRecord[]      @relation("DeletedRecordDeleter")
+  completedRequests ChangeRequest[]      @relation("ChangeRequestCompleter")
 
   @@index([role])
   @@map("users")
@@ -121,6 +124,17 @@ model Business {
   /// Layout variant within the template family.
   variantKey  String @default("a")
 
+  /// Seconds each hero slide stays before the next (3-15).
+  heroIntervalSec         Int     @default(6)
+  /// Suggest dishes automatically (by section role) where a dish has no picks.
+  autoUpsell              Boolean @default(true)
+  /// How the automatic "offers & savings" section orders discounted dishes:
+  /// PERCENT (default), SAVING, NEWEST, ENDING or MANUAL.
+  offersSort              String  @default("PERCENT")
+  /// Whether a percentage discount also reduces paid add-ons. Off: the
+  /// discount applies to the dish price only, options at full price.
+  discountIncludesOptions Boolean @default(false)
+
   /// --- Contact (master spec §20, §44). Empty fields hide their action. ---
   phone         String?
   whatsapp      String?
@@ -154,33 +168,49 @@ model Business {
   /// Optional "Digital Menu by ..." footer (§147).
   showPlatformFooter Boolean        @default(false)
 
-  logoMediaId String?
+  logoMediaId    String?
+  /// The restaurant's own figure for the welcome message, shown when the menu opens.
+  welcomeMediaId String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  memberships     BusinessMembership[]
-  brandTheme      BrandTheme?
-  linkChecks      LinkCheck[]
-  menus           Menu[]
-  branches        Branch[]
-  categories      MenuCategory[]
-  items           MenuItem[]
-  media           Media[]
-  qrCodes         QrCode[]
-  auditLogs       AuditLog[]
-  publicFiles     PublicFile[]
-  offers          Offer[]
-  importBatches   ImportBatch[]
-  priceHistory    PriceHistory[]
-  analyticsEvents AnalyticsEvent[]
-  modifierGroups  ModifierGroup[]
-  menuDesigns     MenuDesign[]
-  brandPresets    BrandPreset[]
-  previewLinks    PreviewLink[]
-  changeRequests  ChangeRequest[]
-  logo            Media?               @relation("BusinessLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
-  ogImage         Media?               @relation("BusinessOgImage", fields: [ogMediaId], references: [id], onDelete: SetNull)
+  memberships         BusinessMembership[]
+  brandTheme          BrandTheme?
+  linkChecks          LinkCheck[]
+  menus               Menu[]
+  branches            Branch[]
+  categories          MenuCategory[]
+  items               MenuItem[]
+  media               Media[]
+  qrCodes             QrCode[]
+  auditLogs           AuditLog[]
+  publicFiles         PublicFile[]
+  offers              Offer[]
+  heroBanners         HeroBanner[]
+  importBatches       ImportBatch[]
+  priceHistory        PriceHistory[]
+  analyticsEvents     AnalyticsEvent[]
+  modifierGroups      ModifierGroup[]
+  menuDesigns         MenuDesign[]
+  brandPresets        BrandPreset[]
+  previewLinks        PreviewLink[]
+  staffLinks          StaffLink[]
+  deletedRecords      DeletedRecord[]
+  changeRequests      ChangeRequest[]
+  logo                Media?               @relation("BusinessLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
+  welcome             Media?               @relation("BusinessWelcome", fields: [welcomeMediaId], references: [id], onDelete: SetNull)
+  ogImage             Media?               @relation("BusinessOgImage", fields: [ogMediaId], references: [id], onDelete: SetNull)
+  /// Where delivery distance is measured from. Null until the restaurant sets it.
+  deliveryLat         Decimal?             @db.Decimal(9, 6)
+  deliveryLng         Decimal?             @db.Decimal(9, 6)
+  /// Distance bands and their fees, nearest first. Empty means no automatic fee.
+  deliveryZones       DeliveryZone[]
+  /// Shows "get our offers" on the public menu and the opt-in box in the cart.
+  /// Off until the restaurant turns it on: it is a visible change to its menu.
+  offersSignupEnabled Boolean              @default(false)
+  customers           Customer[]
+  customerOrders      CustomerOrder[]
 
   @@index([status])
   @@index([createdAt])
@@ -203,6 +233,21 @@ model BusinessMembership {
   @@unique([userId, businessId])
   @@index([businessId])
   @@map("business_memberships")
+}
+
+/// Access to an individual branch without granting access to the restaurant.
+model BranchMembership {
+  userId    String
+  branchId  String
+  role      BusinessRole @default(VIEWER)
+  createdAt DateTime     @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@id([userId, branchId])
+  @@index([branchId])
+  @@map("branch_memberships")
 }
 
 /// Visual identity — the *theme* half of template/theme separation (GOALS I6).
@@ -231,20 +276,23 @@ model BrandTheme {
   /// Menu design overrides. Null colours mean "derived from the brand"
   /// (the logo palette); a set colour wins. A light page switches the design
   /// to dark text automatically.
-  menuPage   String?
-  menuCard   String?
-  menuPrice  String?
+  menuPage         String?
+  menuCard         String?
+  menuPrice        String?
+  /// Discount badge colour on dishes; null uses the default red.
+  menuSale         String?
   /// sm | md | lg
-  textScale  String  @default("md")
+  textScale        String   @default("md")
   /// compact | regular | airy
-  spacing    String  @default("regular")
+  spacing          String   @default("regular")
   /// landscape | square | portrait
-  imageShape String  @default("landscape")
+  imageShape       String   @default("landscape")
   /// Order of the menu page's sections: hero, menu, offers, reviews, location.
   sectionOrder     String[] @default(["hero", "menu", "offers", "reviews", "location"])
   /// Offers shown inside the menu (after the second category) rather than
   /// in their own place in sectionOrder.
   offersInsideMenu Boolean  @default(true)
+  storefrontConfig Json?
   /// slide | fade | zoom | pan | flip | story
   heroEffect       String   @default("slide")
   /// none | zoom | kenburns | shine | float | tilt
@@ -292,8 +340,8 @@ model Menu {
   /// Evaluated at read time from the stored window rather than by a job
   /// flipping a flag, for the same reason offers are: a cron that fails must
   /// never leave last month's menu on a customer's phone.
-  startsAt DateTime?
-  endsAt   DateTime?
+  startsAt  DateTime?
+  endsAt    DateTime?
   /// Daily window, `HH:MM`, for a menu served only at certain hours. Both or
   /// neither; a closing time before the opening one runs past midnight.
   dailyFrom String?
@@ -410,8 +458,8 @@ model Media {
   /// uploaded file. When set it *is* the public URL: nothing is fetched,
   /// copied or resized, and the browser loads it straight from its origin.
   sourceUrl String?
-  width       Int?
-  height      Int?
+  width     Int?
+  height    Int?
 
   /// Alt text is authored per language and never machine-generated.
   altAr String?
@@ -441,14 +489,55 @@ model Media {
   logoOf          Business[]      @relation("BusinessLogo")
   brandPresetLogo BrandPreset[]   @relation("BrandPresetLogo")
   ogImageOf       Business[]      @relation("BusinessOgImage")
+  welcomeOf       Business[]      @relation("BusinessWelcome")
   categoryImageOf MenuCategory[]
   offerImageOf    Offer[]
   itemImageOf     MenuItem[]
   itemGallery     MenuItemImage[]
   menuCoverOf     Menu[]          @relation("MenuCover")
+  heroBannerOf    HeroBanner[]
 
   @@index([businessId, kind])
   @@map("media")
+}
+
+/// A picture the restaurant chose for the top of its menu (Step 6). When a
+/// restaurant has visible banners the hero shows them in this order;
+/// otherwise it is built from its offers and photographed dishes.
+model HeroBanner {
+  id         String @id @default(cuid())
+  businessId String
+  mediaId    String
+
+  sortOrder Int     @default(0)
+  isVisible Boolean @default(true)
+
+  headingAr    String?
+  headingEn    String?
+  subheadingAr String?
+  subheadingEn String?
+  ctaLabelAr   String?
+  ctaLabelEn   String?
+  /// https://, tel:, or #section: where the banner's button goes.
+  ctaUrl       String?
+
+  /// Darkening behind the text, 0-60 (%). 0 shows the photo as it is.
+  overlay Int @default(0)
+
+  /// Crop points, 0-1, for wide screens and for phones; one photo, two crops.
+  focalX       Float?
+  focalY       Float?
+  mobileFocalX Float?
+  mobileFocalY Float?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  media    Media    @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, sortOrder])
+  @@map("hero_banners")
 }
 
 /// A physical location. Branches may override price and availability without
@@ -481,6 +570,7 @@ model Branch {
 
   business  Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
   overrides BranchItemOverride[]
+  memberships BranchMembership[]
   qrCodes   QrCode[]
 
   @@unique([businessId, key])
@@ -504,6 +594,9 @@ model MenuCategory {
   sortOrder    Int     @default(0)
   isActive     Boolean @default(true)
   isFeatured   Boolean @default(false)
+  /// The section's role for suggestions: MAIN, SIDE, DRINK, DESSERT or OTHER.
+  /// Null reads the role from the section's names (src/lib/upsell.ts).
+  role         String?
 
   /// Subcategory support (Menu Studio §11). One level only: a category may
   /// have children, a child may not. Deeper nesting reads as a site map, not a
@@ -555,30 +648,30 @@ model MenuItem {
   /// than calories, and because a field the business has not filled in must be
   /// distinguishable from one whose true value is zero. Every one is nullable
   /// for that reason: absent is absent, never 0 (§105; GOALS I9).
-  calories      Int?
+  calories       Int?
   /// Milligrams. Named in SFDA guidance alongside calories.
-  caffeineMg    Int?
-  sodiumMg      Int?
+  caffeineMg     Int?
+  sodiumMg       Int?
   /// Grams, to one decimal, stored as tenths so no float reaches the database.
-  proteinDeci   Int?
-  carbsDeci     Int?
-  fatDeci       Int?
-  fibreDeci     Int?
-  sugarDeci     Int?
+  proteinDeci    Int?
+  carbsDeci      Int?
+  fatDeci        Int?
+  fibreDeci      Int?
+  sugarDeci      Int?
   /// Set by the business when it wants the high-salt notice shown.
-  highSalt      Boolean @default(false)
+  highSalt       Boolean  @default(false)
   /// Free text the business supplies, e.g. a walking-equivalent statement.
   /// Never computed by the platform: a calorie-burn figure depends on the
   /// person, and inventing one would be a health claim (§05, §105).
   activityNoteAr String?
   activityNoteEn String?
-  servingSizeAr String?
-  servingSizeEn String?
-  ingredientsAr String?
-  ingredientsEn String?
+  servingSizeAr  String?
+  servingSizeEn  String?
+  ingredientsAr  String?
+  ingredientsEn  String?
   /// Declared allergens only; no medical claims are derived (§38).
-  allergens     String[] @default([])
-  tags          String[] @default([])
+  allergens      String[] @default([])
+  tags           String[] @default([])
 
   /// Food cost in the same minor units as `priceMinor`. Optional, and only
   /// ever entered by the business: margin is computed from it and shown only
@@ -591,8 +684,30 @@ model MenuItem {
   sortOrder    Int              @default(0)
 
   /// Item codes (same business) suggested with this dish — "complete your
-  /// meal". At most three, chosen by the restaurant, never inferred.
+  /// meal". At most three. Chosen by the restaurant, or written from the
+  /// automatic suggestions (see `pairsAuto`).
   pairsWith String[] @default([])
+  /// True when `pairsWith` was written from the automatic suggestions, not picked
+  /// by the restaurant. Turning automatic suggestions off clears only these.
+  pairsAuto Boolean  @default(false)
+
+  /// The dish's own discount. Stored as entered (a percent, an amount off,
+  /// or a final price) and turned into a sale price at read time from the
+  /// current price, inside its window — see src/lib/discount.ts. A live
+  /// discount puts the same dish (no copy) in the menu's offers section.
+  discountEnabled    Boolean   @default(false)
+  /// PERCENT | AMOUNT | PRICE
+  discountMode       String?
+  /// Percent as a whole number; amount and final price in minor units.
+  discountValue      Int?
+  discountStartsAt   DateTime?
+  discountEndsAt     DateTime?
+  /// Branch keys the discount applies in; empty is every branch.
+  discountBranchKeys String[]  @default([])
+  /// Position in the offers section when the restaurant orders it by hand.
+  discountSortOrder  Int       @default(0)
+  /// When the discount was last set, for "newest offers first".
+  discountUpdatedAt  DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -601,6 +716,7 @@ model MenuItem {
   business  Business                @relation(fields: [businessId], references: [id], onDelete: Cascade)
   image     Media?                  @relation(fields: [imageMediaId], references: [id], onDelete: SetNull)
   gallery   MenuItemImage[]
+  channelListings ChannelListing[]
   overrides BranchItemOverride[]
   modifiers MenuItemModifierGroup[]
 
@@ -608,6 +724,46 @@ model MenuItem {
   @@index([categoryId, sortOrder])
   @@index([businessId, availability])
   @@map("menu_items")
+}
+
+/// Commercial terms for an item on one sales channel. The item owns tenant
+/// scope. These records are separate from the prices served by the public menu.
+model ChannelListing {
+  itemId String
+  channel String
+  priceMinor Int
+  available Boolean @default(true)
+  discountMinor Int
+  deliveryMinor Int
+  fixedPaymentMinor Int
+  commissionBps Int
+  paymentBps Int
+  feeTaxBps Int
+  updatedAt DateTime @updatedAt
+
+  item MenuItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  priceHistory ChannelPriceHistory[]
+
+  @@id([itemId, channel])
+  @@index([channel])
+  @@map("channel_listings")
+}
+
+/// The listing owns tenant scope; retain the currency used for each change.
+model ChannelPriceHistory {
+  id            String   @id @default(cuid())
+  itemId        String
+  channel       String
+  currency      String
+  previousMinor Int?
+  priceMinor    Int
+  changedAt     DateTime @default(now())
+
+  listing ChannelListing @relation(fields: [itemId, channel], references: [itemId, channel], onDelete: Cascade)
+
+  @@index([itemId, channel, changedAt])
+  @@map("channel_price_history")
 }
 
 model MenuItemImage {
@@ -894,6 +1050,10 @@ model ImportBatch {
   /// The column mapping actually used, kept so a run can be explained later.
   mapping Json?
 
+  /// Set by the preview. A second confirm with the same key is refused by the
+  /// database, so a double click or a retried request can never apply twice.
+  importKey String?
+
   createdAt    DateTime  @default(now())
   completedAt  DateTime?
   rolledBackAt DateTime?
@@ -902,6 +1062,7 @@ model ImportBatch {
   user     User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
   rows     ImportRow[]
 
+  @@unique([businessId, importKey])
   @@index([businessId, createdAt])
   @@map("import_batches")
 }
@@ -1047,8 +1208,11 @@ model ModifierGroup {
   businessId String
   key        String
 
-  nameAr String
-  nameEn String?
+  nameAr        String
+  nameEn        String?
+  /// A short line under the group name, e.g. "one drink is free with the meal".
+  descriptionAr String?
+  descriptionEn String?
 
   /// Selection bounds. `minSelect > 0` makes the group required.
   minSelect Int @default(0)
@@ -1081,6 +1245,13 @@ model ModifierOption {
   nameEn String?
 
   priceDeltaMinor Int     @default(0)
+  /// Calorie difference this option makes to the dish, like the price delta:
+  /// a swap carries the difference (no rice: negative), an extra its own
+  /// calories. Null is unknown, never zero (GOALS I9).
+  caloriesDelta   Int?
+  /// How many of this one option a customer may take (two Pepsis). Each one
+  /// counts toward the group's maximum.
+  maxQty          Int     @default(1)
   isDefault       Boolean @default(false)
   isActive        Boolean @default(true)
   sortOrder       Int     @default(0)
@@ -1243,14 +1414,14 @@ model PreviewLink {
   expiresAt DateTime
   revokedAt DateTime?
 
-  state       ReviewState @default(PENDING)
-  respondedAt DateTime?
+  state        ReviewState @default(PENDING)
+  respondedAt  DateTime?
   /// The client's own words when asking for changes. Displayed to staff and
   /// never interpreted as an instruction by anything automatic.
   responseNote String?
   /// How the client identified themselves when responding. Optional and
   /// self-declared; never treated as authentication.
-  respondedBy String?
+  respondedBy  String?
 
   viewCount  Int       @default(0)
   lastViewed DateTime?
@@ -1267,19 +1438,51 @@ model PreviewLink {
   @@map("preview_links")
 }
 
+/// A link a restaurant gives its own staff, to mark dishes unavailable or hidden
+/// from the menu without signing in. It can change nothing else: availability
+/// only, and only for dishes of its own restaurant.
+model StaffLink {
+  id         String @id @default(cuid())
+  businessId String
+
+  /// Short public handle, used in the URL beside the secret.
+  key String @unique
+
+  /// SHA-256 of the secret. The secret itself is never stored.
+  tokenHash String
+
+  /// Who the link is for, so the owner can tell links apart: "Front desk".
+  label String
+
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  useCount   Int       @default(0)
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  business  Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdBy User?    @relation("StaffLinkCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([businessId, createdAt])
+  @@map("staff_links")
+}
+
 /// A change the client asked for, recorded so a managed service can work
 /// through them (§73, §140). Deliberately not a ticketing system: a note, who
 /// it came from, and whether it is done.
 model ChangeRequest {
-  id         String  @id @default(cuid())
-  businessId String
+  id            String  @id @default(cuid())
+  businessId    String
   /// Set when the request arrived through a preview link.
   previewLinkId String?
 
   body String
 
-  isDone      Boolean   @default(false)
-  completedAt DateTime?
+  isDone        Boolean   @default(false)
+  completedAt   DateTime?
   completedById String?
 
   createdAt DateTime @default(now())
@@ -1322,7 +1525,7 @@ model LinkCheck {
   /// The status line, when there was one. Null when nothing answered.
   httpStatus Int?
   /// Short operator-facing explanation. Never carries response content.
-  reason String
+  reason     String
 
   checkedAt DateTime @default(now())
 
@@ -1331,4 +1534,144 @@ model LinkCheck {
   @@unique([businessId, url])
   @@index([businessId, status])
   @@map("link_checks")
+}
+
+/// A copy of what a deletion removed, kept whole so it can be restored. Menu
+/// and dish deletions remove the live rows; this row is what brings them back.
+model DeletedRecord {
+  id         String @id @default(cuid())
+  businessId String
+
+  /// "MENU" or "ITEMS".
+  kind     String
+  /// What the list shows: the menu's name, or the first dish names.
+  label    String
+  /// Every row the deletion removed, with its links, as plain JSON.
+  snapshot Json
+
+  deletedById String?
+  deletedAt   DateTime  @default(now())
+  restoredAt  DateTime?
+
+  business  Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  deletedBy User?    @relation("DeletedRecordDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  @@index([businessId, deletedAt])
+  @@map("deleted_records")
+}
+
+/// A delivery distance band: an order up to `maxMeters` (straight line) from
+/// the restaurant costs `feeMinor`. The farthest band is the delivery limit.
+model DeliveryZone {
+  id         String   @id @default(cuid())
+  businessId String
+  maxMeters  Int
+  feeMinor   Int
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, maxMeters])
+  @@map("delivery_zones")
+}
+
+// ---------------------------------------------------------------------------
+// Customers and orders sent from the menu.
+// ---------------------------------------------------------------------------
+
+/// Orders leave the menu as a WhatsApp message; the restaurant confirms them
+/// there. SENT is what the menu knows; staff mark the rest.
+enum CustomerOrderStatus {
+  SENT
+  CONFIRMED
+  CANCELLED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  COMPLETED
+}
+
+/// A restaurant's customer, one per phone number. Created by an order that
+/// carries a phone, or by signing up for offers. Offers go only to customers
+/// who said yes (marketingOptIn), and saying no later is kept (optOutAt).
+model Customer {
+  id         String  @id @default(cuid())
+  businessId String
+  /// International digits only, e.g. 9665XXXXXXXX.
+  phone      String
+  name       String?
+
+  marketingOptIn Boolean   @default(false)
+  optInAt        DateTime?
+  /// "cart" or "signup".
+  optInSource    String?
+  optOutAt       DateTime?
+
+  orderCount      Int       @default(0)
+  /// Sum of non-cancelled orders, in minor units of the business currency.
+  /// BIGINT: a running total, so it never overflows however long it runs.
+  totalSpentMinor BigInt    @default(0)
+  lastOrderAt     DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  orders   CustomerOrder[]
+
+  @@unique([businessId, phone])
+  @@index([businessId, marketingOptIn])
+  @@index([businessId, lastOrderAt])
+  @@map("customers")
+}
+
+/// One order as the customer sent it from the menu. Amounts are what the cart
+/// showed the customer; they are not re-priced here.
+model CustomerOrder {
+  id         String              @id @default(cuid())
+  businessId String
+  customerId String?
+  trackingTokenHash String? @unique
+  status     CustomerOrderStatus @default(SENT)
+
+  /// takeaway, dineIn or delivery.
+  orderType     String
+  customerName  String?
+  customerPhone String?
+  tableNumber   String?
+  locale        String?
+
+  currency         String
+  subtotalMinor    Int
+  deliveryFeeMinor Int    @default(0)
+  totalMinor       Int
+  itemCount        Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  business Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items    CustomerOrderItem[]
+
+  @@index([businessId, createdAt])
+  @@index([customerId])
+  @@map("customer_orders")
+}
+
+model CustomerOrderItem {
+  id             String  @id @default(cuid())
+  orderId        String
+  businessId     String
+  itemCode       String
+  nameAr         String
+  nameEn         String?
+  quantity       Int
+  lineTotalMinor Int
+
+  order CustomerOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([businessId, itemCode])
+  @@map("customer_order_items")
 }
