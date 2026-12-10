@@ -52,6 +52,8 @@ async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; l
       publicId={profile.publicId}
       branchKey={profile.activeBranchKey ?? undefined}
       menuKey={profile.activeMenuKey ?? undefined}
+      categoryPage={profile.storefrontCategory}
+      itemPage={profile.storefrontItem}
       offers={offers}
       sectionOrder={profile.brand.sectionOrder}
       offersInsideMenu={profile.brand.offersInsideMenu ?? true}

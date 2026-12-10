@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React from 'react';
 import { ShoppingBag, MapPin, Phone, Globe, QrCode, Activity, Star } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -8,6 +9,7 @@ import type { Language } from '../types';
 
 interface NavbarProps {
   lang: Language;
+  homeHref?: string;
   onToggleLang: () => void;
   cartCount: number;
   /** Changes each time a dish is added: the cart badge bumps. */
@@ -19,6 +21,7 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({
   lang,
+  homeHref,
   onToggleLang,
   cartCount,
   bump = 0,
@@ -27,6 +30,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenCalories,
 }) => {
   const { info: RESTAURANT_INFO, logoUrl } = useSabah();
+  const Name = homeHref ? 'span' : 'h1';
   const isAr = lang === 'ar';
 
   return (
@@ -34,7 +38,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-18 flex items-center justify-between gap-3 md:gap-8">
         
         {/* Zone 1: Brand Wordmark & Logo */}
-        <a href="#hero" className="flex items-center gap-3 min-w-0 group">
+        <Link href={`${homeHref ?? ""}#hero`} className="flex items-center gap-3 min-w-0 group">
           <motion.div 
             whileHover={{ scale: 1.05, rotate: 2 }}
             whileTap={{ scale: 0.95 }}
@@ -56,26 +60,26 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex flex-col min-w-0">
             {/* The restaurant name is the page's one h1; hero slides are h2. */}
             <div className="text-base sm:text-lg md:text-xl font-black text-white tracking-tight leading-tight group-hover:text-amber-300 transition-colors flex items-center gap-1.5">
-              <h1
+              <Name
                 className="truncate text-[length:inherit] font-[inherit] leading-[inherit]"
                 // An Arabic-only name on an English page is still Arabic; say so
                 // for screen readers and the text renderer.
                 {...(!isAr && RESTAURANT_INFO.nameEn === RESTAURANT_INFO.nameAr ? { lang: 'ar', dir: 'rtl' } : {})}
               >
                 {isAr ? RESTAURANT_INFO.nameAr : RESTAURANT_INFO.nameEn}
-              </h1>
+              </Name>
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
             </div>
             <span className="text-[10px] sm:text-[11px] text-emerald-300/80 font-medium truncate">
               {isAr ? RESTAURANT_INFO.addressAr : RESTAURANT_INFO.addressEn}
             </span>
           </div>
-        </a>
+        </Link>
 
         {/* Zone 2: Navigation Links (Clean, No Paper Flyer) */}
         <nav className="hidden lg:flex items-center gap-7 text-sm font-semibold text-stone-300">
           <a
-            href="#menu-section"
+            href={`${homeHref ?? ""}#menu-section`}
             className="hover:text-amber-400 transition-colors whitespace-nowrap shrink-0"
           >
             {isAr ? 'قائمة الطعام' : 'Menu'}
@@ -89,7 +93,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
           {RESTAURANT_INFO.rating > 0 ? (
           <a
-            href="#customer-reviews"
+            href={`${homeHref ?? ""}#customer-reviews`}
             className="flex items-center gap-1.5 hover:text-amber-300 transition-colors whitespace-nowrap shrink-0 text-stone-300"
           >
             <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
@@ -104,7 +108,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span>{isAr ? 'رمز الطاولة' : 'Table QR'}</span>
           </button>
           <a
-            href="#google-location"
+            href={`${homeHref ?? ""}#google-location`}
             className="flex items-center gap-1.5 hover:text-emerald-300 transition-colors whitespace-nowrap shrink-0 text-stone-300"
           >
             <MapPin className="w-4 h-4 text-emerald-400" />

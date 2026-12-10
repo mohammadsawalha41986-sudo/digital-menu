@@ -9,6 +9,7 @@
  */
 'use client';
 
+import Link from 'next/link';
 import React, { useState, useMemo, useEffect, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { currencyUnit, formatAmount } from './money';
@@ -90,6 +91,8 @@ export interface SabahAppProps {
   /** Offers inside the menu (after the second category) or in their own place. */
   offersInsideMenu?: boolean;
   storefrontConfig?: StorefrontConfig;
+  categoryPage?: string;
+  itemPage?: string;
   heroEffect?: string;
   /** Milliseconds each hero slide stays; the effect's own pace when absent. */
   heroIntervalMs?: number;
@@ -116,6 +119,8 @@ export default function App({
   sectionOrder = ['hero', 'menu', 'offers', 'reviews', 'location'],
   offersInsideMenu = true,
   storefrontConfig = DEFAULT_STOREFRONT_CONFIG,
+  categoryPage,
+  itemPage,
   heroEffect = 'slide',
   heroIntervalMs,
   dishEffect = 'zoom',
@@ -172,7 +177,21 @@ export default function App({
 
 
   const [lang, setLang] = useState<Language>(initialLang ?? 'ar');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [localCategory, setSelectedCategory] = useState<string>('all');
+  const selectedCategory = categoryPage ?? localCategory;
+  const detailItem = itemPage ? MENU_ITEMS.find(({ id }) => id === itemPage) : undefined;
+  const catalogueRoot = `/m/${encodeURIComponent(publicId ?? '')}`;
+  const contextQuery = new URLSearchParams({
+    lang,
+    ...(branchKey ? { branch: branchKey } : {}),
+    ...(menuKey ? { menu: menuKey } : {}),
+  }).toString();
+  const homePath = branchKey ? `/b/${encodeURIComponent(branchKey)}` : menuKey ? `/menu/${encodeURIComponent(menuKey)}` : '';
+  const homeHref = `${catalogueRoot}${homePath}?lang=${lang}`;
+  const categoryHref = (id: string) => baseCategories.some((category) => category.id === id)
+    ? `${catalogueRoot}/category/${encodeURIComponent(id)}?${contextQuery}` : undefined;
+  const itemHref = (code: string) => `${catalogueRoot}/item/${encodeURIComponent(code)}?${contextQuery}`;
+  const currentCategory = baseCategories.find(({ id }) => id === (categoryPage ?? detailItem?.categoryId));
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'popular' | 'offers' | 'spicy'>('all');
   // The visitor's own grid/list switch; until they touch it every section
@@ -403,7 +422,11 @@ export default function App({
       }
 
       // Spelling-tolerant: أ/ا, ة/ه, ى/ي, tashkeel and digits all fold together.
-      if (searchQuery.trim() && !matchesSearch(searchQuery, [item.nameAr, item.nameEn, item.descriptionAr, item.descriptionEn])) {
+      const category = isAsad ? baseCategories.find(({ id }) => id === item.categoryId) : undefined;
+      if (searchQuery.trim() && !matchesSearch(searchQuery, [
+        item.nameAr, item.nameEn, item.descriptionAr, item.descriptionEn,
+        item.ingredientsAr, item.ingredientsEn, category?.nameAr, category?.nameEn,
+      ])) {
         return false;
       }
 
@@ -413,7 +436,7 @@ export default function App({
 
       return true;
     });
-  }, [selectedCategory, searchQuery, activeFilter, MENU_ITEMS, isAsad]);
+  }, [selectedCategory, searchQuery, activeFilter, MENU_ITEMS, isAsad, baseCategories]);
 
   // Group items by category for layout
   const categoriesToDisplay = useMemo(() => {
@@ -460,6 +483,10 @@ export default function App({
             lang={lang}
             selectedCategory={selectedCategory}
             onSelectCategory={(id) => {
+              if (categoryPage) {
+                router.push(categoryHref(id) ?? `${homeHref}#${id === "all" ? "menu-section" : encodeURIComponent(id)}`);
+                return;
+              }
               setSelectedCategory(id);
               const el = document.getElementById('menu-items-container');
               if (el) {
@@ -480,14 +507,14 @@ export default function App({
             viewMode={viewMode}
             onToggleViewMode={changeViewForAll}
             onOpenCaloriesModal={() => setIsCaloriesOpen(true)}
-            showSearch={MENU_ITEMS.length >= MENU_SEARCH_THRESHOLD}
+            showSearch={isAsad || MENU_ITEMS.length >= MENU_SEARCH_THRESHOLD}
             offerCount={MENU_ITEMS.filter((item) => item.isOffer && !item.isUnavailable).length}
           />
 
           {isAsad && storefrontConfig.categoryDirectory && selectedCategory === 'all' && !searchQuery && activeFilter === 'all' ? (
-            <AsadCategoryTiles categories={MENU_CATEGORIES} lang={lang} onSelect={setSelectedCategory} />
+            <AsadCategoryTiles categories={MENU_CATEGORIES} lang={lang} onSelect={setSelectedCategory} hrefFor={categoryHref} />
           ) : null}
-          {isAsad && offersInsideMenu && offers.length > 0 ? (
+          {isAsad && !categoryPage && offersInsideMenu && offers.length > 0 ? (
             <div id="asad-offers" className="asad-offer-wrap sf-scroll-target"><OffersStrip lang={lang} /></div>
           ) : null}
           {/* 5. Menu Items Display */}
@@ -538,7 +565,7 @@ export default function App({
                   {/* The title takes the room it needs and wraps; the switch keeps its own size beside it. */}
                   <div className="flex items-end justify-between gap-x-3 gap-y-2 pb-2.5 sm:pb-3.5 border-b border-emerald-950/80">
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline gap-2">
+                      {!categoryPage && <div className="flex items-baseline gap-2">
                         <span aria-hidden="true" className="w-2.5 h-2.5 shrink-0 self-center rounded-full bg-emerald-500 shadow-md shadow-emerald-500/50" />
                         <h2 className="min-w-0 text-xl sm:text-3xl font-black text-white tracking-tight leading-tight break-words">
                           {isAr ? cat.nameAr : cat.nameEn}
@@ -546,7 +573,7 @@ export default function App({
                         <span className="shrink-0 text-xs text-amber-400 font-mono font-bold bg-stone-900/90 px-2 py-0.5 rounded-full border border-amber-500/30">
                           {itemsInThisCat.length}
                         </span>
-                      </div>
+                      </div>}
                       {(cat.descriptionAr || cat.descriptionEn) && (
                         <p className="text-xs sm:text-sm text-stone-300 mt-1.5">
                           {isAr ? cat.descriptionAr : cat.descriptionEn}
@@ -629,7 +656,7 @@ export default function App({
 
   return (
     <SabahDataProvider
-      value={{ info: RESTAURANT_INFO, categories: MENU_CATEGORIES, items: MENU_ITEMS, logoUrl, slides, qrDataUri, offers }}
+      value={{ info: RESTAURANT_INFO, categories: MENU_CATEGORIES, items: MENU_ITEMS, logoUrl, slides, qrDataUri, offers, itemHref: isAsad ? itemHref : undefined }}
     >
     <div
       className="sf-root min-h-screen pb-24 md:pb-0 bg-[var(--sf-ink-070b08)] text-stone-100 flex flex-col font-sans selection:bg-amber-500 selection:text-stone-950"
@@ -652,6 +679,7 @@ export default function App({
       {/* 1. Navbar */}
       <Navbar
         lang={lang}
+        homeHref={categoryPage || detailItem ? homeHref : undefined}
         onToggleLang={toggleLanguage}
         cartCount={totalCartCount}
         bump={addedCount}
@@ -665,7 +693,32 @@ export default function App({
       </p>
 
       <main className="flex-1">
-        {sectionOrder.map((key) => (
+        {categoryPage || detailItem ? (
+          <>
+            <nav className="asad-catalogue-breadcrumb" aria-label={isAr ? 'مسار التنقل' : 'Breadcrumb'}>
+              <Link href={`${homeHref}#menu-section`}>{isAr ? 'المنيو' : 'Menu'}</Link>
+              {detailItem && currentCategory ? <Link href={categoryHref(currentCategory.id)!}>{isAr ? currentCategory.nameAr : currentCategory.nameEn}</Link> : null}
+            </nav>
+            {detailItem ? (
+              <ItemCustomizeModal
+                key={detailItem.id}
+                inline
+                lang={lang}
+                item={detailItem}
+                onClose={() => {}}
+                onAddToCart={handleAddToCart}
+                onQuickAdd={quickAdd}
+                onOpenDish={(dish) => router.push(itemHref(dish.id))}
+              />
+            ) : (
+              <>
+                {currentCategory?.image ? <img className="asad-category-cover" src={currentCategory.image} alt="" decoding="async" /> : null}
+                <h1 className="asad-catalogue-title">{isAr ? currentCategory?.nameAr : currentCategory?.nameEn}</h1>
+                {sections.menu}
+              </>
+            )}
+          </>
+        ) : sectionOrder.map((key) => (
           <React.Fragment key={key}>
             {isAsad && storefrontConfig.catering && key === 'location' ? <AsadCatering lang={lang} whatsapp={RESTAURANT_INFO.whatsappNumber} /> : null}
             {sections[key] ?? null}
@@ -686,11 +739,13 @@ export default function App({
       {/* 8. Footer */}
       <Footer
         lang={lang}
+        topHref={categoryPage || detailItem ? '#asad-home' : undefined}
+        categoryHref={isAsad ? (id) => categoryHref(id) ?? `${homeHref}#${encodeURIComponent(id)}` : undefined}
         onOpenQr={() => setIsQrOpen(true)}
       />
 
       {isAsad ? (storefrontConfig.mobileNavigation ? (
-        <AsadMobileNav lang={lang} offersHref={offersHref} cartCount={totalCartCount} onOpenCart={() => setIsCartOpen(true)} />
+        <AsadMobileNav lang={lang} homeHref={categoryPage || detailItem ? homeHref : undefined} offersHref={offersHref && (categoryPage || detailItem) ? `${homeHref}${offersHref}` : offersHref} cartCount={totalCartCount} onOpenCart={() => setIsCartOpen(true)} />
       ) : null) : (
       <div
         data-dock="mobile"

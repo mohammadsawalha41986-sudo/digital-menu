@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import React, { useState } from 'react';
 import { currencyUnit, formatAmount } from '../money';
 import { useDishControlsReady, useSabah } from '../context';
@@ -20,7 +22,8 @@ export const MenuItemRow: React.FC<MenuItemRowProps> = ({
   lang,
   onSelect,
 }) => {
-  const { currency } = useSabah().info;
+  const { info: { currency }, itemHref } = useSabah();
+  const detail = itemHref?.(item.id);
   const controlsReady = useDishControlsReady();
   const isAr = lang === 'ar';
   // A photo that cannot be loaded gives way to a plain brand-tinted frame.
@@ -67,7 +70,7 @@ export const MenuItemRow: React.FC<MenuItemRowProps> = ({
       <div className="flex-1 min-w-0 space-y-1">
         <div className="flex items-center gap-2">
           <h3 className="text-base font-bold text-white group-hover:text-amber-300 transition-colors truncate">
-            {isAr ? item.nameAr : item.nameEn}
+            {detail ? <Link className="asad-item-link" href={detail} prefetch={false}>{isAr ? item.nameAr : item.nameEn}</Link> : (isAr ? item.nameAr : item.nameEn)}
           </h3>
           {item.isNew ? (
             <span className="shrink-0 text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-400 text-stone-950" data-new>

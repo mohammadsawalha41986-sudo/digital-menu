@@ -63,6 +63,7 @@ export interface SabahData {
   categories: MenuCategory[];
   items: MenuItem[];
   logoUrl: string | null;
+  itemHref?: (code: string) => string;
   slides: HeroSlide[];
   /** QR code for the permanent menu link, as an SVG data URI. */
   qrDataUri: string | null;

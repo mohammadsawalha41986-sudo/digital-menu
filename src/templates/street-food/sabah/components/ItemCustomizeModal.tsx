@@ -16,6 +16,7 @@ const lineStamp = () => Date.now();
 
 interface ItemCustomizeModalProps {
   item: MenuItem | null;
+  inline?: boolean;
   lang: Language;
   onClose: () => void;
   onAddToCart: (cartItem: CartItem) => void;
@@ -27,6 +28,7 @@ interface ItemCustomizeModalProps {
 
 export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
   item,
+  inline = false,
   lang,
   onClose,
   onAddToCart,
@@ -41,11 +43,29 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
   const [notes, setNotes] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [selection, setSelection] = useState<Selection>(() => defaultSelection(item?.choices ?? []));
+  const [shareMessage, setShareMessage] = useState<string>();
   const [showMissing, setShowMissing] = useState(false);
 
   if (!item) return null;
 
   const isAr = lang === 'ar';
+  const canOrder = !item.isUnavailable && !item.noPrice;
+  const Title = inline ? 'h1' : 'h2';
+  const ingredients = isAr ? item.ingredientsAr : item.ingredientsEn;
+  const shareItem = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: isAr ? item.nameAr : item.nameEn, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setShareMessage(isAr ? 'تم نسخ رابط الصنف' : 'Product link copied');
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      setShareMessage(isAr ? 'يمكنك نسخ الرابط من شريط العنوان' : 'Copy the link from the address bar');
+    }
+  };
 
   // Compute base unit price
   const basePrice = selectedOption ? selectedOption.price : item.price;
@@ -65,6 +85,7 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
   )?.key;
 
   const handleAdd = () => {
+    if (!canOrder) return;
     if (unanswered.length > 0) {
       // Point at the first choice still to make instead of adding a dish the
       // restaurant cannot prepare as ordered.
@@ -91,49 +112,56 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
   return (
     <AnimatePresence>
       <div 
-        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-950/85 backdrop-blur-md"
+        className={inline ? "asad-detail-shell" : "fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-950/85 backdrop-blur-md"}
         onClick={onClose}
       >
         <motion.div 
-          initial={{ opacity: 0, scale: 0.95, y: 15 }}
+          initial={inline ? false : { opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="relative w-full max-w-lg bg-[var(--sf-ink-111913)] border-2 border-emerald-500/40 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+          className={inline ? "asad-detail-panel" : "relative w-full max-w-lg bg-[var(--sf-ink-111913)] border-2 border-emerald-500/40 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"}
           onClick={(e) => e.stopPropagation()}
         >
           
           {/* Header with appetizing dish image */}
-          <div className="relative aspect-[16/9] w-full bg-stone-950">
+          <div hidden={inline && !item.image} className="relative aspect-[16/9] w-full bg-stone-950">
             {item.image ? (
-              <img
-                src={item.image}
-                alt={isAr ? item.nameAr : item.nameEn}
-                className="w-full h-full object-cover"
-                referrerPolicy="no-referrer"
-              />
+              <>
+                <img
+                  src={item.image}
+                  srcSet={item.imageSrcSet}
+                  sizes={inline ? '(max-width: 800px) 100vw, 768px' : '512px'}
+                  style={{ objectPosition: item.imagePosition }}
+                  alt={isAr ? item.nameAr : item.nameEn}
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+                {inline ? <a className="asad-photo-zoom" href={item.image} target="_blank" rel="noreferrer">{isAr ? 'تكبير الصورة' : 'Enlarge photo'}</a> : null}
+              </>
             ) : (
               <div className="w-full h-full flex items-center justify-center bg-stone-900 text-stone-500">
                 <Sparkles className="w-12 h-12 text-amber-500/30" />
               </div>
             )}
-            <motion.button
+            {!inline && <motion.button
+              aria-label={isAr ? "إغلاق" : "Close"}
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
               onClick={onClose}
               className="absolute top-4 left-4 rtl:left-4 ltr:right-4 w-9 h-9 rounded-full bg-stone-950/80 hover:bg-stone-900 text-stone-200 hover:text-white flex items-center justify-center border border-emerald-500/40 transition-colors cursor-pointer shadow-lg"
             >
               <X className="w-5 h-5" />
-            </motion.button>
+            </motion.button>}
 
           </div>
 
           {/* The name sits under the photo, so the photo needs no shade. */}
           <div className="px-4 sm:px-5 pt-4">
             <div className="flex items-start justify-between gap-2">
-              <h2 className="text-xl sm:text-2xl font-black text-white leading-tight">
+              <Title className="text-xl sm:text-2xl font-black text-white leading-tight">
                 {isAr ? item.nameAr : item.nameEn}
-              </h2>
+              </Title>
               {item.sale ? <SaleBadge item={item} isAr={isAr} /> : null}
             </div>
             {item.sale ? (
@@ -162,6 +190,13 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
                 {isAr ? item.descriptionAr : item.descriptionEn}
               </p>
             )}
+
+            {inline ? <div className="asad-product-share">
+              <button type="button" onClick={shareItem}>{isAr ? 'مشاركة الصنف' : 'Share product'}</button>
+              <span role="status">{shareMessage}</span>
+            </div> : null}
+            {inline && ingredients ? <p>{isAr ? 'المكونات' : 'Ingredients'} · {ingredients}</p> : null}
+            {inline && item.allergens?.length ? <p>{isAr ? 'مسببات الحساسية' : 'Allergens'} · {item.allergens.join(", ")}</p> : null}
 
             {/* Size / Option Selector (if applicable) */}
             {item.options && item.options.length > 0 && (
@@ -390,7 +425,7 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
           </div>
 
           {/* Footer with Quantity & Add Button */}
-          <div className="p-4 bg-stone-950 border-t border-emerald-950 flex items-center justify-between gap-4">
+          {canOrder ? <div className="p-4 bg-stone-950 border-t border-emerald-950 flex items-center justify-between gap-4">
             
             {/* Quantity Stepper */}
             <div className="flex items-center bg-stone-900 border border-emerald-950 rounded-xl p-1 shrink-0">
@@ -435,7 +470,9 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
               </span>
             </motion.button>
 
-          </div>
+          </div> : <p className="p-4" role="status">{item.isUnavailable
+            ? isAr ? 'غير متوفر حاليًا' : 'Currently unavailable'
+            : isAr ? 'السعر غير متوفر' : 'Price unavailable'}</p>}
 
         </motion.div>
       </div>

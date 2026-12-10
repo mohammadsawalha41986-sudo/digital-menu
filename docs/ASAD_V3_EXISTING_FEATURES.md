@@ -1,0 +1,35 @@
+# Asad Digital Menu V3 · Existing features inventory
+
+Baseline for the storefront upgrade is `2cede5f` on `feat/asad-digital-menu-v2`, PR #12. This inventory was taken from the repository, Prisma models and isolated test paths. Production data and admin access were not used to infer capabilities.
+
+| Area | Existing implementation |
+| --- | --- |
+| Public menu | Permanent `/m/{publicId}`, branch and named-menu views, QR kits and links, print, display, embed, PWA install, Arabic/English locale, offers, location, contacts and catering enquiries. |
+| Catalogue | Restaurant, branch, menu, section, item, availability, nutrition, allergens, reusable modifiers, upsells, branch overrides, draft and publish, history/restore, import/export and audit. |
+| Media and identity | Stored restaurant logos and food images, focal point and alt text, responsive derivatives and WebP, deduplication, bulk uploads, banner and design tools, preview. |
+| Customer orders | Restaurant-scoped cart, WhatsApp ordering, location-based delivery bands, structured quote and server-priced order recording, manager fulfillment and private status tracking. |
+| Staff and reporting | Staff sign-in, tenant and branch grants, audit, order management, customer opt-in, analytics, confirmed order reporting and Asad loyalty accrual and redemption. |
+| Channel catalogue | Independent base and channel prices, availability, fees, commissions, tax on fees, margin, CSV exports, audit and channel price history, plus private pricing for unpublished Classics drafts. |
+
+The reference URL returned HTTP 403 to the environment's trusted HTTP client. Chromium attempts at phone and desktop widths produced certificate errors and the managed browser could not load its requirements. The competitor's actual flow remains unverified. No competitor assets are used in the upgrade.
+
+## V3 execution matrix
+
+| Requirement | Status | Implementation and remaining work |
+| --- | --- | --- |
+| Baseline inventory | COMPLETED & VERIFIED | Existing public routes, administrative surfaces, data models and V2 order, loyalty and channel workflows inventoried before V3 source edits. |
+| Reference review | BLOCKED | Both viewport attempts failed at the reference host. The existing public Asad URL returned HTTP 200, but the browser could not establish a trusted connection for visual inspection. |
+| Brand and homepage | PARTIALLY IMPLEMENTED | Asad palette and responsive category tile grid in `asad.css`, original stored restaurant identity, media and existing homepage options. Campaign scheduling and dedicated links for each banner are still open. |
+| Category and product navigation | PARTIALLY IMPLEMENTED | Public routes under `/m/[publicId]/category` and `/m/[publicId]/item` use the existing published profile and branch filters. Product details reuse existing option, modifier, price and upsell logic. Category photos appear when provided. Category sorting and back-scroll coverage remain open. |
+| Cards and food photography | PARTIALLY IMPLEMENTED | Customer cards and details use persisted food assets, responsive image sources and focal data. Product cards link to independent detail pages and keep the quick order control. Original-image crop and preview acceptance remains open. |
+| Existing services and sales channels | PARTIALLY IMPLEMENTED | Permanent menu entry points, WhatsApp, QR, cart, channel isolation, pricing and admin flows remain in place. See the V2 matrix for release-wide coverage. |
+| Mobile navigation | PARTIALLY IMPLEMENTED | Home, menu, cart and applicable offers link from the new routes using the existing safe-area dock. Branch selection and the expanded service menu remain open. |
+| Search and locale | PARTIALLY IMPLEMENTED | Existing Arabic spelling normalization now covers stored ingredients and category names. Product links come from the scoped published catalogue. Language switching keeps the detail path. Add Arabic search, draft visibility and broader viewport regression coverage. |
+| Admin controls | PARTIALLY IMPLEMENTED | Uses the existing published brand, media, item and storefront settings. Additional controls and production visual acceptance remain open. |
+
+## Verification on isolated PostgreSQL
+
+- Official Prisma migration deployment brought the unit and integration database to 45 applied migrations. V3 adds no schema migration.
+- ESLint, TypeScript and the optimized production build passed. Vitest passed all 1,054 tests in 103 files.
+- The production-browser storefront journey verified the English category, ingredient search, the Arabic product page and cart, browser Back, a published named menu, an inactive route target, branch-hidden items, base-price independence, server quotes, fulfillment, private tracking and loyalty. The desktop and mobile screenshots come from the isolated fixture, which has no licensed restaurant media.
+- Hosted CI, live restaurant media parity, the comparative visual review and Railway acceptance are tracked separately.

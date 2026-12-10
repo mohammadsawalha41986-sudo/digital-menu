@@ -13,6 +13,9 @@ export interface MenuItem {
   calories?: number;
   descriptionAr?: string;
   descriptionEn?: string;
+  ingredientsAr?: string;
+  ingredientsEn?: string;
+  allergens?: string[];
   image?: string;
   /** WebP widths generated on upload, as a srcset; absent for fixtures. */
   imageSrcSet?: string;

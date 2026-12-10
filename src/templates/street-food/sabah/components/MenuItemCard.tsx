@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import React, { useState } from 'react';
 import { currencyUnit, formatAmount } from '../money';
 import { useDishControlsReady, useSabah } from '../context';
@@ -48,7 +50,8 @@ export const MenuItemCard: React.FC<MenuItemCardProps> = ({
   priority = false,
   sizes,
 }) => {
-  const { currency } = useSabah().info;
+  const { info: { currency }, itemHref } = useSabah();
+  const detail = itemHref?.(item.id);
   const controlsReady = useDishControlsReady();
   const isAr = lang === 'ar';
   // A photo that cannot be loaded gives way to a plain brand-tinted frame.
@@ -144,7 +147,7 @@ export const MenuItemCard: React.FC<MenuItemCardProps> = ({
           <h3
             className={`${wide ? 'text-lg sm:text-xl' : 'text-base sm:text-lg'} min-w-0 break-words font-bold text-white group-hover:text-amber-300 transition-colors leading-snug line-clamp-2`}
           >
-            {name}
+            {detail ? <Link className="asad-item-link" href={detail} prefetch={false}>{name}</Link> : name}
           </h3>
           {/* A dish without a photo has no image corner for the badge: it sits here instead. */}
           {!item.image && item.sale ? <SaleBadge item={item} isAr={isAr} /> : null}

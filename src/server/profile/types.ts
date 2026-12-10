@@ -249,6 +249,8 @@ export interface PublicProfile {
    * templates need no special case: they render the menus they are given.
    */
   activeMenuKey: string | null;
+  storefrontCategory?: string;
+  storefrontItem?: string;
 
   menus: PublicMenu[];
   offers: PublicOffer[];

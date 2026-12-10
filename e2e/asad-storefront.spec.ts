@@ -37,8 +37,8 @@ test.describe('Asad storefront', () => {
         [slug],
       );
       await db.query(
-        `INSERT INTO menu_items (id, "businessId", "categoryId", "itemCode", "nameAr", "nameEn", "priceMinor", "isFeatured", tags, "updatedAt")
-          VALUES ('asad-e2e-item', $1, 'asad-e2e-chicken', 'CHICKEN', 'نصف دجاج على الفحم', 'Half charcoal chicken', 3700, true, ARRAY['individual-meal'], now())`,
+        `INSERT INTO menu_items (id, "businessId", "categoryId", "itemCode", "nameAr", "nameEn", "priceMinor", "isFeatured", tags, "ingredientsAr", "ingredientsEn", "updatedAt")
+          VALUES ('asad-e2e-item', $1, 'asad-e2e-chicken', 'CHICKEN', 'نصف دجاج على الفحم', 'Half charcoal chicken', 3700, true, ARRAY['individual-meal'], 'ثوم', 'Garlic', now())`,
         [slug],
       );
       await db.query('COMMIT');
@@ -82,6 +82,33 @@ test.describe('Asad storefront', () => {
     await expect(storefront.locator('#hero button[title="التالي"]')).toHaveCount(0);
     await expect(storefront.getByRole('heading', { name: 'Corporate catering & gatherings' })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('asad-storefront-desktop-en.png'), animations: 'disabled' });
+
+    await storefront.locator('.asad-tiles').getByRole('link', { name: 'Charcoal chicken', exact: true }).click();
+    await expect(page).toHaveURL(/\/category\/chicken\?lang=en/);
+    await expect(page.getByRole('heading', { name: 'Charcoal chicken', level: 1 })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('asad-category-desktop.png'), animations: 'disabled' });
+    const categorySearch = page.getByRole('searchbox', { name: 'Search the menu' });
+    await categorySearch.fill('unknown ingredient');
+    await expect(page.getByRole('link', { name: 'Half charcoal chicken', exact: true })).toHaveCount(0);
+    await categorySearch.fill('garlic');
+    await page.getByRole('link', { name: 'Half charcoal chicken', exact: true }).click();
+    await expect(page).toHaveURL(/\/item\/CHICKEN\?lang=en/);
+    await expect(page.getByRole('heading', { name: 'Half charcoal chicken', level: 1 })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Add to Order/ })).toBeEnabled();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('[data-language-switch]').click();
+    await expect(page).toHaveURL(/\/item\/CHICKEN\?lang=ar/);
+    await expect(page.getByRole('heading', { name: 'نصف دجاج على الفحم', level: 1 })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'مشاركة الصنف' })).toBeVisible();
+    await expect(page.getByText('المكونات · ثوم')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('asad-product-mobile-ar.png'), animations: 'disabled' });
+    await page.getByRole('button', { name: /إضافة إلى الطلب/ }).click();
+    await expect(page.getByRole('button', { name: 'إغلاق السلة' })).toBeVisible();
+    await page.getByRole('button', { name: 'إغلاق السلة' }).click();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/category\/chicken\?lang=en/);
+    expect((await request.get(`/m/${publicId}/category/missing`)).status()).toBe(404);
+    expect((await request.get(`/m/${publicId}/item/CHICKEN?branch=missing`)).status()).toBe(404);
 
     await page.goto('/m/DEM001?lang=en');
     await expect(page.locator('[data-profile-root]')).toBeVisible();
@@ -183,8 +210,6 @@ test.describe('Asad storefront', () => {
     await expect(page.getByRole('table').getByRole('row').filter({ hasText: 'Test loyalty reward' })).toContainText('-4');
 
 
-
-
     await page.goto(`/admin/businesses/${slug}/design`);
     const homepage = page.getByRole('region', { name: /Homepage/ });
     const directory = homepage.getByRole('checkbox', { name: /Category directory/ });
@@ -199,5 +224,17 @@ test.describe('Asad storefront', () => {
     await expect(storefront.locator('.asad-tiles')).toHaveCount(0);
     await expect(storefront.getByRole('heading', { name: 'Corporate catering & gatherings' })).toHaveCount(0);
     await expect(page.locator('#chicken [data-price]')).toContainText('37');
+
+    await db.query(
+      `INSERT INTO branches (id, "businessId", key, "nameAr", "nameEn", "updatedAt")
+        VALUES ('asad-e2e-branch', $1, 'e2e', 'فرع الاختبار', 'Test branch', now())`, [slug],
+    );
+    await db.query(
+      `INSERT INTO branch_item_overrides (id, "branchId", "itemId", availability, "updatedAt")
+        VALUES ('asad-e2e-hidden', 'asad-e2e-branch', 'asad-e2e-item', 'HIDDEN', now())`,
+    );
+    expect((await request.get(`/m/${publicId}/item/CHICKEN?branch=e2e`)).status()).toBe(404);
+    expect((await request.get(`/m/${publicId}/category/chicken?branch=e2e`)).status()).toBe(404);
+    expect((await request.get(`/m/${publicId}/item/CHICKEN?menu=main`)).status()).toBe(200);
   });
 });
