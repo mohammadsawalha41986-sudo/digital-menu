@@ -392,3 +392,14 @@
   color: var(--asad-navy);
   background: white;
 }
+
+/* The Asad catalogue uses the uploaded photo within a square frame. */
+[data-asad-menu].sf-root .sf-card > .sf-card-media,
+[data-asad-menu] .sf-dish-sheet-photo {
+  aspect-ratio: 1;
+}
+[data-asad-menu] .sf-card-media > img,
+[data-asad-menu] .sf-dish-sheet-photo img {
+  object-fit: contain;
+  transform: none;
+}

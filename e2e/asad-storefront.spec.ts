@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import ExcelJS from 'exceljs';
 import { Client } from 'pg';
 import { readFile } from 'node:fs/promises';
 import { signIn } from './support/admin';
@@ -58,7 +59,7 @@ test.describe('Asad storefront', () => {
   });
 
   test('supports bilingual navigation, cart and persistent channel publishing data', async ({ page, request }, testInfo) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     await page.goto(`/m/${publicId}?lang=ar`);
     const storefront = page.locator('[data-asad-menu]');
     const dock = storefront.getByRole('navigation', { name: 'التنقل الرئيسي' });
@@ -154,12 +155,63 @@ test.describe('Asad storefront', () => {
     await expect(channelHistory.getByRole('row').filter({ hasText: '42 SAR' }).filter({ hasText: '43 SAR' })).toHaveCount(1);
 
     const downloadReady = page.waitForEvent('download');
-    await page.getByRole('link', { name: /تنزيل كتالوج HungerStation/ }).click();
+    await page.getByRole('link', { name: /تنزيل كتالوج HungerStation بصيغة CSV/ }).click();
     const download = await downloadReady;
     expect(download.suggestedFilename()).toBe('asad-channel-catalogue.csv');
     const exported = await readFile(await download.path(), 'utf8');
     expect(exported).toContain('SAR,43,2,yes');
     expect(exported.split('\r\n')[0]).not.toMatch(/commission|margin|cost|payment|settlement/i);
+
+    const excelReady = page.waitForEvent('download');
+    await page.getByRole('link', { name: /تنزيل كتالوج HungerStation بصيغة XLSX/ }).click();
+    const excel = await excelReady;
+    expect(excel.suggestedFilename()).toBe('asad-channel-catalogue.xlsx');
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.readFile(await excel.path());
+    const sheet = workbook.getWorksheet('Catalogue')!;
+    expect(sheet.getCell('I1').value).toBe('channel_price');
+    expect(sheet.getCell('I2').value).toBe('43');
+    expect(sheet.getCell('B2').value).toBe('نصف دجاج على الفحم');
+    expect(JSON.stringify(sheet.getRow(1).values)).not.toMatch(/commission|margin|cost|payment|settlement/i);
+
+    await page.getByText('تعديل جماعي لقناة HungerStation', { exact: true }).click();
+    const bulk = page.locator('details').filter({ hasText: 'تعديل جماعي لقناة HungerStation' });
+    await bulk.getByRole('checkbox', { name: /نصف دجاج على الفحم/ }).check();
+    await bulk.getByLabel(/السعر الجديد/).fill('45');
+    await bulk.locator('select[name=availability]').selectOption('unavailable');
+    await bulk.getByRole('button', { name: 'حفظ التعديلات الجماعية' }).click();
+    await expect(bulk.getByRole('status')).toContainText('تم حفظ التعديلات الجماعية للقناة.', { timeout: 20_000 });
+    await expect(page.getByRole('row', { name: /HungerStation/ }).getByRole('cell', { name: '45', exact: true })).toBeVisible();
+    await expect(channelHistory.getByRole('row').filter({ hasText: '43 SAR' }).filter({ hasText: '45 SAR' })).toHaveCount(1);
+
+    for (const format of ['CSV', 'XLSX'] as const) {
+      const downloading = page.waitForEvent('download');
+      await bulk.getByRole('link', { name: `تنزيل نموذج التعديل ${format}` }).click();
+      const template = await downloading;
+      const path = await template.path();
+      const price = format === 'CSV' ? '46' : '47';
+      let bytes: Buffer;
+      if (format === 'CSV') {
+        bytes = Buffer.from((await readFile(path, 'utf8')).replace(/,45,no,HungerStation/, ',46,yes,HungerStation'));
+      } else {
+        const editing = new ExcelJS.Workbook();
+        await editing.xlsx.readFile(path);
+        editing.getWorksheet('Catalogue')!.getCell('C2').value = price;
+        bytes = Buffer.from(await editing.xlsx.writeBuffer() as ArrayBuffer);
+      }
+      await bulk.getByLabel('ملف تعديل القناة').setInputFiles({
+        name: template.suggestedFilename(), buffer: bytes,
+        mimeType: format === 'CSV' ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      await bulk.getByRole('button', { name: 'استيراد تعديلات القناة' }).click();
+      await expect(bulk.getByRole('status').filter({ hasText: 'تم استيراد التعديلات للقناة.' })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole('row', { name: /HungerStation/ }).getByRole('cell', { name: price, exact: true })).toBeVisible();
+    }
+
+    await page.screenshot({ path: testInfo.outputPath('asad-channel-pricing-mobile.png'), animations: 'disabled', fullPage: true });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({ path: testInfo.outputPath('asad-channel-pricing-desktop.png'), animations: 'disabled', fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
 
     await page.goto(`/m/${publicId}?lang=en`);
     await expect(page.locator('#chicken [data-price]')).toContainText('37');

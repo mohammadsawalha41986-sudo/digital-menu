@@ -51,3 +51,27 @@ Migration `20261210131000_delivery_zone_names` is a local, additive change. A fr
 ## Final local verification
 
 The 240-case Playwright run on `5f012aa` passed 237 cases on the first attempt, passed two on retry and retained the existing desktop-layout skip in the mobile project. The follow-up made category buttons wait for hydration and ran Link Health checks sharing a rate-limit key sequentially. The updated production build then passed all 14 focused browser cases, including both previously flaky flows, both delivery tests and the Asad storefront. ESLint, TypeScript and all 1,056 Vitest tests passed on the final local code. GitHub's two full checks passed on the live remote head `1edcb2b`. All later local commits are held while production auto-deployment remains attached.
+
+## Production isolation follow-up
+
+GitHub recorded Railway deployment 8442242254 against the feature head `1edcb2b`, rather than against the PR base `claude/digital-menu-production-oih46i`. The repository's Railway file sets build, health and retry behavior. The production service's GitHub source branch and deployment controls are held in Railway.
+
+On this continuation, GitHub reported the PR base unprotected and an empty ruleset list. The attempted exact-branch protection update returned HTTP 403 from the GitHub integration. The GitHub credential needs repository **Administration: write** for that branch. Use the existing successful GitHub Actions **verify** check, require an up-to-date PR and at least one independent approval, and disable force pushes and branch deletion. Confirm the source branch in Railway before treating the PR base as the production deployment source.
+
+The Cloud instance supplies no Railway credential. Railway access must support editing the existing production service's GitHub source/automatic deployment settings, creating a separate staging environment and PostgreSQL service, configuring service variables and domains, and reading deployment history. A production backup also requires authorized database and media access. Keep the existing live deployment active while isolating the GitHub connection. Before authorizing a release, verify that a staging GitHub change can only reach staging, that staging PostgreSQL and media are independent, and that production requires a reviewed, passing release. Record the live deployment and verify migration compatibility before any rollback.
+
+An isolated local PostgreSQL backup was restored to `asad_resume_staging` with 13 restaurants, 167 menu items, 178 media records and 47 completed migrations on both sides. This verifies database recovery for the local test data. Hosted staging and the production backup require the corresponding Railway and storage permissions.
+
+
+## Resume acceptance matrix
+
+| Area | Current scope | Evidence |
+| --- | --- | --- |
+| P0 Railway | Production remains on deployment 8442242254 for `1edcb2b`. Staging, production connection controls and hosted backups remain blocked. | GitHub deployment metadata and a healthy public application/database/storage response. Branch-protection write returned HTTP 403. |
+| Isolated database | Verified local backup and restore; 47 migrations applied. | PostgreSQL source and restored counts matched. |
+| Storefront media | Original sources and their responsive URLs are retained. Asad catalogue cards and dish photos now use square frames with the whole image in view. | Asad rendering rules and browser storefront tests. The explicit Chromium attempt to the reference URL stopped at a certificate error. |
+| Sales channels | Existing nine channels. Version-checked bulk edits and CSV/XLSX imports for configured listings. Public catalogue in both formats. | Asad PostgreSQL integration and browser export/import tests. Partner-specific layouts require the partner specifications. |
+| Current draft list | Five bilingual draft definitions revised without deleting or editing existing menu items. | Asad PostgreSQL integration checks the exact five names and unpublished, unpriced state. |
+| Staging review | Isolated build and QA database available locally. A hosted URL remains blocked. | The verified Cloud instance exposes SSH only and has no HTTP preview portal or forwarding tool. |
+
+The resumed browser case verified a CSV catalogue and an XLSX catalogue with the public-field allowlist, then a bulk update, CSV price and availability import, and XLSX re-import in the same channel. It checked price history and the unchanged base-menu price. File downloads use browser download links so downloading XLSX cannot change the action submission URL. Browser captures cover 15 existing admin workspaces at mobile and desktop widths. Storefront and Asad channel screenshots are separate captures from the Asad test fixture.

@@ -6,44 +6,34 @@ import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
 
 const dishes = [
   {
-    itemCode: 'ASAD-FRIED-HALF-RICE',
-    nameAr: 'الدجاج البخاري المقلي مع الأرز',
-    nameEn: 'Fried Bukhari Chicken with Rice',
-    descriptionAr: 'دجاج بخاري مقلي يقدم مع الأرز.',
-    descriptionEn: 'Fried Bukhari chicken served with rice.',
-    aliases: ['نصف دجاج بخاري مقلي مع الأرز', 'Half fried Bukhari chicken with rice'],
+    itemCode: 'ASAD-FRIED-ROTISSERIE-RICE',
+    nameAr: 'دجاج شواية مقلي مع الأرز',
+    nameEn: 'Fried Rotisserie Chicken with Rice',
+    aliases: [],
   },
   {
     itemCode: 'ASAD-SALEEQ-CHICKEN',
     nameAr: 'السليق بالدجاج',
     nameEn: 'Saleeg with Chicken',
     aliases: ['سليق بالدجاج', 'Chicken saleeq'],
-    descriptionAr: 'أرز السليق يقدم مع الدجاج.',
-    descriptionEn: 'Traditional saleeq rice served with chicken.',
   },
   {
     itemCode: 'ASAD-RED-JAREESH',
     nameAr: 'الجريش الأحمر',
     nameEn: 'Red Jareesh',
     aliases: ['جريش أحمر'],
-    descriptionAr: 'جريش أحمر على الطريقة الشعبية.',
-    descriptionEn: 'Traditional red jareesh.',
   },
   {
     itemCode: 'ASAD-WHITE-JAREESH',
     nameAr: 'الجريش الأبيض',
     nameEn: 'White Jareesh',
     aliases: ['جريش أبيض'],
-    descriptionAr: 'جريش أبيض على الطريقة الشعبية.',
-    descriptionEn: 'Traditional white jareesh.',
   },
   {
-    itemCode: 'ASAD-BROASTED-RICE',
-    nameAr: 'البروستد مع الأرز',
-    nameEn: 'Broasted Chicken with Rice',
-    aliases: ['دجاج بروستد مع الأرز'],
-    descriptionAr: 'دجاج بروستد يقدم مع الأرز.',
-    descriptionEn: 'Broasted chicken served with rice.',
+    itemCode: 'ASAD-BUKHARI-MAQLUBA',
+    nameAr: 'مقلوبة بخاري',
+    nameEn: 'Bukhari Maqluba',
+    aliases: [],
   },
 ];
 

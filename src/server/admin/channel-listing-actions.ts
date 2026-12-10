@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/server/auth/current-user';
 import { requireTenantContext, TenantAccessError } from '@/server/tenancy/context';
-import { ChannelListingError, isSalesChannel, saveChannelListing } from './channel-listings';
+import { bulkUpdateChannelListings, ChannelListingError, importChannelListings, isSalesChannel, saveChannelListing } from './channel-listings';
+import { ParseError } from '@/server/import/parse';
 import type { ActionState } from './actions';
 import { prisma } from '@/server/db/client';
 import { estimateChannelPricing } from '@/lib/channel-pricing';
@@ -45,4 +46,28 @@ export async function estimateAsadChannelAction(businessId: string, data: FormDa
     taxOnFeesRate: rate('taxOnFeesRate'),
   });
   return estimate ? { channel, estimate } : null;
+}
+
+export async function bulkUpdateChannelListingsAction(businessId: string, _state: ActionState, data: FormData): Promise<ActionState> {
+  try {
+    await bulkUpdateChannelListings(await requireUser(), businessId, data);
+    revalidatePath(`/admin/businesses/${businessId}/channel-pricing`);
+    return { ok: true, message: 'تم حفظ التعديلات الجماعية للقناة.' };
+  } catch (error) {
+    if (error instanceof ChannelListingError) return { error: error.message };
+    if (error instanceof TenantAccessError) return { error: 'تحتاج هذه العملية إلى صلاحية تعديل كتالوج أسد الحمرا.' };
+    throw error;
+  }
+}
+
+export async function importChannelListingsAction(businessId: string, _state: ActionState, data: FormData): Promise<ActionState> {
+  try {
+    await importChannelListings(await requireUser(), businessId, data);
+    revalidatePath(`/admin/businesses/${businessId}/channel-pricing`);
+    return { ok: true, message: 'تم استيراد التعديلات للقناة.' };
+  } catch (error) {
+    if (error instanceof ChannelListingError || error instanceof ParseError) return { error: error.message };
+    if (error instanceof TenantAccessError) return { error: 'تحتاج هذه العملية إلى صلاحية تعديل كتالوج أسد الحمرا.' };
+    throw error;
+  }
 }

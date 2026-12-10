@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { SALES_CHANNELS, estimateChannelPricing } from '@/lib/channel-pricing';
 import { formatMinorAsDecimal } from '@/lib/money';
 import type { getChannelCatalogue, SalesChannel } from '@/server/admin/channel-listings';
+import { ActionForm } from '../../../components';
+import { bulkUpdateChannelListingsAction, importChannelListingsAction } from '@/server/admin/channel-listing-actions';
 import { ListingForm } from './listing-form';
 
 const priceDate = new Intl.DateTimeFormat('ar-SA-u-ca-gregory', {
@@ -16,6 +18,7 @@ export function ChannelCatalogue({ businessId, channel, catalogue, draft }: {
 }) {
   const { selected, items, listings, priceHistory } = catalogue;
   const base = `/admin/businesses/${businessId}/channel-pricing`;
+  const versions = new Map(catalogue.bulkListings.map((row) => [row.itemId, row.updatedAt.toISOString()]));
   const listing = listings.find((row) => row.channel === channel);
   const currency = selected?.currency ?? '';
   const scopeSwitch = (
@@ -55,10 +58,54 @@ export function ChannelCatalogue({ businessId, channel, catalogue, draft }: {
         channel={channel} currency={currency} draft={draft}
         listing={listing && { ...listing, version: listing.updatedAt.toISOString() }} />
 
+      {versions.size ? <details className="admin__card">
+        <summary>تعديل جماعي لقناة {channel}</summary>
+        <ActionForm action={bulkUpdateChannelListingsAction.bind(null, businessId)} submitLabel="حفظ التعديلات الجماعية">
+          <input type="hidden" name="channel" value={channel} />
+          <fieldset>
+            <legend>الأصناف المُعدّة في القناة</legend>
+            {items.filter(({ id }) => versions.has(id)).map((item) => (
+              <label key={item.id} className="admin__field">
+                <span><input type="checkbox" name="listing" value={`${item.id}|${versions.get(item.id)}`} /> {item.nameAr} · {item.itemCode}</span>
+              </label>
+            ))}
+          </fieldset>
+          <label className="admin__field">السعر الجديد بعملة الصنف (اختياري)
+            <input name="price" className="admin__input" inputMode="decimal" />
+          </label>
+          <label className="admin__field">التوفر
+            <select name="availability" className="admin__select">
+              <option value="">الإبقاء على التوفر الحالي</option>
+              <option value="available">متاح</option>
+              <option value="unavailable">غير متاح</option>
+            </select>
+          </label>
+        </ActionForm>
+        <div className="admin__actions">
+          {(['CSV', 'XLSX'] as const).map((format) => (
+            <a key={format} href={`${base}/export?channel=${encodeURIComponent(channel)}&purpose=edit&format=${format.toLowerCase()}`} download>
+              تنزيل نموذج التعديل {format}
+            </a>
+          ))}
+        </div>
+        <ActionForm action={importChannelListingsAction.bind(null, businessId)} submitLabel="استيراد تعديلات القناة">
+          <input type="hidden" name="channel" value={channel} />
+          <label className="admin__field">ملف تعديل القناة
+            <input name="file" type="file" accept=".csv,.xlsx" required />
+          </label>
+          <p>عدّل السعر أو التوفر (yes / no) في النموذج. احتفظ برمز الصنف والإصدار، واختر حتى 100 صف.</p>
+        </ActionForm>
+      </details> : null}
+
       <div className="admin__card" style={{ overflowX: 'auto' }}>
-        {!draft ? <Link className="admin__button" href={`${base}/export?channel=${encodeURIComponent(channel)}`} prefetch={false}>
-          تنزيل كتالوج {channel} بصيغة CSV
-        </Link> : null}
+        {!draft ? <div className="admin__actions">
+          {(['CSV', 'XLSX'] as const).map((format) => (
+            <a key={format} className="admin__button"
+              href={`${base}/export?channel=${encodeURIComponent(channel)}&format=${format.toLowerCase()}`} download>
+              تنزيل كتالوج {channel} بصيغة {format}
+            </a>
+          ))}
+        </div> : null}
         <table className="admin__table">
           <caption>مقارنة القنوات للصنف المحدد ({currency})</caption>
           <thead><tr><th scope="col">القناة</th><th scope="col">السعر</th><th scope="col">التوفر</th><th scope="col">صافي التحويل</th><th scope="col">هامش المساهمة</th></tr></thead>

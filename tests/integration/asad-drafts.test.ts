@@ -4,7 +4,7 @@ import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
 import { prisma } from '@/server/db/client';
 import { createAsadDrafts } from '@/server/admin/asad-drafts';
 import { TenantAccessError } from '@/server/tenancy/context';
-import { getChannelCatalogue, getChannelExport, saveChannelListing } from '@/server/admin/channel-listings';
+import { bulkUpdateChannelListings, getChannelCatalogue, getChannelExport, saveChannelListing } from '@/server/admin/channel-listings';
 import { ItemConflictError, updateDish } from '@/server/menu-manage/service';
 import { getLoyaltyWorkspace, redeemLoyaltyReward, saveLoyaltyProgram } from '@/server/loyalty/service';
 import { setOrderStatus } from '@/server/customers/admin';
@@ -51,14 +51,14 @@ describe.skipIf(!databaseReachable)('Asad classics drafts', () => {
       expect(draft.currentVersionId).toBeNull();
       const dishes = draft.categories.flatMap(({ items }) => items);
       expect(dishes.map(({ nameAr, nameEn }) => [nameAr, nameEn])).toEqual([
-        ['الدجاج البخاري المقلي مع الأرز', 'Fried Bukhari Chicken with Rice'],
+        ['دجاج شواية مقلي مع الأرز', 'Fried Rotisserie Chicken with Rice'],
         ['السليق بالدجاج', 'Saleeg with Chicken'],
         ['الجريش الأحمر', 'Red Jareesh'],
         ['الجريش الأبيض', 'White Jareesh'],
-        ['البروستد مع الأرز', 'Broasted Chicken with Rice'],
+        ['مقلوبة بخاري', 'Bukhari Maqluba'],
       ]);
       for (const dish of dishes) {
-        expect(dish).toMatchObject({ availability: 'HIDDEN', priceMinor: null, calories: null, imageMediaId: null });
+        expect(dish).toMatchObject({ availability: 'HIDDEN', priceMinor: null, calories: null, imageMediaId: null, descriptionAr: null, descriptionEn: null });
       }
     } finally {
       await prisma.menu.delete({ where: { id: draft.id } });
@@ -208,6 +208,27 @@ describe.skipIf(!databaseReachable)('Asad classics drafts', () => {
       ok: false, code: 'MENU_UNAVAILABLE',
     });
     expect((await getChannelCatalogue(owner, businessId, item.id, 'Keeta')).priceHistory).toEqual([]);
+    const otherItem = await prisma.menuItem.create({
+      data: { businessId, categoryId: category.id, itemCode: 'SECOND-CHANNEL-CHICKEN', nameAr: 'طبق دجاج', priceMinor: 3600 },
+    });
+    fields.set('itemId', otherItem.id);
+    fields.delete('version');
+    await saveChannelListing(owner, businessId, fields);
+    const second = await getChannelCatalogue(owner, businessId, otherItem.id);
+    const batch = new FormData();
+    batch.set('channel', 'HungerStation');
+    batch.set('price', '44');
+    batch.append('listing', `${item.id}|${changed.listings[0]!.updatedAt.toISOString()}`);
+    batch.append('listing', `${otherItem.id}|stale`);
+    await expect(bulkUpdateChannelListings(owner, businessId, batch)).rejects.toThrow();
+    expect((await getChannelCatalogue(owner, businessId, item.id)).listings[0]?.priceMinor).toBe(4300);
+    batch.delete('listing');
+    batch.append('listing', `${item.id}|${changed.listings[0]!.updatedAt.toISOString()}`);
+    batch.append('listing', `${otherItem.id}|${second.listings[0]!.updatedAt.toISOString()}`);
+    await bulkUpdateChannelListings(owner, businessId, batch);
+    expect((await getChannelCatalogue(owner, businessId, item.id)).listings[0]?.priceMinor).toBe(4400);
+    expect((await getChannelCatalogue(owner, businessId, otherItem.id)).selected?.priceMinor).toBe(3600);
+    await prisma.menuItem.update({ where: { id: otherItem.id }, data: { availability: 'HIDDEN' } });
     await prisma.menuItem.update({ where: { id: item.id }, data: { availability: 'HIDDEN' } });
     expect(await getChannelExport(owner, businessId, 'HungerStation')).toEqual([]);
   });

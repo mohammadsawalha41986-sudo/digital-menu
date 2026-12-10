@@ -31,6 +31,7 @@ const MAX_ROWS = 5000;
 export async function parseSpreadsheet(
   bytes: Uint8Array,
   fileName: string,
+  options: { preserveCsvText?: boolean } = {},
 ): Promise<ParsedSheet> {
   const workbook = new ExcelJS.Workbook();
   const isCsv = fileName.toLowerCase().endsWith('.csv');
@@ -47,7 +48,7 @@ export async function parseSpreadsheet(
       // memory rather than requiring a temp file.
       const { Readable } = await import('node:stream');
       const stream = Readable.from(Buffer.from(bytes));
-      await workbook.csv.read(stream);
+      await workbook.csv.read(stream, options.preserveCsvText ? { map: (value: string) => value } : undefined);
     } else {
       await workbook.xlsx.load(Buffer.from(bytes) as unknown as ArrayBuffer);
     }

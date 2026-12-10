@@ -4,6 +4,7 @@ import { requireTenantContext, TenantAccessError, type AuthenticatedUser } from 
 import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
 import { estimateChannelPricing, SALES_CHANNELS } from '@/lib/channel-pricing';
 import { parsePriceToMinor } from '@/lib/money';
+import { parseSpreadsheet } from '@/server/import/parse';
 import { diffFields } from '@/server/audit/log';
 
 export type SalesChannel = (typeof SALES_CHANNELS)[number];
@@ -65,7 +66,11 @@ export async function getChannelCatalogue(
       take: 20,
     })
     : [];
-  return { items, selected, listings, priceHistory };
+  const bulkListings = draft ? [] : await prisma.channelListing.findMany({
+    where: { channel, item: scope },
+    select: { itemId: true, updatedAt: true },
+  });
+  return { items, selected, listings, priceHistory, bulkListings };
 }
 
 export async function saveChannelListing(user: AuthenticatedUser, businessId: string, data: FormData) {
@@ -164,7 +169,7 @@ export async function getChannelExport(user: AuthenticatedUser, businessId: stri
     where: { channel, item: { ...catalogueItem, businessId: context.businessId } },
     orderBy: { item: { itemCode: 'asc' } },
     select: {
-      priceMinor: true, available: true, discountMinor: true,
+      priceMinor: true, available: true, discountMinor: true, updatedAt: true,
       item: { select: {
         itemCode: true, nameAr: true, nameEn: true, descriptionAr: true, descriptionEn: true,
         currency: true, calories: true, allergens: true, availability: true,
@@ -172,5 +177,89 @@ export async function getChannelExport(user: AuthenticatedUser, businessId: stri
         image: { select: { sourceUrl: true, storageKey: true } },
       } },
     },
+  });
+}
+
+/** Updates configured listings together; a stale selection rolls back the whole batch. */
+export async function bulkUpdateChannelListings(user: AuthenticatedUser, businessId: string, data: FormData) {
+  const context = await asadContext(user, businessId);
+  const channel = String(data.get('channel') ?? '');
+  const price = String(data.get('price') ?? '').trim();
+  const availability = String(data.get('availability') ?? '');
+  const selections = data.getAll('listing').map((value) => String(value).split('|'));
+  if (!isSalesChannel(channel)) throw new ChannelListingError('اختر قناة بيع معتمدة.');
+  const edits = selections.map(([id = '', version = '']) => ({ key: id, version, price, availability }));
+  return applyChannelEdits(context, user, channel, 'id', edits);
+}
+
+type ChannelEdit = { key: string; version: string; price: string; availability: string };
+
+export async function importChannelListings(user: AuthenticatedUser, businessId: string, data: FormData) {
+  const context = await asadContext(user, businessId);
+  const channel = String(data.get('channel') ?? '');
+  const file = data.get('file');
+  if (!isSalesChannel(channel) || !(file instanceof File) || !/\.(csv|xlsx)$/i.test(file.name) ||
+      file.size === 0 || file.size > 1_000_000) {
+    throw new ChannelListingError('اختر قناة وملف CSV أو XLSX بحجم لا يتجاوز 1 ميغابايت.');
+  }
+  const sheet = await parseSpreadsheet(new Uint8Array(await file.arrayBuffer()), file.name, { preserveCsvText: true });
+  const columns = ['item_code', 'version', 'channel_price', 'available', 'channel'].map((name) => sheet.headers.indexOf(name));
+  if (columns.some((column) => column < 0)) throw new ChannelListingError('استخدم نموذج تعديل القناة.');
+  const edits = sheet.rows.map((row) => {
+    const [key = '', version = '', price = '', available = '', sourceChannel] = columns.map((column) => row[column]?.trim());
+    if (sourceChannel !== channel) throw new ChannelListingError('ملف التعديل يخص قناة مختلفة.');
+    return { key, version, price, availability: available === 'yes' ? 'available' : available === 'no' ? 'unavailable' : available };
+  });
+  return applyChannelEdits(context, user, channel, 'itemCode', edits);
+}
+
+async function applyChannelEdits(
+  context: Awaited<ReturnType<typeof asadContext>>, user: AuthenticatedUser, channel: SalesChannel,
+  keyField: 'id' | 'itemCode', edits: ChannelEdit[],
+) {
+  const byKey = new Map(edits.map((edit) => [edit.key, edit]));
+  if (!edits.length || edits.length > 100 || byKey.size !== edits.length ||
+      edits.some(({ key, version, price, availability }) => !key || !version || (!price && !availability) ||
+        !['', 'available', 'unavailable'].includes(availability))) {
+    throw new ChannelListingError('اختر من صنف واحد إلى 100 صنف مختلف وحدد السعر أو التوفر.');
+  }
+  const itemScope = { ...catalogueItem, businessId: context.businessId };
+  const conflict = 'تغير أحد الأصناف المحددة. حدّث الصفحة وأعد المحاولة.';
+
+  return prisma.$transaction(async (tx) => {
+    const listings = await tx.channelListing.findMany({
+      where: { channel, item: { ...itemScope, [keyField]: { in: [...byKey.keys()] } } },
+      include: { item: { select: { id: true, itemCode: true, currency: true } } },
+      orderBy: { itemId: 'asc' },
+    });
+    if (listings.length !== edits.length) throw new ChannelListingError(conflict);
+    for (const row of listings) {
+      const edit = byKey.get(row.item[keyField]);
+      if (!edit || edit.version !== row.updatedAt.toISOString()) throw new ChannelListingError(conflict);
+      const { price, availability } = edit;
+      const priceMinor = price ? parsePriceToMinor(price, row.item.currency) : row.priceMinor;
+      if (priceMinor === null || priceMinor < row.discountMinor || priceMinor > 2_147_483_647) {
+        throw new ChannelListingError('تحقق من أن السعر صالح ولا يقل عن الخصم المسجل.');
+      }
+      const available = availability ? availability === 'available' : row.available;
+      if (priceMinor === row.priceMinor && available === row.available) continue;
+      const result = await tx.channelListing.updateMany({
+        where: { itemId: row.itemId, channel, updatedAt: row.updatedAt, item: itemScope },
+        data: { priceMinor, available, updatedAt: new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1)) },
+      });
+      if (result.count !== 1) throw new ChannelListingError(conflict);
+      if (priceMinor !== row.priceMinor) {
+        await tx.channelPriceHistory.create({
+          data: { itemId: row.itemId, channel, currency: row.item.currency, previousMinor: row.priceMinor, priceMinor },
+        });
+      }
+      await tx.auditLog.create({
+        data: {
+          action: 'channel_listing.updated', entity: 'channel_listing', entityId: row.itemId,
+          businessId: context.businessId, userId: user.id,
+          metadata: { channel, operation: 'bulk', changes: diffFields(row, { priceMinor, available }) as Prisma.InputJsonObject },
+        },
+      });
+    }
   });
 }

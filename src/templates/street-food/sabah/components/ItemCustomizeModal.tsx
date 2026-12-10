@@ -125,7 +125,7 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
         >
           
           {/* Header with appetizing dish image */}
-          <div hidden={inline && !item.image} className="relative aspect-[16/9] w-full bg-stone-950">
+          <div hidden={inline && !item.image} className="sf-dish-sheet-photo relative aspect-[16/9] w-full bg-stone-950">
             {item.image ? (
               <>
                 <img
