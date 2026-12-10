@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { currencyUnit, formatAmount } from '../money';
-import { useSabah } from '../context';
+import { useDishControlsReady, useSabah } from '../context';
 import { Plus, UtensilsCrossed } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { MenuItem } from '../data/menuData';
@@ -21,6 +21,7 @@ export const MenuItemRow: React.FC<MenuItemRowProps> = ({
   onSelect,
 }) => {
   const { currency } = useSabah().info;
+  const controlsReady = useDishControlsReady();
   const isAr = lang === 'ar';
   // A photo that cannot be loaded gives way to a plain brand-tinted frame.
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -132,6 +133,7 @@ export const MenuItemRow: React.FC<MenuItemRowProps> = ({
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.92 }}
           onClick={() => onSelect(item)}
+          disabled={!controlsReady}
           aria-label={item.options || item.choices?.length ? (isAr ? 'اختيار' : 'Choose') : (isAr ? 'إضافة' : 'Add')}
           className="min-w-11 h-11 px-2.5 sm:px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 text-white font-bold text-xs flex shrink-0 items-center justify-center gap-1 shadow-md shadow-emerald-950 cursor-pointer"
         >

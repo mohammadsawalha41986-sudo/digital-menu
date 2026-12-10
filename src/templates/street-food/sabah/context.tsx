@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 import {
   MENU_CATEGORIES,
   MENU_ITEMS,
@@ -85,4 +85,12 @@ export const SabahDataProvider = SabahDataContext.Provider;
 
 export function useSabah(): SabahData {
   return useContext(SabahDataContext);
+}
+
+
+const subscribeToHydration = () => () => undefined;
+
+/** Server-rendered dish controls become actionable when React owns their events. */
+export function useDishControlsReady(): boolean {
+  return useSyncExternalStore(subscribeToHydration, () => true, () => false);
 }
