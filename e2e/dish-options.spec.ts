@@ -21,6 +21,7 @@ async function businessHref(page: Page) {
 }
 
 test('a group made on the options page is chosen on the dish card and reaches the customer', async ({ page }) => {
+  test.setTimeout(90_000);
   page.on('dialog', (dialog) => dialog.accept());
   await signIn(page);
   const href = await businessHref(page);

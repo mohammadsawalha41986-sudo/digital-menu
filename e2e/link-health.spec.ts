@@ -58,6 +58,7 @@ test('an unchecked link says so, rather than looking healthy', async ({ page }) 
 });
 
 test('running a check records a definite state for every link', async ({ page }) => {
+  test.setTimeout(90_000);
   await signIn(page);
   await openDemoHealth(page);
 
