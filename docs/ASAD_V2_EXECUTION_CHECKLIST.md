@@ -8,7 +8,7 @@ See [execution status](ASAD_V2_EXECUTION_STATUS.md) for verification and blocker
 
 ## Phase 1 — Closing Current Issues
 
-- [ ] Fix desktop Concurrent Save conflict UI layout in `manage.css` / `dish-drawer.tsx`.
+- [x] Fix desktop Concurrent Save conflict UI layout in `manage.css` / `dish-drawer.tsx`.
 - [ ] Verify `e2e/menu-manage.spec.ts` on mobile and desktop.
 - [x] Fix UTF-8 Arabic filename ZIP header (`0x0314` Unix host byte) in `src/server/qr/zip.ts`.
 - [x] Verify `tests/unit/zip.test.ts` with system `unzip`.

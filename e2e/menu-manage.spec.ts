@@ -105,7 +105,9 @@ test('a change made elsewhere is not overwritten: the screen shows it and asks w
     await page.getByLabel('الاسم بالإنجليزي · Name (English)').fill(`${original} (mine)`);
     await expect(page.locator('.mg__conflict-box')).toBeVisible();
     // The editor's own button: the table row has a second one for the same dish.
-    await page.getByRole('dialog', { name: /Edit/ }).getByRole('button', { name: /أخذ النسخة الحالية · Use theirs/ }).click({ timeout: 10000 });
+    const resolution = page.getByRole('dialog', { name: /Edit/ }).getByRole('button', { name: /أخذ النسخة الحالية · Use theirs/ });
+    await expect(resolution).toBeInViewport();
+    await resolution.click({ timeout: 10000 });
     await expect(page.getByLabel('الاسم بالإنجليزي · Name (English)')).toHaveValue(theirs);
   } finally {
     // Each screen is put back even when the check before it fails, so a failed run never leaves a suffix behind.
