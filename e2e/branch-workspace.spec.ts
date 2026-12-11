@@ -65,3 +65,33 @@ test('duplicates a restaurant and creates a draft independent branch from its me
   await page.getByRole('link', { name: /Branch preview/ }).click();
   await expect(page.locator('[data-profile-root]')).toHaveAttribute('data-branch', 'branch-copy');
 });
+
+test('publishes an independent branch to its own URL without adding its menu to the master', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await signIn(page);
+  await page.goto('/admin/businesses');
+  const restaurant = page.locator('article').filter({ has: page.getByRole('link', { name: '/m/DEM001', exact: true }) });
+  await restaurant.getByRole('link', { name: /Branches/ }).click();
+  const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Add branch', exact: true }) });
+  const key = `isolated-${Date.now()}`;
+  await form.locator('[name="key"]').fill(key);
+  await form.locator('[name="nameAr"]').fill('فرع نشر تجريبي');
+  await form.locator('[name="sourceMenuId"]').selectOption({ index: 1 });
+  await form.getByRole('button', { name: 'Add branch', exact: true }).click();
+  const row = page.locator(`[data-branch-admin="${key}"]`);
+  await row.getByRole('link', { name: /Branch workspace/ }).click();
+  await page.getByRole('button', { name: /Publish independent menu/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Published version' })).toBeVisible();
+  const contact = page.locator('form').filter({ has: page.getByRole('button', { name: /Save branch$/ }) });
+  await contact.locator('[name="isActive"]').selectOption('true');
+  await contact.getByRole('button', { name: /Save branch$/ }).click();
+  await expect(page.getByRole('link', { name: /Live menu/ })).toBeVisible();
+  const master = await request.get('/m/DEM001?lang=en');
+  const branch = await request.get(`/m/DEM001/b/${key}?lang=en`);
+  expect(master.ok()).toBeTruthy();
+  expect(branch.ok()).toBeTruthy();
+  expect(await branch.text()).toContain(`data-branch="${key}"`);
+  expect(await master.text()).not.toMatch(/data-item="ST-001-[0-9]+"/);
+  await page.getByRole('link', { name: /Live menu/ }).click();
+  await expect(page.locator('[data-profile-root]')).toHaveAttribute('data-branch', key);
+});
