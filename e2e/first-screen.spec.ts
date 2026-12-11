@@ -81,4 +81,18 @@ test.describe('phone 390x844', () => {
     // must bring it at least 120px higher.
     expect(top).toBeLessThanOrEqual(1145 - 120);
   });
+
+  test('the category photo directory opens from the existing navigation rail', async ({ page }) => {
+    await page.goto(`${SABAH}?lang=ar`);
+    await page.getByRole('button', { name: 'تصفّح الأقسام' }).click();
+    const directory = page.getByRole('region', { name: 'تصفّح الأقسام' });
+    await expect(directory).toBeVisible();
+    const tile = directory.locator('li').filter({ has: page.locator('img') }).first();
+    await expect(tile).toBeVisible();
+    const href = await tile.getByRole('link').getAttribute('href');
+    expect(href).toContain('/category/');
+    await directory.getByRole('button', { name: 'إغلاق' }).click();
+    await expect(directory).toBeHidden();
+  });
+
 });

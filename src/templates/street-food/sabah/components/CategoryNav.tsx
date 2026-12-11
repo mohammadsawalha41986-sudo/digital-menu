@@ -21,6 +21,7 @@ import {
 interface CategoryNavProps {
   lang: Language;
   selectedCategory: string;
+  directory?: React.ReactNode;
   hrefForCategory?: (id: string) => string | undefined;
   onSelectCategory: (id: string) => void;
 }
@@ -28,6 +29,7 @@ interface CategoryNavProps {
 export const CategoryNav: React.FC<CategoryNavProps> = ({
   lang,
   selectedCategory,
+  directory,
   hrefForCategory,
   onSelectCategory,
 }) => {
@@ -99,6 +101,8 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
           >
             <span>{isAr ? 'جميع الأقسام' : 'All Menu'}</span>
           </motion.button>
+
+          {directory}
 
           {/* Individual Categories */}
           {MENU_CATEGORIES.map((cat) => {

@@ -474,6 +474,16 @@ export default function App({
   // The page's sections, in the order the restaurant chose on the Design page.
   // Reordered in the DOM, not with CSS, so reading and focus order follow the
   // order on screen.
+  const categoryDirectory = hasStorefront && storefrontConfig.categoryDirectory &&
+    selectedCategory === 'all' && !searchQuery && activeFilter === 'all' ? (
+      <CategoryDirectory
+        expanded={isAsad}
+        categories={storefrontConfig.onlyAvailableCategories
+          ? MENU_CATEGORIES.filter(({ id }) => MENU_ITEMS.some((item) => !item.isUnavailable && belongsToCategory(item, id, isAsad)))
+          : MENU_CATEGORIES}
+        lang={lang} onSelect={setSelectedCategory} hrefFor={categoryHref} />
+    ) : null;
+
   const sections: Record<string, React.ReactNode> = {
     hero: (
       <>
@@ -491,17 +501,11 @@ export default function App({
       <>
         {/* 3. Menu Category Sticky Bar */}
         <div id="menu-section" className="scroll-mt-14 sm:scroll-mt-18">
-          {hasStorefront && storefrontConfig.categoryDirectory && selectedCategory === 'all' && !searchQuery && activeFilter === 'all' ? (
-            <CategoryDirectory
-              expanded={isAsad}
-              categories={storefrontConfig.onlyAvailableCategories
-                ? MENU_CATEGORIES.filter(({ id }) => MENU_ITEMS.some((item) => !item.isUnavailable && belongsToCategory(item, id, isAsad)))
-                : MENU_CATEGORIES}
-              lang={lang} onSelect={setSelectedCategory} hrefFor={categoryHref} />
-          ) : null}
+          {isAsad ? categoryDirectory : null}
           <CategoryNav
             lang={lang}
             selectedCategory={selectedCategory}
+            directory={isAsad ? undefined : categoryDirectory}
             hrefForCategory={isAsad ? categoryHref : undefined}
             onSelectCategory={(id) => {
               if (categoryPage) {

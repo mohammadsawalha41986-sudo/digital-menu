@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { House, LayoutGrid, ShoppingBag, Tag } from 'lucide-react';
 import type { MenuCategory } from '../data/menuData';
@@ -14,6 +14,7 @@ export function CategoryDirectory({ categories, lang, onSelect, hrefFor, expande
   onSelect: (id: string) => void;
   hrefFor: (id: string) => string | undefined;
 }) {
+  const directoryId = useId();
   if (categories.length === 0) return null;
   const ar = lang === 'ar';
 
@@ -41,10 +42,18 @@ export function CategoryDirectory({ categories, lang, onSelect, hrefFor, expande
       {cards}
     </section>
   ) : (
-    <details className="menu-category-directory">
-      <summary>{title}</summary>
-      {cards}
-    </details>
+    <>
+      <button type="button" popoverTarget={directoryId} className="menu-directory-trigger">
+        <LayoutGrid aria-hidden="true" size={16} /> {title}
+      </button>
+      <section popover="auto" id={directoryId} className="menu-category-directory" aria-label={title}>
+        <header>
+          <h2>{title}</h2>
+          <button type="button" popoverTarget={directoryId} popoverTargetAction="hide">{ar ? 'إغلاق' : 'Close'}</button>
+        </header>
+        {cards}
+      </section>
+    </>
   );
 }
 

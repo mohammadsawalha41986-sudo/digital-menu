@@ -82,18 +82,43 @@
   padding: clamp(1rem, 3vw, 2rem);
 }
 
-.menu-category-directory {
-  max-width: 1400px;
-  margin-inline: auto;
-  padding-inline: 1rem;
+.menu-directory-trigger {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: .35rem;
+  min-height: 2.5rem;
+  padding-inline: .75rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: .85rem;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.menu-category-directory summary {
-  cursor: pointer;
-  min-height: 2.75rem;
-  padding-block: .6rem;
-  font-weight: 750;
+.menu-category-directory {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(94vw, 70rem);
+  max-height: 82dvh;
+  overflow-y: auto;
+  padding: 1rem;
+  border-radius: 1rem;
+  color: var(--brand-color-text, #17212e);
+  background: var(--brand-color-surface, #fff);
 }
+
+.menu-category-directory::backdrop { background: rgb(11 32 61 / .65); }
+.menu-category-directory header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1rem;
+}
+
+.menu-category-directory header button { min-height: 2.75rem; padding-inline: .7rem; cursor: pointer; }
 
 .asad-directory h2 {
   font-size: clamp(1.2rem, 2vw, 1.65rem);
