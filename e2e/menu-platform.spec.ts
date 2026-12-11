@@ -182,7 +182,8 @@ test.describe('admin: links, embed, duplication and ordering', () => {
     const businessId = await openBusiness(page, 'DEM001');
     await page.goto(`/admin/businesses/${businessId}/menus`);
 
-    const sections = page.locator('[data-category-admin]');
+    const menu = page.locator('[data-menu-admin="main"]');
+    const sections = menu.locator('[data-category-admin]');
     const before = await sections.evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute('data-category-admin')),
     );
@@ -190,19 +191,17 @@ test.describe('admin: links, embed, duplication and ordering', () => {
 
     // The first row cannot move up — the control says so rather than failing.
     await expect(
-      page.locator('[data-category-admin]').first().getByRole('button', { name: /Move .* up/ }),
+      sections.first().getByRole('button', { name: /Move .* up/ }),
     ).toBeDisabled();
 
-    await page
-      .locator('[data-category-admin]')
+    await sections
       .first()
       .getByRole('button', { name: /Move .* down/ })
       .click();
 
     await expect
       .poll(async () =>
-        page
-          .locator('[data-category-admin]')
+        sections
           .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-category-admin'))),
       )
       .not.toEqual(before);
@@ -216,15 +215,14 @@ test.describe('admin: links, embed, duplication and ordering', () => {
      * A test that mutates shared fixture data has to restore it, or it is not
      * testing the system so much as reshaping it for everything that follows.
      */
-    await page
+    await menu
       .locator(`[data-category-admin="${before[0]}"]`)
       .getByRole('button', { name: /Move .* up/ })
       .click();
 
     await expect
       .poll(async () =>
-        page
-          .locator('[data-category-admin]')
+        sections
           .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-category-admin'))),
       )
       .toEqual(before);
