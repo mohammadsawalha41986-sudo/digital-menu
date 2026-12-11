@@ -24,7 +24,7 @@ import type { MenuItem, MenuCategory, RestaurantInfo } from './data/menuData';
 import { SabahDataProvider, useDishControlsReady, type HeroSlide, type MenuOffer } from './context';
 import type { CartItem, Language } from './types';
 import { ASAD_MENU_ID, asadCategories, belongsToCategory } from './asad-sections';
-import { AsadCategoryTiles, AsadMobileNav } from './components/AsadNavigation';
+import { CategoryDirectory, AsadMobileNav } from './components/AsadNavigation';
 import { AsadCatering } from './components/AsadCatering';
 import { readStorefrontConfig, type StorefrontConfig } from './storefront-config';
 
@@ -492,9 +492,12 @@ export default function App({
         {/* 3. Menu Category Sticky Bar */}
         <div id="menu-section" className="scroll-mt-14 sm:scroll-mt-18">
           {hasStorefront && storefrontConfig.categoryDirectory && selectedCategory === 'all' && !searchQuery && activeFilter === 'all' ? (
-            <AsadCategoryTiles categories={storefrontConfig.onlyAvailableCategories
-              ? MENU_CATEGORIES.filter(({ id }) => MENU_ITEMS.some((item) => !item.isUnavailable && belongsToCategory(item, id, isAsad)))
-              : MENU_CATEGORIES} lang={lang} onSelect={setSelectedCategory} hrefFor={categoryHref} />
+            <CategoryDirectory
+              expanded={isAsad}
+              categories={storefrontConfig.onlyAvailableCategories
+                ? MENU_CATEGORIES.filter(({ id }) => MENU_ITEMS.some((item) => !item.isUnavailable && belongsToCategory(item, id, isAsad)))
+                : MENU_CATEGORIES}
+              lang={lang} onSelect={setSelectedCategory} hrefFor={categoryHref} />
           ) : null}
           <CategoryNav
             lang={lang}

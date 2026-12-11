@@ -7,8 +7,9 @@ import { House, LayoutGrid, ShoppingBag, Tag } from 'lucide-react';
 import type { MenuCategory } from '../data/menuData';
 import type { Language } from '../types';
 
-export function AsadCategoryTiles({ categories, lang, onSelect, hrefFor }: {
+export function CategoryDirectory({ categories, lang, onSelect, hrefFor, expanded }: {
   categories: MenuCategory[];
+  expanded: boolean;
   lang: Language;
   onSelect: (id: string) => void;
   hrefFor: (id: string) => string | undefined;
@@ -16,10 +17,8 @@ export function AsadCategoryTiles({ categories, lang, onSelect, hrefFor }: {
   if (categories.length === 0) return null;
   const ar = lang === 'ar';
 
-  return (
-    <section className="asad-directory" aria-labelledby="asad-directory-title">
-      <h2 id="asad-directory-title">{ar ? 'تصفّح الأقسام' : 'Browse categories'}</h2>
-      <ul className="asad-tiles">
+  const title = ar ? 'تصفّح الأقسام' : 'Browse categories';
+  const cards = <ul className="asad-tiles">
         {categories.map((category) => {
           const href = hrefFor(category.id);
           const content = <>
@@ -34,8 +33,18 @@ export function AsadCategoryTiles({ categories, lang, onSelect, hrefFor }: {
             </li>
           );
         })}
-      </ul>
+      </ul>;
+
+  return expanded ? (
+    <section className="asad-directory" aria-labelledby="asad-directory-title">
+      <h2 id="asad-directory-title">{title}</h2>
+      {cards}
     </section>
+  ) : (
+    <details className="menu-category-directory">
+      <summary>{title}</summary>
+      {cards}
+    </details>
   );
 }
 
