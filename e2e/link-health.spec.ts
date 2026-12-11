@@ -18,7 +18,7 @@ test.describe.configure({ mode: 'default' });
 async function openDemoHealth(page: Page) {
   const search = await openCommandPalette(page);
   await search.fill('DEM001');
-  await page.getByRole('option', { name: /Demo Restaurant/ }).first().click();
+  await page.getByRole('dialog', { name: 'Command palette' }).getByRole('option', { name: /Demo Restaurant/ }).first().click();
   await expect(page).toHaveURL(/\/admin\/businesses\/[^/]+$/);
 
   const businessId = new URL(page.url()).pathname.split('/')[3];
