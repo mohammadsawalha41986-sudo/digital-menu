@@ -374,7 +374,8 @@ describe.skipIf(!databaseReachable)('restaurant and branch duplication', () => {
       await prisma.modifierOption.update({ where: { id: copiedGroup!.options[0]!.id }, data: { priceDeltaMinor: 500 } });
       expect(await prisma.modifierOption.findFirst({ where: { groupId: group.id } })).toMatchObject({ priceDeltaMinor: 300 });
 
-      await publishMenu(user, businessId, copy.id);
+      await expect(publishMenu(user, businessId, menuId, linked.id)).rejects.toThrow('Menu not found');
+      await publishMenu(user, businessId, copy.id, linked.id);
       await prisma.branch.update({ where: { id: linked.id }, data: { isActive: true } });
       const [master, independent] = await Promise.all([
         getPublicProfile(publicId),
