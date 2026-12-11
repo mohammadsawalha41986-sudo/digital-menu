@@ -1,3 +1,5 @@
+import { saveBranchDeliveryHours, saveDirectOrderPolicy } from '@/server/admin/direct-orders';
+import { readDirectOrderPolicy } from '@/lib/direct-order';
 import { getBranchDashboard } from '@/server/admin/branch-dashboard';
 import { formatLocalDateTime } from '@/server/offers/datetime';
 import { readBranchDiscount } from '@/server/profile/branch-discount';
@@ -69,6 +71,7 @@ export default async function BranchWorkspace({ params, searchParams }: {
   const shownPrice = override?.priceMinor ?? selected?.priceMinor;
   const editor = roleAtLeast(access.role, 'EDITOR');
   const manager = roleAtLeast(access.role, 'MANAGER');
+  const direct = readDirectOrderPolicy(branch.directOrderPolicy);
 
   return <>
     <header className="admin__header">
@@ -91,6 +94,7 @@ export default async function BranchWorkspace({ params, searchParams }: {
       </dl>
     </section>
     <nav className="admin__actions" aria-label="Branch tools">
+      <Link href={`/admin/locations/${businessId}/${branchId}/orders`}>الطلبات · Orders</Link>
       <a href="#branch-menu">المنيو · Menu</a><a href="#branch-delivery">التوصيل · Delivery</a><a href="#branch-hours">أوقات العمل · Hours</a>
     </nav>
     {manager && <section className="admin__panel">
@@ -185,6 +189,25 @@ export default async function BranchWorkspace({ params, searchParams }: {
       </>}
     </section>
     <section className="admin__panel" id="branch-delivery">
+      <h2>الطلبات المباشرة · Direct ordering</h2>
+      {manager && <ActionForm action={saveDirectOrderPolicy.bind(null, businessId, branchId)} submitLabel="حفظ الطلبات المباشرة · Save direct ordering">
+        <label><input type="checkbox" name="directEnabled" defaultChecked={direct?.enabled ?? false} /> تفعيل الطلب من المنيو · Accept orders through the menu</label>
+        <label><input type="checkbox" name="deliveryEnabled" defaultChecked={direct?.deliveryEnabled ?? false} /> تفعيل التوصيل المباشر · Enable direct delivery</label>
+        <div className="admin__grid">
+          <TextField name="minimum" label="الحد الأدنى للتوصيل · Delivery minimum"
+            defaultValue={formatMinorAsDecimal(direct?.minimumMinor ?? 0, delivery.currency)} />
+          <TextField name="freeFrom" label="توصيل مجاني من · Free delivery from"
+            defaultValue={direct?.freeFromMinor == null ? '' : formatMinorAsDecimal(direct.freeFromMinor, delivery.currency)} />
+          <TextField name="eta" label="وقت الوصول بالدقائق · ETA (minutes)" defaultValue={direct?.etaMinutes?.toString()} />
+          <TextField name="tax" label="الضريبة المشمولة % · Included tax %"
+            defaultValue={formatMinorAsDecimal(direct?.includedTaxBps ?? 0, 'SAR')} />
+        </div>
+        <label><input type="checkbox" name="payment" value="CASH" defaultChecked={direct?.paymentMethods.includes('CASH') ?? true} /> نقدًا عند الاستلام · Cash on receipt</label>
+        <label><input type="checkbox" name="payment" value="CARD_ON_RECEIPT" defaultChecked={direct?.paymentMethods.includes('CARD_ON_RECEIPT') ?? false} /> بطاقة عند الاستلام · Card on receipt</label>
+      </ActionForm>}
+      {manager && <details><summary>أوقات التوصيل · Delivery hours</summary>
+        <HoursForm action={saveBranchDeliveryHours.bind(null, businessId, branchId)} hours={parseWorkingHours(branch.deliveryHours)} timezones={TIMEZONE_OPTIONS} />
+      </details>}
       <h2>توصيل الفرع · Branch delivery</h2>
       <p>{branch.deliveryOverride ? 'إعدادات مستقلة · Branch override' : 'إعدادات المطعم · Inherited from restaurant'}</p>
       {delivery.canEdit && branch.deliveryOverride !== null && <ActionButton

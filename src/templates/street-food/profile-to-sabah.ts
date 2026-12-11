@@ -172,6 +172,7 @@ export function profileToSabah(profile: PublicProfile): {
     phoneFormatted: phone,
     whatsappNumber: whatsapp,
     delivery: {
+      directOrder: profile.delivery?.directOrder,
       origin: profile.delivery?.origin ?? null,
       zones: (profile.delivery?.zones ?? []).map(({ feeMinor, ...zone }) => ({ ...zone, fee: toAmount(feeMinor) })),
     },

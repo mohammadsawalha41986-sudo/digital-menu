@@ -1,3 +1,4 @@
+import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db/client';
 import { countryCodeFor, isOrderType, normalizePhone, toMinorUnits } from '@/lib/customers';
 
@@ -54,7 +55,7 @@ function text(value: unknown, max: number): string | null {
 export async function recordMenuOrder(
   publicId: string,
   input: MenuOrderInput,
-  verified?: { trackingTokenHash: string; branchKey?: string },
+  verified?: { trackingTokenHash: string; branchKey?: string; fulfillment?: Prisma.InputJsonObject; lineDetails?: { notes: string | null; selections: Prisma.InputJsonArray }[] },
 ): Promise<string | null> {
   if (!isOrderType(input.orderType) || !Array.isArray(input.items)) return null;
 
@@ -132,6 +133,7 @@ export async function recordMenuOrder(
         customerId: customer?.id ?? null,
         trackingTokenHash: verified?.trackingTokenHash,
         branchKey: verified?.branchKey,
+        fulfillment: verified?.fulfillment,
         orderType: input.orderType as string,
         customerName: name,
         customerPhone: phone,
@@ -143,13 +145,15 @@ export async function recordMenuOrder(
         totalMinor,
         itemCount: known.reduce((sum, line) => sum + line.qty, 0),
         items: {
-          create: known.map((line) => ({
+          create: known.map((line, index) => ({
             businessId: business.id,
             itemCode: line.dish.itemCode,
             nameAr: line.dish.nameAr,
             nameEn: line.dish.nameEn,
             quantity: line.qty,
             lineTotalMinor: line.totalMinor ?? 0,
+            notes: verified?.lineDetails?.[index]?.notes,
+            selections: verified?.lineDetails?.[index]?.selections,
           })),
         },
       },

@@ -7,8 +7,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import type { CartItem, Language, OrderType } from '../types';
 import { useSabah } from '../context';
 import type { MenuItem } from '../data/menuData';
+import { DirectCheckout } from './DirectCheckout';
 import { Suggestions, orderableSuggestions } from './Suggestions';
-import { distanceKm, isValidPhone, mapLink, quoteDelivery, toLatinDigits, type LatLng } from '@/lib/delivery';
+import { distanceKm, isValidPhone, mapLink, quoteDelivery, parseLatLng, toLatinDigits, type LatLng } from '@/lib/delivery';
 
 const INPUT_CLASS =
   'w-full bg-stone-900 border border-emerald-950 rounded-xl px-3 py-2 text-xs text-white placeholder-stone-400 focus:outline-none focus:border-emerald-400 aria-[invalid=true]:border-red-400';
@@ -32,6 +33,7 @@ interface CartDrawerProps {
   onOpenDish?: (dish: MenuItem) => void;
   /** The menu's public id: orders sent from the cart are recorded for the restaurant under it. */
   publicId?: string;
+  requiresBranch?: boolean;
   checkoutScope?: { branchKey?: string; menuKey?: string };
 }
 
@@ -47,6 +49,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onOpenDish,
   publicId,
   checkoutScope,
+  requiresBranch = false,
 }) => {
   const { info: RESTAURANT_INFO, items: MENU_ITEMS } = useSabah();
 
@@ -70,6 +73,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [apartment, setApartment] = useState('');
   const [location, setLocation] = useState<LatLng | null>(null);
   const [locating, setLocating] = useState(false);
+  const [mapPoint, setMapPoint] = useState('');
   const [locationError, setLocationError] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [wantsOffers, setWantsOffers] = useState(false);
@@ -110,6 +114,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   // Delivery by distance: the fee is known once the customer shares a location
   // and the restaurant has set where it delivers from and what each distance costs.
   const delivery = RESTAURANT_INFO.delivery;
+  const directPolicy = checkoutScope?.branchKey && publicId && delivery.directOrder?.enabled ? delivery.directOrder : null;
   const isDelivery = orderType === 'delivery';
   const hasZones = Boolean(delivery.origin) && delivery.zones.length > 0;
   const limitKm = hasZones ? Math.max(...delivery.zones.map((zone) => zone.maxKm)) : null;
@@ -121,11 +126,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const total = subtotal + (isDelivery ? deliveryFee : 0);
 
   const errors = {
-    name: isDelivery && !customerName.trim() ? (isAr ? 'أدخل الاسم' : 'Enter your name') : null,
-    phone: isDelivery && !isValidPhone(customerPhone) ? (isAr ? 'أدخل رقم جوال صحيح' : 'Enter a valid phone number') : null,
+    name: (isDelivery || directPolicy) && !customerName.trim() ? (isAr ? 'أدخل الاسم' : 'Enter your name') : null,
+    phone: (isDelivery || directPolicy) && !isValidPhone(customerPhone) ? (isAr ? 'أدخل رقم جوال صحيح' : 'Enter a valid phone number') : null,
     address: isDelivery && !deliveryAddress.trim() ? (isAr ? 'أدخل عنوان التوصيل' : 'Enter the delivery address') : null,
   };
-  const canSend = !errors.name && !errors.phone && !errors.address && !outOfRange;
+  const canSend = !errors.name && !errors.phone && !errors.address && !outOfRange && !(directPolicy && isDelivery && !location);
   const phoneGiven = isValidPhone(customerPhone);
   const offersBox = RESTAURANT_INFO.offersSignup && Boolean(publicId) && phoneGiven;
 
@@ -406,6 +411,7 @@ ${noteInfo}
 
                       <button
                         type="button"
+                        disabled={Boolean(directPolicy && !directPolicy.deliveryEnabled)}
                         onClick={() => setOrderType('delivery')}
                         className={`py-2 px-2 rounded-xl flex flex-col items-center gap-1 border transition-all cursor-pointer ${
                           orderType === 'delivery'
@@ -503,6 +509,12 @@ ${noteInfo}
                           </span>
                         </button>
 
+                        {directPolicy && <DeliveryField label={isAr ? 'رابط موقع الخريطة أو الإحداثيات' : 'Map link or coordinates'} error={null}>
+                          <input className={INPUT_CLASS} value={mapPoint} onChange={(event) => {
+                            setMapPoint(event.target.value);
+                            setLocation(parseLatLng(event.target.value));
+                          }} />
+                        </DeliveryField>}
                         <p className="text-[11px] leading-relaxed" aria-live="polite" data-delivery-status="">
                           {quote?.status === 'in_range' ? (
                             <span className="text-emerald-300">
@@ -517,6 +529,8 @@ ${noteInfo}
                                 ? `موقعك على بعد ${formatKm(quote.km)} كم تقريباً، والمطعم يوصّل حتى ${formatKm(quote.limitKm)} كم. اختر السفري أو تواصل مع المطعم.`
                                 : `You are about ${formatKm(quote.km)} km away; the restaurant delivers up to ${formatKm(quote.limitKm)} km. Choose takeaway or contact the restaurant.`}
                             </span>
+                          ) : locationError && directPolicy ? (
+                            <span className="text-amber-200">{isAr ? 'أدخل إحداثيات الموقع أو رابط الخريطة الكامل.' : 'Enter coordinates or a full map link.'}</span>
                           ) : locationError ? (
                             <span className="text-amber-200">
                               {isAr
@@ -536,8 +550,8 @@ ${noteInfo}
                           type="text"
                           value={customerName}
                           onChange={(e) => setCustomerName(e.target.value)}
-                          placeholder={isAr ? 'اسمك الكريم (اختياري)' : 'Your name (Optional)'}
-                          aria-label={isAr ? 'الاسم (اختياري)' : 'Name (optional)'}
+                          placeholder={directPolicy ? (isAr ? 'الاسم' : 'Name') : (isAr ? 'اسمك الكريم (اختياري)' : 'Your name (Optional)')}
+                          aria-label={directPolicy ? (isAr ? 'الاسم' : 'Name') : (isAr ? 'الاسم (اختياري)' : 'Name (optional)')}
                           className="w-full bg-stone-900 border border-emerald-950 rounded-xl px-3 py-1.5 text-xs text-white placeholder-stone-400 focus:outline-none focus:border-emerald-400"
                         />
                         <input
@@ -677,6 +691,18 @@ ${noteInfo}
             {cart.length > 0 && (
               <div className="p-4 sm:p-5 bg-stone-950 border-t border-emerald-950 space-y-3">
                 
+                {directPolicy && publicId ? <DirectCheckout ar={isAr} policy={directPolicy}
+                  scope={{ ...checkoutScope, publicId, direct: true, orderType, ...(isDelivery && location ? { location } : {}),
+                    items: cart.map(({ item, quantity, choices, notes }) => ({
+                      code: item.id, quantity, notes, selections: Object.fromEntries((choices ?? []).map(({ group, options }) => [
+                        group, options.flatMap(({ key, qty }) => Array<string>(qty ?? 1).fill(key)),
+                      ])),
+                    })),
+                  }}
+                  details={{ name: customerName, phone: customerPhone, address: deliveryAddress, apartment, notes: generalNotes, table: tableNumber }}
+                  validate={() => { setShowErrors(!canSend); return canSend; }}
+                  onNewOrder={onClearCart} /> : null}
+                {!directPolicy && !requiresBranch && <>
                 {/* Calculation Summary */}
                 <div className="space-y-1.5 text-xs text-stone-300">
                   <div className="flex justify-between">
@@ -703,17 +729,20 @@ ${noteInfo}
                   </div>
                 </div>
 
+                </>}
                 {showErrors && !canSend ? (
                   <p className="text-[11px] text-red-300 text-center" role="alert">
                     {outOfRange
                       ? isAr ? 'العنوان خارج نطاق التوصيل.' : 'This address is outside the delivery area.'
-                      : isAr ? 'أكمل بيانات التوصيل المطلوبة أعلاه.' : 'Complete the delivery details above.'}
+                      : directPolicy ? (isAr ? 'أكمل بيانات الطلب المطلوبة أعلاه.' : 'Complete the required order details above.')
+                      : (isAr ? 'أكمل بيانات التوصيل المطلوبة أعلاه.' : 'Complete the delivery details above.')}
                   </p>
                 ) : null}
 
                 {/* Send WhatsApp Order Button with Motion */}
 
-                {RESTAURANT_INFO.whatsappNumber ? (
+                {requiresBranch && <p role="status">{isAr ? 'اختر الفرع من أعلى المنيو لإرسال الطلب.' : 'Choose a branch at the top of the menu to place your order.'}</p>}
+                {!directPolicy && !requiresBranch && RESTAURANT_INFO.whatsappNumber ? (
                 <motion.button
                   data-event="contact_whatsapp"
                   whileHover={{ scale: 1.02 }}
@@ -745,7 +774,7 @@ ${noteInfo}
 
                 {/* Call Cashier Option */}
 
-                {RESTAURANT_INFO.phone ? (
+                {!directPolicy && !requiresBranch && RESTAURANT_INFO.phone ? (
                 <div className="flex items-center justify-center gap-2 text-xs text-stone-400 pt-1">
                   <span>{isAr ? 'أو للطلب المباشر بالهاتف:' : 'Or order by phone directly:'}</span>
                   <a data-event="contact_phone"

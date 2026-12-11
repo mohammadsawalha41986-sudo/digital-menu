@@ -51,7 +51,7 @@ async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; l
       initialLang={locale}
       publicId={profile.publicId}
       branchKey={profile.activeBranchKey ?? undefined}
-      branches={profile.branches.map(({ key, nameAr, nameEn }) => ({ key, nameAr, nameEn }))}
+      branches={profile.branches.map(({ key, nameAr, nameEn, directOrdering }) => ({ key, nameAr, nameEn, directOrdering }))}
       menuKey={profile.activeMenuKey ?? undefined}
       categoryPage={profile.storefrontCategory}
       itemPage={profile.storefrontItem}

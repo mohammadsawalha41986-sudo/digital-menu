@@ -193,3 +193,60 @@ run('branch delivery settings', () => {
     expect((await getDeliverySettings(owner, businessId, first.id)).zones).toEqual(master.zones);
   });
 });
+
+run('direct branch order checkout', () => {
+  it('enforces branch delivery controls and records one authoritative order through completion', async () => {
+    const { POST } = await import('@/app/api/orders/route');
+    const { setOrderStatus } = await import('@/server/customers/admin');
+    const { randomBytes } = await import('node:crypto');
+    const directOrderPolicy = { enabled: true, deliveryEnabled: true, minimumMinor: 3000,
+      freeFromMinor: 5000, etaMinutes: 35, includedTaxBps: 1500, paymentMethods: ['CASH'] };
+    const branch = await prisma.branch.create({ data: {
+      businessId, key: 'direct-checkout', nameAr: 'طلبات الفرع', directOrderPolicy,
+    } });
+    await saveDeliverySettings(owner, businessId, { origin: ORIGIN, zones: [{ maxKm: 5, feeMinor: 750 }] }, branch.id);
+    const quoteInput = { publicId, branchKey: branch.key, direct: true, orderType: 'delivery' as const,
+      location: ORIGIN, items: [{ code: 'DLV-1', quantity: 1 }] };
+    await expect(quoteCheckout(quoteInput)).resolves.toMatchObject({ ok: false, code: 'DELIVERY_MINIMUM' });
+    for (const orderType of ['takeaway', 'dineIn'] as const) {
+      await expect(quoteCheckout({ ...quoteInput, orderType })).resolves.toMatchObject({ ok: true, totalMinor: 2500 });
+    }
+    await expect(quoteCheckout({
+      ...quoteInput, location: { lat: 24, lng: 46 }, items: [{ code: 'DLV-1', quantity: 2 }],
+    })).resolves.toMatchObject({ ok: false, code: 'DELIVERY_UNAVAILABLE' });
+    const checkout = { ...quoteInput, items: [{ code: 'DLV-1', quantity: 2 }] };
+    const quote = await quoteCheckout(checkout);
+    expect(quote).toMatchObject({ ok: true, subtotalMinor: 5000, deliveryMinor: 0, taxMinor: 652,
+      totalMinor: 5000, paymentMethods: ['CASH'], etaMinutes: 35 });
+    if (!quote.ok) throw new Error('Quote unavailable');
+    const payload = { publicId, orderType: 'delivery', checkout, name: 'عميل اختبار', phone: '0551234567',
+      address: 'عنوان اختبار', notes: 'ملاحظات اختبار', payment: 'CASH',
+      expectedTotalMinor: quote.totalMinor, expectedTaxMinor: quote.taxMinor,
+      expectedDeliveryMinor: quote.deliveryMinor, expectedDiscountMinor: quote.discountMinor,
+      requestId: randomBytes(16).toString('hex'),
+    };
+    const send = (body: object) => POST(new Request('https://menu.example.com/api/orders', {
+      method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' },
+    }));
+    expect((await send({ ...payload, expectedTotalMinor: 1 })).status).toBe(409);
+    const [first, retry] = await Promise.all([send(payload), send(payload)]);
+    expect(first.status).toBe(201);
+    expect(retry.status).toBe(201);
+    const saved = await first.json();
+    expect(await retry.json()).toEqual(saved);
+    expect(await prisma.customerOrder.count({ where: { businessId, branchKey: branch.key } })).toBe(1);
+    expect(await prisma.customerOrder.findUnique({ where: { id: saved.orderId } })).toMatchObject({
+      totalMinor: 5000, deliveryFeeMinor: 0, fulfillment: { address: 'عنوان اختبار', taxMinor: 652, payment: 'CASH' },
+    });
+    const sibling = await prisma.branch.create({ data: { businessId, key: 'direct-other', nameAr: 'فرع آخر' } });
+    await expect(setOrderStatus(owner, businessId, saved.orderId, 'CONFIRMED', sibling.id)).rejects.toThrow('not found');
+    for (const status of ['CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'COMPLETED']) {
+      await setOrderStatus(owner, businessId, saved.orderId, status, branch.id);
+    }
+    expect(await prisma.customerOrder.findUnique({ where: { id: saved.orderId } })).toMatchObject({ status: 'COMPLETED' });
+    await prisma.branch.update({ where: { id: branch.id }, data: {
+      directOrderPolicy: { ...directOrderPolicy, deliveryEnabled: false },
+    } });
+    await expect(quoteCheckout(checkout)).resolves.toMatchObject({ ok: false, code: 'DELIVERY_UNAVAILABLE' });
+  });
+});

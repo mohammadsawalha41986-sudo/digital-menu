@@ -6,7 +6,7 @@ import { prisma } from '@/server/db/client';
 import { awardLoyaltyPoints } from '@/server/loyalty/service';
 import { recordAudit } from '@/server/audit/log';
 import { ValidationError } from '@/server/admin/business-service';
-import { requireTenantContext, type AuthenticatedUser } from '@/server/tenancy/context';
+import { requireBranchContext, requireTenantContext, type AuthenticatedUser } from '@/server/tenancy/context';
 import { csvCell, whatsappChatLink } from '@/lib/customers';
 import { minorUnitDigits } from '@/lib/money';
 
@@ -232,14 +232,15 @@ export async function listCustomers(
 }
 
 /** Updates an order and adjusts customer totals atomically if it crosses the cancellation boundary. */
-export async function setOrderStatus(user: AuthenticatedUser, businessId: string, orderId: string, status: string): Promise<void> {
-  const context = await requireTenantContext(user, businessId, 'MANAGER');
+export async function setOrderStatus(user: AuthenticatedUser, businessId: string, orderId: string, status: string, branchId?: string): Promise<void> {
+  const context = branchId ? await requireBranchContext(user, businessId, branchId, 'MANAGER') : await requireTenantContext(user, businessId, 'MANAGER');
+  const branch = branchId ? await prisma.branch.findFirstOrThrow({ where: { id: branchId, businessId }, select: { key: true } }) : null;
   if (!Object.hasOwn(ORDER_STATUS_LABELS, status)) throw new ValidationError('Unknown order status.');
   const next = status as CustomerOrderStatus;
 
   await prisma.$transaction(async (tx) => {
     const order = await tx.customerOrder.findFirst({
-      where: { id: orderId, businessId: context.businessId },
+      where: { id: orderId, businessId: context.businessId, ...(branch ? { branchKey: branch.key } : {}) },
       select: {
         id: true, status: true, customerId: true, totalMinor: true, subtotalMinor: true, currency: true, orderType: true, trackingTokenHash: true,
         business: { select: { publicId: true } },

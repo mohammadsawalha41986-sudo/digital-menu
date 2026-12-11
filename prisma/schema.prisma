@@ -555,6 +555,8 @@ model Branch {
   key        String
 
   deliveryOverride Json?
+  directOrderPolicy Json?
+  deliveryHours Json?
   channelPrices BranchChannelListing[]
 
   independentMenuId String? @unique
@@ -1673,6 +1675,9 @@ model CustomerOrder {
   businessId String
   customerId String?
   branchKey  String?
+  fulfillment Json?
+  courierName String?
+  courierPhone String?
   trackingTokenHash String? @unique
   status     CustomerOrderStatus @default(SENT)
 
@@ -1706,6 +1711,8 @@ model CustomerOrderItem {
   id             String  @id @default(cuid())
   orderId        String
   businessId     String
+  selections     Json?
+  notes          String?
   itemCode       String
   nameAr         String
   nameEn         String?

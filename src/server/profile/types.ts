@@ -1,3 +1,4 @@
+import type { DirectOrderPolicy } from '@/lib/direct-order';
 import type { DesignRowLike } from '@/menu-studio/resolve';
 import type { Locale } from '@/i18n/config';
 import type { BrandTokens } from '@/design/brand';
@@ -54,6 +55,7 @@ export interface PublicModifierGroup {
     nameAr: string;
     nameEn: string | null;
     priceDeltaMinor: number;
+    originalPriceDeltaMinor?: number;
     /** Calorie difference; null when the restaurant has not given it. */
     caloriesDelta?: number | null;
     /** How many of this option one dish may carry. */
@@ -167,6 +169,7 @@ export interface PublicMenu {
 }
 
 export interface PublicBranch {
+  directOrdering?: boolean;
   key: string;
   nameAr: string;
   nameEn: string | null;
@@ -210,6 +213,8 @@ export interface PublicSeo {
 }
 
 export interface PublicDelivery {
+  directOrder?: DirectOrderPolicy | null;
+  deliveryHours?: WorkingHours | null;
   origin: { lat: number; lng: number } | null;
   /** Nearest first. The farthest band is the delivery limit. */
   zones: { maxKm: number; feeMinor: number; nameAr?: string; nameEn?: string }[];

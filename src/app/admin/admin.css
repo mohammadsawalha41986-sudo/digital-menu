@@ -3888,3 +3888,9 @@
   font-size: .875rem;
 }
 .workspace-selector__form select { width: 100%; }
+
+@media print {
+  .admin__sidebar, .workspace-selector, .branch-order-receipt .admin__actions, .branch-order-history { display: none !important; }
+  .admin__shell { display: block; }
+  .branch-order-receipt { border: 0; }
+}

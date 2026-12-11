@@ -1,3 +1,4 @@
+import { readDirectOrderPolicy } from '@/lib/direct-order';
 import { readBranchDiscount } from './branch-discount';
 import { readDeliveryOverride } from '@/server/delivery/branch-config';
 import { discountedOptionPrice, isDiscountMode, isOfferSort, liveDiscount } from '@/lib/discount';
@@ -196,6 +197,8 @@ async function loadProfile(
         select: {
           independentMenuId: true,
           deliveryOverride: true,
+          directOrderPolicy: true,
+          deliveryHours: true,
           key: true,
           nameAr: true,
           nameEn: true,
@@ -451,6 +454,7 @@ async function loadProfile(
       ogImage: toImage(business.ogImage),
     },
     branches: business.branches.map((branch) => ({
+      directOrdering: readDirectOrderPolicy(branch.directOrderPolicy)?.enabled ?? false,
       key: branch.key,
       nameAr: branch.nameAr,
       nameEn: branch.nameEn,
@@ -480,12 +484,15 @@ async function loadProfile(
       .filter((menu) => !activeMenuKey || menu.key === activeMenuKey)
       .map((menu): PublicMenu => toMenu(menu, overrides, business.currency, sale)),
     heroIntervalSec: business.heroIntervalSec,
-    delivery: readDeliveryOverride(activeBranch?.deliveryOverride) ?? {
+    delivery: {
+      ...(readDeliveryOverride(activeBranch?.deliveryOverride) ?? {
       origin:
         business.deliveryLat !== null && business.deliveryLng !== null
           ? { lat: Number(business.deliveryLat), lng: Number(business.deliveryLng) }
           : null,
       zones: business.deliveryZones.map((zone) => ({ maxKm: zone.maxMeters / 1000, feeMinor: zone.feeMinor, ...deliveryZoneName(zone) })),
+      }),
+      ...(activeBranch ? { directOrder: readDirectOrderPolicy(activeBranch.directOrderPolicy), deliveryHours: parseWorkingHours(activeBranch.deliveryHours) } : {}),
     },
     offersSort: isOfferSort(business.offersSort) ? business.offersSort : 'PERCENT',
     autoUpsell: business.autoUpsell,
@@ -913,6 +920,7 @@ function toItem(item: ItemRow, overrides: OverrideMap | null, sale: SaleContext)
               ...group,
               options: group.options.map((option) => ({
                 ...option,
+                originalPriceDeltaMinor: option.priceDeltaMinor,
                 priceDeltaMinor: discountedOptionPrice(option.priceDeltaMinor, discount, true),
               })),
             }

@@ -79,7 +79,7 @@ export interface SabahAppProps {
   /** The restaurant's permanent id; it scopes the visitor's cart. */
   publicId?: string;
   branchKey?: string;
-  branches?: { key: string; nameAr: string; nameEn: string | null }[];
+  branches?: { key: string; nameAr: string; nameEn: string | null; directOrdering?: boolean }[];
   menuKey?: string;
   /** Current offers, for the strip in the middle of the menu. */
   offers?: MenuOffer[];
@@ -167,6 +167,8 @@ export default function App({
   const RESTAURANT_INFO: RestaurantInfo = hours
     ? { ...BASE_INFO, openingHoursAr: hours.ar, openingHoursEn: hours.en }
     : BASE_INFO;
+  const hasDirectBranches = branches?.some(({ directOrdering }) => directOrdering) ?? false;
+  const requiresBranch = hasDirectBranches && !branchKey;
   const isAsad = publicId === ASAD_MENU_ID;
   const catalogueNavigation = isAsad || Boolean(categoryPage || itemPage);
   const hasStorefront = Boolean(publicId);
@@ -724,7 +726,7 @@ export default function App({
         lang={lang}
         homeHref={categoryPage || detailItem ? homeHref : undefined}
         searchHref={isAsad ? `${detailItem ? homeHref : ''}#asad-menu-search` : undefined}
-        branchSelector={isAsad && storefrontConfig.branchSelection && branches?.length ? (
+        branchSelector={(hasDirectBranches || (isAsad && storefrontConfig.branchSelection)) && branches?.length ? (
           <label className="asad-branch-select">
             {isAr ? 'الفرع' : 'Branch'}
             <select disabled={!controlsReady} value={branchKey ?? ''} onChange={(event) => {
@@ -826,7 +828,7 @@ export default function App({
               {formatAmount(totalCartPrice, RESTAURANT_INFO.currency)} {currencyUnit(RESTAURANT_INFO.currency, isAr)}
             </span>
           </motion.button>
-        ) : RESTAURANT_INFO.whatsappNumber ? (
+        ) : !requiresBranch && !RESTAURANT_INFO.delivery.directOrder?.enabled && RESTAURANT_INFO.whatsappNumber ? (
           <motion.a data-event="contact_whatsapp"
             whileTap={{ scale: 0.95 }}
             href={`https://wa.me/${RESTAURANT_INFO.whatsappNumber}?text=${encodeURIComponent(
@@ -904,6 +906,7 @@ export default function App({
         onQuickAdd={quickAdd}
         onOpenDish={openSuggested}
         publicId={publicId}
+        requiresBranch={requiresBranch}
         checkoutScope={hasStorefront && (branchKey || catalogueNavigation) ? { branchKey, menuKey } : undefined}
       />
 

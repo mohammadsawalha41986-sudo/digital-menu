@@ -6,8 +6,7 @@ function digest(token: string) {
   return createHash('sha256').update(token).digest('hex');
 }
 
-export function createOrderTracking() {
-  const token = randomBytes(24).toString('base64url');
+export function createOrderTracking(token = randomBytes(24).toString('base64url')) {
   return { token, hash: digest(token) };
 }
 
