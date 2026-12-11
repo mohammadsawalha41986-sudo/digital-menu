@@ -36,7 +36,7 @@ export default async function LocationsPage() {
         const canEdit = user.role === 'SUPER_ADMIN' || permissions.some(({ role }) => roleAtLeast(role, 'MANAGER'));
         return (
           <section key={branch.id} className="admin__panel">
-            <h2>{branch.business.nameEn ?? branch.business.nameAr} · {branch.nameEn ?? branch.nameAr}</h2>
+            <h2><Link href={`/admin/locations/${branch.businessId}/${branch.id}`}>{branch.business.nameEn ?? branch.business.nameAr} · {branch.nameEn ?? branch.nameAr}</Link></h2>
             {branch.isActive ? <Link href={`/m/${branch.business.publicId}/b/${encodeURIComponent(branch.key)}`}>Public branch menu</Link> : null}
             {canEdit ? (
               <HoursForm

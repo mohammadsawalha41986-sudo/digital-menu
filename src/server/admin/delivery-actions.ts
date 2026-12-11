@@ -24,10 +24,10 @@ function readNumber(text: string): number | null {
   return Number(normalized);
 }
 
-export async function saveDeliveryAction(businessId: string, input: DeliveryFormInput): Promise<DeliveryResult> {
+export async function saveDeliveryAction(businessId: string, input: DeliveryFormInput, branchId?: string): Promise<DeliveryResult> {
   const user = await requireUser();
   try {
-    const { currency } = await getDeliverySettings(user, businessId);
+    const { currency } = await getDeliverySettings(user, businessId, branchId);
 
     let origin: LatLng | null = null;
     const latText = input.lat.trim();
@@ -51,10 +51,11 @@ export async function saveDeliveryAction(businessId: string, input: DeliveryForm
       zones.push({ maxKm, feeMinor, nameAr: row.nameAr, nameEn: row.nameEn });
     }
 
-    const { publicId } = await saveDeliverySettings(user, businessId, { origin, zones });
+    const { publicId } = await saveDeliverySettings(user, businessId, { origin, zones }, branchId);
     invalidateProfile(publicId);
     revalidatePath(`/admin/businesses/${businessId}/delivery`);
-    revalidatePath(`/m/${publicId}`);
+    if (branchId) revalidatePath(`/admin/locations/${businessId}/${branchId}`);
+    revalidatePath(`/m/${publicId}`, 'layout');
 
     return {
       ok: true,
@@ -68,5 +69,19 @@ export async function saveDeliveryAction(businessId: string, input: DeliveryForm
     if (error instanceof TenantAccessError) return { ok: false, error: 'Not found, or you do not have permission for this.' };
     console.error('[admin] delivery settings failed', error);
     return { ok: false, error: 'Something went wrong. Nothing was changed. Try again.' };
+  }
+}
+
+export async function inheritDeliveryAction(businessId: string, branchId: string): Promise<DeliveryResult> {
+  const user = await requireUser();
+  try {
+    const { publicId } = await saveDeliverySettings(user, businessId, { origin: null, zones: [] }, branchId, true);
+    invalidateProfile(publicId);
+    revalidatePath(`/m/${publicId}`, 'layout');
+    revalidatePath(`/admin/locations/${businessId}/${branchId}`);
+    return { ok: true, message: 'تم استرجاع إعدادات المطعم · Restaurant delivery settings restored' };
+  } catch (error) {
+    if (error instanceof TenantAccessError) return { ok: false, error: 'Not found, or access denied.' };
+    throw error;
   }
 }

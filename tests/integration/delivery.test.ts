@@ -164,3 +164,32 @@ run('delivery settings', () => {
     expect((await getDeliverySettings(owner, otherBusinessId)).zones).toEqual([{ maxKm: 9, feeMinor: 900 }]);
   });
 });
+
+run('branch delivery settings', () => {
+  it('isolates delivery charges and permits only the assigned branch manager', async () => {
+    const [first, second] = await Promise.all([
+      prisma.branch.create({ data: { businessId, key: 'delivery-first', nameAr: 'الفرع الأول' } }),
+      prisma.branch.create({ data: { businessId, key: 'delivery-second', nameAr: 'الفرع الثاني' } }),
+    ]);
+    await prisma.branchMembership.create({ data: { branchId: first.id, userId: editor.id, role: 'MANAGER' } });
+    const master = await getDeliverySettings(owner, businessId);
+    await saveDeliverySettings(editor, businessId, {
+      origin: ORIGIN, zones: [{ maxKm: 5, feeMinor: 975, nameAr: 'داخل الحي' }],
+    }, first.id);
+    await expect(saveDeliverySettings(editor, businessId, { origin: null, zones: [] }, second.id)).rejects.toBeInstanceOf(TenantAccessError);
+    await expect(getDeliverySettings(owner, otherBusinessId, first.id)).rejects.toBeInstanceOf(TenantAccessError);
+    const dish = await prisma.menuItem.findFirstOrThrow({ where: { businessId, itemCode: 'DLV-1' } });
+    await prisma.branchItemOverride.create({ data: {
+      branchId: first.id, itemId: dish.id, priceMinor: 3000,
+      discountOverride: { enabled: true, mode: 'PERCENT', value: 20, startsAt: null, endsAt: null },
+    } });
+    const firstProfile = await getPublicProfile(publicId, { branchKey: first.key });
+    const secondProfile = await getPublicProfile(publicId, { branchKey: second.key });
+    expect(firstProfile?.menus[0]?.categories[0]?.items[0]).toMatchObject({ priceMinor: 2400 });
+    expect(secondProfile?.menus[0]?.categories[0]?.items[0]).toMatchObject({ priceMinor: 2500 });
+    expect(firstProfile?.delivery?.zones).toEqual([{ maxKm: 5, feeMinor: 975, nameAr: 'داخل الحي' }]);
+    expect(secondProfile?.delivery?.zones).toEqual(master.zones);
+    await saveDeliverySettings(editor, businessId, { origin: null, zones: [] }, first.id, true);
+    expect((await getDeliverySettings(owner, businessId, first.id)).zones).toEqual(master.zones);
+  });
+});

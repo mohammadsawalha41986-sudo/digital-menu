@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/server/auth/current-user';
 import { signOutAction } from '@/server/auth/actions';
+import { getWorkspaceSelection } from '@/server/admin/workspace-selection';
+import { WorkspaceSelector } from './workspace-selector';
 import { AdminNav } from './nav';
 import { CommandPalette } from './command-palette';
 
@@ -18,6 +20,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
 
   if (!user) redirect('/admin/login');
 
+  const selection = await getWorkspaceSelection(user);
   return (
     <div className="admin__shell">
       <aside className="admin__sidebar">
@@ -30,7 +33,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           </button>
         </form>
       </aside>
-      <main className="admin__main">{children}</main>
+      <main className="admin__main"><WorkspaceSelector {...selection} />{children}</main>
     </div>
   );
 }

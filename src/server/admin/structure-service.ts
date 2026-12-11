@@ -79,6 +79,7 @@ export async function duplicateMenu(
   businessId: string,
   menuId: string,
   newBranch?: z.infer<typeof branchSchema>,
+  branchCopies = { images: true, modifiers: true, channels: true, discounts: true },
 ) {
   const context = await requireTenantContext(user, businessId, newBranch ? 'MANAGER' : 'EDITOR');
 
@@ -131,6 +132,12 @@ export async function duplicateMenu(
     throw new ValidationError(`Cannot allocate an item code from "${base}".`);
   };
 
+  const codes = new Map(source.categories.flatMap(({ items }) => items.map(({ itemCode }) => [itemCode, nextCode(itemCode)])));
+  const sourceBranch = newBranch ? await prisma.branch.findFirst({
+    where: { independentMenuId: source.id, businessId: context.businessId },
+    select: { key: true, overrides: true, channelPrices: true },
+  }) : null;
+  const overrides = new Map(sourceBranch?.overrides.map((entry) => [entry.itemId, entry]));
   const copy = await prisma.$transaction(async (tx) => {
     if (newBranch && await tx.branch.findFirst({ where: { businessId: context.businessId, key: newBranch.key } })) {
       throw new ValidationError('A branch with this key already exists.');
@@ -146,7 +153,7 @@ export async function duplicateMenu(
         descriptionAr: source.descriptionAr,
         descriptionEn: source.descriptionEn,
         currency: source.currency,
-        coverMediaId: source.coverMediaId,
+        coverMediaId: !newBranch || branchCopies.images ? source.coverMediaId : null,
         sortOrder: source.sortOrder + 1,
         startsAt: source.startsAt,
         endsAt: source.endsAt,
@@ -169,6 +176,27 @@ export async function duplicateMenu(
       await tx.menuDesign.create({ data: { ...design, menuId: menu.id } });
     }
 
+    const groupIds = new Map<string, string>();
+    if (newBranch && branchCopies.modifiers) {
+      const groupIdsToCopy = [...new Set(source.categories.flatMap(({ items }) => items.flatMap(({ modifiers }) => modifiers.map(({ groupId }) => groupId))))];
+      const groups = await tx.modifierGroup.findMany({
+        where: { businessId: context.businessId, id: { in: groupIdsToCopy } }, include: { options: true },
+      });
+      for (const { id, key, options, createdAt, updatedAt, ...group } of groups) {
+        void createdAt; void updatedAt;
+        const copyKey = await uniqueKey(key, async (candidate) => Boolean(await tx.modifierGroup.findFirst({
+          where: { businessId: context.businessId, key: candidate }, select: { id: true },
+        })));
+        const copied = await tx.modifierGroup.create({ data: {
+          ...group, key: copyKey, options: { create: options.map(({ id, groupId, createdAt, updatedAt, ...option }) => {
+            void id; void groupId; void createdAt; void updatedAt;
+            return option;
+          }) },
+        } });
+        groupIds.set(id, copied.id);
+      }
+    }
+
     const categoryIds = new Map<string, string>();
     for (const category of source.categories) {
       const categoryCopy = await tx.menuCategory.create({
@@ -180,7 +208,7 @@ export async function duplicateMenu(
           nameEn: category.nameEn,
           descriptionAr: category.descriptionAr,
           descriptionEn: category.descriptionEn,
-          imageMediaId: category.imageMediaId,
+          imageMediaId: !newBranch || branchCopies.images ? category.imageMediaId : null,
           sortOrder: category.sortOrder,
           isFeatured: category.isFeatured,
           isActive: category.isActive,
@@ -192,16 +220,19 @@ export async function duplicateMenu(
 
       categoryIds.set(category.id, categoryCopy.id);
       for (const item of category.items) {
+        const branchItem = overrides.get(item.id);
+        const discountApplies = item.discountBranchKeys.length === 0 ||
+          (sourceBranch && item.discountBranchKeys.includes(sourceBranch.key));
         const itemCopy = await tx.menuItem.create({
           data: {
             businessId: context.businessId,
             categoryId: categoryCopy.id,
-            itemCode: nextCode(item.itemCode),
+            itemCode: codes.get(item.itemCode)!,
             nameAr: item.nameAr,
             nameEn: item.nameEn,
             descriptionAr: item.descriptionAr,
             descriptionEn: item.descriptionEn,
-            priceMinor: item.priceMinor,
+            priceMinor: branchItem?.priceMinor ?? item.priceMinor,
             costMinor: item.costMinor,
             currency: item.currency,
             calories: item.calories,
@@ -212,22 +243,34 @@ export async function duplicateMenu(
             allergens: item.allergens,
             tags: item.tags,
             isFeatured: item.isFeatured,
-            availability: item.availability,
-            imageMediaId: item.imageMediaId,
+            availability: branchItem?.availability ?? item.availability,
+            imageMediaId: !newBranch || branchCopies.images ? item.imageMediaId : null,
             sortOrder: item.sortOrder,
+            pairsWith: item.pairsWith.flatMap((code) => codes.get(code) ?? []),
+            pairsAuto: item.pairsAuto,
+            ...(newBranch && branchCopies.discounts && discountApplies ? {
+              discountEnabled: item.discountEnabled, discountMode: item.discountMode, discountValue: item.discountValue,
+              discountStartsAt: item.discountStartsAt, discountEndsAt: item.discountEndsAt, discountSortOrder: item.discountSortOrder,
+              discountUpdatedAt: item.discountUpdatedAt,
+            } : {}),
           },
         });
 
-        if (item.channelListings.length) {
+        const channelListings = new Map(item.channelListings.map((listing) => [listing.channel, listing]));
+        for (const { branchId, ...listing } of sourceBranch?.channelPrices.filter(({ itemId }) => itemId === item.id) ?? []) {
+          void branchId;
+          channelListings.set(listing.channel, listing);
+        }
+        if ((!newBranch || branchCopies.channels) && channelListings.size) {
           await tx.channelListing.createMany({
-            data: item.channelListings.map(({ itemId, updatedAt, ...listing }) => {
+            data: [...channelListings.values()].map(({ itemId, updatedAt, ...listing }) => {
               void itemId;
               void updatedAt;
               return { ...listing, itemId: itemCopy.id };
             }),
           });
         }
-        if (item.gallery.length > 0) {
+        if ((!newBranch || branchCopies.images) && item.gallery.length > 0) {
           await tx.menuItemImage.createMany({
             data: item.gallery.map((image: (typeof item.gallery)[number]) => ({
               itemId: itemCopy.id,
@@ -237,17 +280,12 @@ export async function duplicateMenu(
           });
         }
 
-        // Modifier *groups* stay shared: they are the business's own
-        // ("Size", "Extras"), and copying them would leave the operator
-        // editing two identical lists forever.
-        if (item.modifiers.length > 0) {
+        if (item.modifiers.length && (!newBranch || branchCopies.modifiers)) {
           await tx.menuItemModifierGroup.createMany({
-            data: item.modifiers.map((link: (typeof item.modifiers)[number]) => ({
-              businessId: context.businessId,
-              itemId: itemCopy.id,
-              groupId: link.groupId,
-              sortOrder: link.sortOrder,
-            })),
+            data: item.modifiers.flatMap((link) => {
+              const groupId = newBranch ? groupIds.get(link.groupId) : link.groupId;
+              return groupId ? [{ businessId: context.businessId, itemId: itemCopy.id, groupId, sortOrder: link.sortOrder }] : [];
+            }),
           });
         }
       }

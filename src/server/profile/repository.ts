@@ -1,3 +1,5 @@
+import { readBranchDiscount } from './branch-discount';
+import { readDeliveryOverride } from '@/server/delivery/branch-config';
 import { discountedOptionPrice, isDiscountMode, isOfferSort, liveDiscount } from '@/lib/discount';
 import { cache } from 'react';
 import { parsePublicId } from '@/lib/public-id';
@@ -187,10 +189,13 @@ async function loadProfile(
       ogImage: { select: MEDIA_SELECT },
       brandTheme: { select: BRAND_SELECT },
       branches: {
-        where: { isActive: true },
+        where: internal.includeUnpublished && options.branchKey
+          ? { key: options.branchKey }
+          : { isActive: true },
         orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }],
         select: {
           independentMenuId: true,
+          deliveryOverride: true,
           key: true,
           nameAr: true,
           nameEn: true,
@@ -252,6 +257,7 @@ async function loadProfile(
         select: {
           id: true,
           independentBranch: { select: { id: true } },
+          status: true,
           key: true,
           titleAr: true,
           titleEn: true,
@@ -399,6 +405,12 @@ async function loadProfile(
     parseWorkingHours(activeBranch?.workingHours ?? business.workingHours)?.timezone ??
     'Asia/Riyadh';
 
+  const branchBoundaries = [...(overrides?.values() ?? [])].flatMap(({ discount }) => [discount?.startsAt, discount?.endsAt]);
+  const masterBoundary = await nextDiscountChange(business.id, sale.now);
+  const refreshAt = [...branchBoundaries, masterBoundary ? new Date(masterBoundary) : null]
+    .filter((boundary): boundary is Date => !!boundary && boundary > sale.now)
+    .sort((a, b) => a.getTime() - b.getTime())[0]?.toISOString() ?? null;
+
   return {
     publicId: business.publicId,
     businessType: business.type,
@@ -456,19 +468,19 @@ async function loadProfile(
     // which is expressible in a Prisma `where`. Staff previewing their work
     // still see every menu, including ones outside their window (§57).
     menus: business.menus
-      .filter((menu) => internal.includeUnpublished ||
+      .filter((menu) => (internal.includeUnpublished && !options.branchKey) ||
         (activeBranch?.independentMenuId ? menu.id === activeBranch.independentMenuId : !menu.independentBranch))
       .filter(
         (menu) =>
-          internal.includeUnpublished ||
-          isMenuLive(menu, { timezone: businessTimezone }),
+          (internal.includeUnpublished && (!options.branchKey || activeBranch?.independentMenuId === menu.id)) ||
+          (menu.status === 'ACTIVE' && menu.currentVersion !== null && isMenuLive(menu, { timezone: businessTimezone })),
       )
       // Narrowed *after* the scheduling filter, so a menu outside its window
       // is not reachable by naming it in the URL either.
       .filter((menu) => !activeMenuKey || menu.key === activeMenuKey)
       .map((menu): PublicMenu => toMenu(menu, overrides, business.currency, sale)),
     heroIntervalSec: business.heroIntervalSec,
-    delivery: {
+    delivery: readDeliveryOverride(activeBranch?.deliveryOverride) ?? {
       origin:
         business.deliveryLat !== null && business.deliveryLng !== null
           ? { lat: Number(business.deliveryLat), lng: Number(business.deliveryLng) }
@@ -478,7 +490,7 @@ async function loadProfile(
     offersSort: isOfferSort(business.offersSort) ? business.offersSort : 'PERCENT',
     autoUpsell: business.autoUpsell,
     offersSignup: business.offersSignupEnabled,
-    offersRefreshAt: await nextDiscountChange(business.id, sale.now),
+    offersRefreshAt: refreshAt,
     heroRefreshAt: business.heroBanners
       .flatMap(({ startsAt, endsAt }) => [startsAt, endsAt])
       .filter((boundary): boundary is Date => boundary !== null && boundary > sale.now)
@@ -646,7 +658,7 @@ function toImage(media: MediaRow | null | undefined): PublicImage | null {
   };
 }
 
-type OverrideMap = Map<string, { priceMinor: number | null; availability: string | null }>;
+type OverrideMap = Map<string, { priceMinor: number | null; availability: string | null; discount: ReturnType<typeof readBranchDiscount> }>;
 
 /**
  * Loads branch deviations keyed by item code. Kept as a separate query rather
@@ -664,6 +676,7 @@ async function loadBranchOverrides(businessId: string, branchKey: string): Promi
     select: {
       priceMinor: true,
       availability: true,
+      discountOverride: true,
       item: { select: { itemCode: true } },
     },
   });
@@ -671,7 +684,7 @@ async function loadBranchOverrides(businessId: string, branchKey: string): Promi
   return new Map(
     rows.map((row) => [
       row.item.itemCode,
-      { priceMinor: row.priceMinor, availability: row.availability },
+      { priceMinor: row.priceMinor, availability: row.availability, discount: readBranchDiscount(row.discountOverride) },
     ]),
   );
 }
@@ -849,7 +862,7 @@ function toItem(item: ItemRow, overrides: OverrideMap | null, sale: SaleContext)
     availability === 'UNAVAILABLE'
       ? null
       : liveDiscount(
-          {
+          override?.discount ?? {
             enabled: item.discountEnabled,
             mode: isDiscountMode(item.discountMode) ? item.discountMode : null,
             value: item.discountValue,

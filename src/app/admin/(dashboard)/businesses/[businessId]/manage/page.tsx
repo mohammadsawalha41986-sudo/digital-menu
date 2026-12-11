@@ -12,11 +12,11 @@ export const dynamic = 'force-dynamic';
  * middle, and the editor beside the list, so no dish is edited at the bottom
  * of a long page.
  */
-export default async function ManagePage({ params }: { params: Promise<{ businessId: string }> }) {
+export default async function ManagePage({ params, searchParams }: { params: Promise<{ businessId: string }>; searchParams: Promise<{ menu?: string }> }) {
   const { businessId } = await params;
-  const user = await requireUser();
+  const [user, query] = await Promise.all([requireUser(), searchParams]);
 
-  const view = await loadManageView(user, businessId).catch((error) => {
+  const view = await loadManageView(user, businessId, typeof query.menu === 'string' ? query.menu : undefined).catch((error) => {
     if (error instanceof TenantAccessError) notFound();
     throw error;
   });

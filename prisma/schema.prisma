@@ -554,6 +554,9 @@ model Branch {
   /// Stable, tenant-scoped path segment: `/m/{publicId}/b/{key}` (§85).
   key        String
 
+  deliveryOverride Json?
+  channelPrices BranchChannelListing[]
+
   independentMenuId String? @unique
   independentMenu Menu? @relation("BranchIndependentMenu", fields: [independentMenuId], references: [id], onDelete: Restrict)
 
@@ -727,6 +730,7 @@ model MenuItem {
   image     Media?                  @relation(fields: [imageMediaId], references: [id], onDelete: SetNull)
   gallery   MenuItemImage[]
   channelListings ChannelListing[]
+  branchChannelListings BranchChannelListing[]
   overrides BranchItemOverride[]
   modifiers MenuItemModifierGroup[]
 
@@ -758,6 +762,28 @@ model ChannelListing {
   @@id([itemId, channel])
   @@index([channel])
   @@map("channel_listings")
+}
+
+model BranchChannelListing {
+  branchId String
+  itemId String
+  channel String
+  priceMinor Int
+  available Boolean @default(true)
+  discountMinor Int
+  deliveryMinor Int
+  fixedPaymentMinor Int
+  commissionBps Int
+  paymentBps Int
+  feeTaxBps Int
+  updatedAt DateTime @updatedAt
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  item MenuItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([branchId, itemId, channel])
+  @@index([itemId])
+  @@map("branch_channel_listings")
 }
 
 /// The listing owns tenant scope; retain the currency used for each change.
@@ -797,6 +823,7 @@ model BranchItemOverride {
   branchId String
   itemId   String
 
+  discountOverride Json?
   priceMinor   Int?
   availability ItemAvailability?
 
@@ -1645,6 +1672,7 @@ model CustomerOrder {
   id         String              @id @default(cuid())
   businessId String
   customerId String?
+  branchKey  String?
   trackingTokenHash String? @unique
   status     CustomerOrderStatus @default(SENT)
 
@@ -1669,6 +1697,7 @@ model CustomerOrder {
   items    CustomerOrderItem[]
 
   @@index([businessId, createdAt])
+  @@index([businessId, branchKey, createdAt])
   @@index([customerId])
   @@map("customer_orders")
 }

@@ -100,6 +100,7 @@ export function BranchEditor({
                           ]} />
                         </ActionForm>
                       </details>}
+                      <a href={`/admin/locations/${businessId}/${branch.id}`}>مساحة الفرع · Branch workspace</a>
                       <a href={`/admin/businesses/${businessId}/qr/download?format=png&branch=${encodeURIComponent(branch.key)}`}>QR</a>
                       {!branch.independentMenuId && <ActionButton
                         action={deleteBranch.bind(null, businessId, branch.id, publicId)}
@@ -132,6 +133,14 @@ export function BranchEditor({
               { value: '', label: 'منيو موحّد · Shared master menu' },
               ...menus.map((menu) => ({ ...menu, label: `نسخ مستقل · Independent copy: ${menu.label}` })),
             ]} />
+            <fieldset>
+              <legend>بيانات النسخة المستقلة · Independent copy contents</legend>
+              <input type="hidden" name="copyPreferences" value="1" />
+              <label><input type="checkbox" name="copyImages" defaultChecked /> الصور · Images</label>
+              <label><input type="checkbox" name="copyModifiers" defaultChecked /> الإضافات · Modifiers</label>
+              <label><input type="checkbox" name="copyChannels" defaultChecked /> أسعار القنوات · Channel prices</label>
+              <label><input type="checkbox" name="copyDiscounts" defaultChecked /> خصومات الأصناف · Dish discounts</label>
+            </fieldset>
             <TextField name="sortOrder" label="Sort order" defaultValue="0" />
           </div>
         </ActionForm>

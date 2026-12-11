@@ -49,7 +49,7 @@ async function zoneOf(businessId: string) {
 }
 
 /** Reads a typed discount into a stored one, refusing anything that is not a real discount. */
-function readRule(form: DiscountForm, currency: string, zone: string, priceMinor: number | null, branchKeys: string[]) {
+export function readRule(form: DiscountForm, currency: string, zone: string, priceMinor: number | null, branchKeys: string[]) {
   if (!isDiscountMode(form.mode)) throw new ValidationError('Choose how the discount is given.');
   const mode: DiscountMode = form.mode;
   const typed = form.value.trim();

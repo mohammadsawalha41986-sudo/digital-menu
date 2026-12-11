@@ -1,5 +1,5 @@
 import { prisma } from '@/server/db/client';
-import { requireTenantContext, roleAtLeast, tenantScope, type AuthenticatedUser } from '@/server/tenancy/context';
+import { requireTenantContext, roleAtLeast, tenantScope, TenantAccessError, type AuthenticatedUser } from '@/server/tenancy/context';
 import { listMedia } from '@/server/media/service';
 import { listDeletedRecords, type DeletedRecordView } from './service';
 
@@ -56,13 +56,13 @@ export interface ManageView {
   deleted: DeletedRecordView[];
 }
 
-export async function loadManageView(user: AuthenticatedUser, businessId: string): Promise<ManageView> {
+export async function loadManageView(user: AuthenticatedUser, businessId: string, menuId?: string): Promise<ManageView> {
   const context = await requireTenantContext(user, businessId, 'VIEWER');
 
   const [business, menus, media, deleted] = await Promise.all([
     prisma.business.findUniqueOrThrow({ where: { id: context.businessId }, select: { publicId: true, currency: true } }),
     prisma.menu.findMany({
-      where: tenantScope(context),
+      where: { ...tenantScope(context), ...(menuId ? { id: menuId } : {}) },
       orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }],
       select: {
         id: true,
@@ -102,8 +102,10 @@ export async function loadManageView(user: AuthenticatedUser, businessId: string
       },
     }),
     listMedia(user, context.businessId),
-    listDeletedRecords(user, context.businessId),
+    menuId ? Promise.resolve([]) : listDeletedRecords(user, context.businessId),
   ]);
+
+  if (menuId && !menus.length) throw new TenantAccessError();
 
   const urlById = new Map(media.map((image) => [image.id, image.url] as const));
 

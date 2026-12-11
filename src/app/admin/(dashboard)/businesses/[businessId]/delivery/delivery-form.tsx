@@ -21,12 +21,14 @@ const MAX_ROWS = 10;
  */
 export function DeliveryForm({
   businessId,
+  branchId,
   currency,
   canEdit,
   origin,
   zones,
 }: {
   businessId: string;
+  branchId?: string;
   currency: string;
   canEdit: boolean;
   origin: LatLng | null;
@@ -87,7 +89,7 @@ export function DeliveryForm({
   async function save() {
     setBusy(true);
     setNotice(null);
-    const result = await saveDeliveryAction(businessId, { lat, lng, zones: rows });
+    const result = await saveDeliveryAction(businessId, { lat, lng, zones: rows }, branchId);
     setBusy(false);
     if (result.ok) {
       setNotice({ kind: 'ok', text: result.message });

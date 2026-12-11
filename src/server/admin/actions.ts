@@ -245,7 +245,10 @@ export async function createBranchAction(
 
   return run(async () => {
     const source = String(formData.get('sourceMenuId') ?? '');
-    if (source) await duplicateMenu(user, businessId, source, parsed.data);
+    if (source) await duplicateMenu(user, businessId, source, parsed.data, formData.has('copyPreferences') ? {
+      images: formData.get('copyImages') === 'on', modifiers: formData.get('copyModifiers') === 'on',
+      channels: formData.get('copyChannels') === 'on', discounts: formData.get('copyDiscounts') === 'on',
+    } : undefined);
     else await createBranch(user, businessId, parsed.data);
     revalidateBusiness(businessId, publicId);
     return 'Branch created';
@@ -267,6 +270,7 @@ export async function updateBranchAction(
   return run(async () => {
     await updateBranch(user, businessId, branchId, parsed.data);
     revalidateBusiness(businessId, publicId);
+    revalidatePath(`/admin/locations/${businessId}/${branchId}`);
     return 'Branch saved';
   });
 }
@@ -326,12 +330,14 @@ export async function publishMenuAction(
   businessId: string,
   menuId: string,
   publicId: string,
+  branchId?: string,
 ): Promise<ActionState> {
   const user = await requireUser();
 
   return run(async () => {
-    const version = await publishMenu(user, businessId, menuId);
+    const version = await publishMenu(user, businessId, menuId, branchId);
     revalidateBusiness(businessId, publicId);
+    if (branchId) revalidatePath(`/admin/locations/${businessId}/${branchId}`, 'layout');
     return `Published version ${version.version} — the same QR now serves it`;
   });
 }
@@ -474,7 +480,7 @@ export async function updateWorkingHoursAction(
   return run(async () => {
     const business = await updateWorkingHours(user, businessId, target, hours);
     revalidateBusiness(businessId, business.publicId);
-    revalidatePath('/admin/locations');
+    revalidatePath('/admin/locations', 'layout');
     return hours === null ? 'Opening hours cleared' : 'Opening hours saved';
   });
 }

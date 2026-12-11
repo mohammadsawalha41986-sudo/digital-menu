@@ -54,7 +54,7 @@ function text(value: unknown, max: number): string | null {
 export async function recordMenuOrder(
   publicId: string,
   input: MenuOrderInput,
-  verified?: { trackingTokenHash: string },
+  verified?: { trackingTokenHash: string; branchKey?: string },
 ): Promise<string | null> {
   if (!isOrderType(input.orderType) || !Array.isArray(input.items)) return null;
 
@@ -131,6 +131,7 @@ export async function recordMenuOrder(
         businessId: business.id,
         customerId: customer?.id ?? null,
         trackingTokenHash: verified?.trackingTokenHash,
+        branchKey: verified?.branchKey,
         orderType: input.orderType as string,
         customerName: name,
         customerPhone: phone,

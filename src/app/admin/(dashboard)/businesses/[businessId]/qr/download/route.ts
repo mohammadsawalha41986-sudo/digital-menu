@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/server/auth/current-user';
-import { resolveTenantContext } from '@/server/tenancy/context';
+import { requireBranchContext, resolveTenantContext, TenantAccessError } from '@/server/tenancy/context';
 import { prisma } from '@/server/db/client';
 import { recordAudit } from '@/server/audit/log';
 import { renderQr, renderQrPng, type QrArtwork } from '@/server/qr/service';
@@ -24,9 +24,18 @@ export async function GET(
   if (!user) return new NextResponse(null, { status: 401 });
 
   const { businessId } = await context.params;
-  const tenant = await resolveTenantContext(user, businessId);
-
-  // Missing and forbidden are the same answer.
+  const url = new URL(request.url);
+  const branchParam = url.searchParams.get('branch');
+  const branch = branchParam ? await prisma.branch.findFirst({
+    where: { key: branchParam, businessId }, select: { id: true, key: true },
+  }) : null;
+  if (branchParam && !branch) return new NextResponse(null, { status: 404 });
+  const tenant = branch
+    ? await requireBranchContext(user, businessId, branch.id).catch((error) => {
+        if (error instanceof TenantAccessError) return null;
+        throw error;
+      })
+    : await resolveTenantContext(user, businessId);
   if (!tenant) return new NextResponse(null, { status: 404 });
 
   const business = await prisma.business.findUnique({
@@ -36,23 +45,12 @@ export async function GET(
 
   if (!business) return new NextResponse(null, { status: 404 });
 
-  const url = new URL(request.url);
   const format = url.searchParams.get('format') === 'png' ? 'png' : 'svg';
   const requestedArtwork = url.searchParams.get('artwork') ?? 'plain';
   const artwork = ARTWORKS.includes(requestedArtwork as QrArtwork)
     ? (requestedArtwork as QrArtwork)
     : 'plain';
-  const branchParam = url.searchParams.get('branch');
-
-  // A branch key from the query is only honoured if it belongs to this tenant.
-  const branchKey = branchParam
-    ? ((
-        await prisma.branch.findFirst({
-          where: { key: branchParam, businessId: tenant.businessId },
-          select: { key: true },
-        })
-      )?.key ?? null)
-    : null;
+  const branchKey = branch?.key ?? null;
 
   const name = business.nameEn ?? business.nameAr;
   const filename = `qr-${business.publicId}${branchKey ? `-${branchKey}` : ''}-${artwork}.${format}`;

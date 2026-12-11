@@ -73,6 +73,35 @@ export async function getChannelCatalogue(
   return { items, selected, listings, priceHistory, bulkListings };
 }
 
+export function parseChannelListing(data: FormData, currency: string) {
+  function parseField(key: string, currency: string) {
+    const value = parsePriceToMinor(String(data.get(key) ?? ''), currency);
+    if (value === null) throw new ChannelListingError('أدخل جميع المبالغ والنسب حسب اتفاقية القناة. اكتب صفرًا عند عدم وجود رسم.');
+    return value;
+  }
+
+  const values = {
+    priceMinor: parseField('price', currency),
+    discountMinor: parseField('discount', currency),
+    deliveryMinor: parseField('delivery', currency),
+    fixedPaymentMinor: parseField('fixedPayment', currency),
+    commissionBps: parseField('commission', 'SAR'),
+    paymentBps: parseField('payment', 'SAR'),
+    feeTaxBps: parseField('feeTax', 'SAR'),
+    available: data.get('available') === 'on',
+  };
+
+  if (!estimateChannelPricing({
+    ...values,
+    costMinor: 0,
+    commissionRate: values.commissionBps / 100,
+    paymentRate: values.paymentBps / 100,
+    taxOnFeesRate: values.feeTaxBps / 100,
+  })) throw new ChannelListingError('تحقق من أن الخصم لا يتجاوز السعر وأن كل نسبة بين صفر و100%.');
+
+  return values;
+}
+
 export async function saveChannelListing(user: AuthenticatedUser, businessId: string, data: FormData) {
   const context = await channelContext(user, businessId);
   const channel = String(data.get('channel') ?? '');
@@ -85,30 +114,8 @@ export async function saveChannelListing(user: AuthenticatedUser, businessId: st
   });
   if (!item) throw new ChannelListingError('الصنف غير موجود في الكتالوج المحدد.');
 
-  function parseField(key: string, currency: string) {
-    const value = parsePriceToMinor(String(data.get(key) ?? ''), currency);
-    if (value === null) throw new ChannelListingError('أدخل جميع المبالغ والنسب حسب اتفاقية القناة. اكتب صفرًا عند عدم وجود رسم.');
-    return value;
-  }
-
-  const values = {
-    priceMinor: parseField('price', item.currency),
-    discountMinor: parseField('discount', item.currency),
-    deliveryMinor: parseField('delivery', item.currency),
-    fixedPaymentMinor: parseField('fixedPayment', item.currency),
-    commissionBps: parseField('commission', 'SAR'),
-    paymentBps: parseField('payment', 'SAR'),
-    feeTaxBps: parseField('feeTax', 'SAR'),
-    available: !draft && data.get('available') === 'on',
-  };
-
-  if (!estimateChannelPricing({
-    ...values,
-    costMinor: 0,
-    commissionRate: values.commissionBps / 100,
-    paymentRate: values.paymentBps / 100,
-    taxOnFeesRate: values.feeTaxBps / 100,
-  })) throw new ChannelListingError('تحقق من أن الخصم لا يتجاوز السعر وأن كل نسبة بين صفر و100%.');
+  const values = parseChannelListing(data, item.currency);
+  if (draft) values.available = false;
 
   const identity = { itemId: item.id, channel };
   const expected = String(data.get('version') ?? '');

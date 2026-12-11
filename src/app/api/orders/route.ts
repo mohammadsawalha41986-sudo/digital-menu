@@ -51,7 +51,7 @@ export async function POST(request: Request) {
         code, qty: quantity, total: lineMinor / divisor,
       })),
       deliveryFee: quote.deliveryMinor / divisor,
-    }, { trackingTokenHash: tracking.hash });
+    }, { trackingTokenHash: tracking.hash, branchKey: parsed.data.branchKey });
     return orderId
       ? NextResponse.json({ orderId, quote, trackingPath: `/m/${publicId}/track/${tracking.token}` }, { status: 201, headers: { 'Cache-Control': 'no-store' } })
       : new NextResponse(null, { status: 422 });

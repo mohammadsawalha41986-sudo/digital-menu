@@ -352,11 +352,28 @@ describe.skipIf(!databaseReachable)('restaurant and branch duplication', () => {
       addressAr: null, addressEn: null, phone: null, whatsapp: null, googleMapsUrl: null,
       sortOrder: 0, isActive: true,
     };
+    const sourceItem = await prisma.menuItem.findFirstOrThrow({ where: { businessId, itemCode: 'SF-001' } });
+    const group = await prisma.modifierGroup.create({ data: {
+      businessId, key: 'branch-copy-size', nameAr: 'الحجم', options: {
+        create: { businessId, key: 'large', nameAr: 'كبير', priceDeltaMinor: 300 },
+      },
+    } });
+    await prisma.menuItemModifierGroup.create({ data: { businessId, itemId: sourceItem.id, groupId: group.id } });
     const copy = await duplicateMenu(user, businessId, menuId, branch);
     try {
       const linked = await prisma.branch.findFirstOrThrow({ where: { businessId, key: branch.key } });
       expect(linked).toMatchObject({ independentMenuId: copy.id, isActive: false });
       expect(copy.status).toBe('DRAFT');
+      const item = await prisma.menuItem.findFirstOrThrow({
+        where: { category: { menuId: copy.id }, nameAr: sourceItem.nameAr },
+        include: { modifiers: { include: { group: { include: { options: true } } } } },
+      });
+      const copiedGroup = item.modifiers.find(({ group }) => group.key.startsWith('branch-copy-size-copy'))?.group;
+      expect(copiedGroup?.id).not.toBe(group.id);
+      expect(copiedGroup?.options[0]?.priceDeltaMinor).toBe(300);
+      await prisma.modifierOption.update({ where: { id: copiedGroup!.options[0]!.id }, data: { priceDeltaMinor: 500 } });
+      expect(await prisma.modifierOption.findFirst({ where: { groupId: group.id } })).toMatchObject({ priceDeltaMinor: 300 });
+
       await publishMenu(user, businessId, copy.id);
       await prisma.branch.update({ where: { id: linked.id }, data: { isActive: true } });
       const [master, independent] = await Promise.all([

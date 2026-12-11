@@ -269,7 +269,7 @@ export async function updateBranch(
   branchId: string,
   input: BranchInput,
 ) {
-  const context = await requireTenantContext(user, businessId, 'MANAGER');
+  const context = await requireBranchContext(user, businessId, branchId, 'MANAGER');
 
   // `updateMany` with the tenant scope, not `update` by id: a branch id from
   // another tenant then matches nothing instead of being updated.
@@ -365,12 +365,12 @@ export async function updateMenu(
  * current version and would vanish from the public profile — which is exactly
  * the kind of flicker a printed QR must never produce (§125).
  */
-export async function publishMenu(user: AuthenticatedUser, businessId: string, menuId: string) {
-  const context = await requireTenantContext(user, businessId, 'EDITOR');
+export async function publishMenu(user: AuthenticatedUser, businessId: string, menuId: string, branchId?: string) {
+  const context = branchId ? await requireBranchContext(user, businessId, branchId, 'EDITOR') : await requireTenantContext(user, businessId, 'EDITOR');
 
   const version = await prisma.$transaction(async (tx) => {
     const menu = await tx.menu.findFirst({
-      where: { id: menuId, ...tenantScope(context) },
+      where: { id: menuId, ...tenantScope(context), ...(branchId ? { independentBranch: { id: branchId, businessId } } : {}) },
       select: { id: true, key: true },
     });
 
