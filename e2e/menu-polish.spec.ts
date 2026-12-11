@@ -21,7 +21,7 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${SABAH}?lang=ar`);
 
-    const chips = page.locator('[data-category-rail] > button');
+    const chips = page.locator('[data-category-rail] > button[aria-pressed]');
     const chip = chips.nth(2);
     await chip.click();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
