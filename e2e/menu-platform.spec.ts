@@ -9,7 +9,7 @@ import { openCommandPalette, signIn } from './support/admin';
 async function openBusiness(page: Page, publicId: string) {
   const search = await openCommandPalette(page);
   await search.fill(publicId);
-  await page.getByRole('option').first().click();
+  await page.getByRole('dialog', { name: 'Command palette' }).getByRole('option').first().click();
   await expect(page).toHaveURL(/\/admin\/businesses\/[^/]+$/);
   return new URL(page.url()).pathname.split('/')[3] as string;
 }

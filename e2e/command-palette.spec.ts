@@ -67,7 +67,7 @@ test.describe('the command palette', () => {
   test('offers destinations before anything is typed', async ({ page }) => {
     await page.keyboard.press('ControlOrMeta+k');
 
-    const options = page.getByRole('option');
+    const options = palette(page).getByRole('option');
     expect(await options.count()).toBeGreaterThan(3);
     await expect(page.getByRole('option', { name: /Create a business/ })).toBeVisible();
   });
@@ -78,7 +78,7 @@ test.describe('the command palette', () => {
     // The unfiltered list, so there is somewhere to move to. A query narrow
     // enough to leave one row makes every arrow press a no-op — correct
     // behaviour, and a useless thing to assert movement against.
-    const options = page.getByRole('option');
+    const options = palette(page).getByRole('option');
     await expect(options.first()).toHaveAttribute('aria-selected', 'true');
 
     await page.keyboard.press('ArrowDown');

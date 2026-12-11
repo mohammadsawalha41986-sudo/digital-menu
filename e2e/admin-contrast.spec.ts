@@ -123,7 +123,7 @@ test('the command palette reads at 4.5:1, highlighted row included', async ({ pa
 
   // The highlighted row inverts to accent-on-accent-ink; its hint text is the
   // part most likely to be left behind on a muted grey.
-  await expect(page.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('dialog', { name: 'Command palette' }).getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
 
   expect(await contrastFailures(page)).toEqual([]);
 });
