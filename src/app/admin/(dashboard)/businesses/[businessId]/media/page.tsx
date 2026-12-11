@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
 import { listMedia } from '@/server/media/service';
-import { TenantAccessError } from '@/server/tenancy/context';
+import { requireTenantContext, roleAtLeast, TenantAccessError } from '@/server/tenancy/context';
 import {
   assignMediaAction,
   backfillDerivativesAction,
@@ -14,6 +14,7 @@ import {
 } from '@/server/admin/media-actions';
 import { MediaLibrary } from './library';
 import { LinkImageForm } from './link-form';
+import { ActionForm } from '../../../components';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,13 @@ export default async function MediaPage({
     throw error;
   });
 
-  const media = await listMedia(user, businessId);
+  const [media, context] = await Promise.all([
+    listMedia(user, businessId),
+    requireTenantContext(user, businessId),
+  ]);
+  const missingImages = business.menus.flatMap(({ categories }) =>
+    categories.flatMap(({ items }) => items.filter((item) => item.imageMediaId === null && item.availability !== 'HIDDEN')),
+  );
 
   const itemCodes = business.menus.flatMap((menu) =>
     menu.categories.flatMap((category) => category.items.map((item) => item.itemCode)),
@@ -52,6 +59,31 @@ export default async function MediaPage({
       </header>
 
       <LinkImageForm action={linkMediaAction.bind(null, business.id, business.publicId)} />
+
+      {missingImages.length > 0 ? (
+        <section className="admin__panel" aria-labelledby="items-without-cover">
+          <h2 id="items-without-cover">أصناف بلا صورة رئيسية · Items without a cover image</h2>
+          {roleAtLeast(context.role, 'EDITOR') && media.length > 0 ? (
+            <ActionForm action={assignMediaAction.bind(null, business.id, business.publicId)} submitLabel="Assign cover image">
+              <input type="hidden" name="targetType" value="item" />
+              <label className="admin__field">الصنف · Item without cover image
+                <select className="admin__select" name="targetKey" required defaultValue="">
+                  <option value="" disabled>Choose an item</option>
+                  {missingImages.map((item) => <option key={item.id} value={item.itemCode}>{item.nameAr} · {item.itemCode}</option>)}
+                </select>
+              </label>
+              <label className="admin__field">الصورة · Library image
+                <select className="admin__select" name="mediaId" required defaultValue="">
+                  <option value="" disabled>Choose an image</option>
+                  {media.map((entry) => <option key={entry.id} value={entry.id}>{entry.altAr || entry.altEn || entry.originalName || entry.sourceUrl || entry.id}</option>)}
+                </select>
+              </label>
+            </ActionForm>
+          ) : (
+            <ul>{missingImages.map((item) => <li key={item.id}>{item.nameAr} · {item.itemCode}</li>)}</ul>
+          )}
+        </section>
+      ) : null}
 
       <MediaLibrary
         businessId={business.id}

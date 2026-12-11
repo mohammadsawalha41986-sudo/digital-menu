@@ -37,6 +37,7 @@ export interface BrandTokens {
   imageShape?: string;
   sectionOrder?: string[];
   offersInsideMenu?: boolean;
+  storefrontConfig?: unknown;
   heroEffect?: string;
   dishEffect?: string;
   backgroundStyle?: string;

@@ -160,21 +160,23 @@ export function DishDrawer({
         <button type="button" className="mg__icon" onClick={() => void close()} aria-label="Close">×</button>
       </header>
 
-      <div className="mg__drawer-status" aria-live="polite">
-        {status !== 'idle' ? <span className={`mg__status mg__status--${status}`}>{STATUS_TEXT[status]}{error ? ` — ${error}` : ''}</span> : <span className="admin__hint">كل التعديلات تُحفظ تلقائياً · Changes save automatically</span>}
-        {status === 'error' ? <button type="button" className="mg__retry" onClick={() => saves.retry(dish.id)}>إعادة المحاولة · Retry</button> : null}
-      </div>
-
-      {status === 'conflict' && current ? (
-        <div className="mg__conflict-box" role="alert">
-          <p>تغيّر هذا الصنف في مكان آخر، ولم نحفظ تعديلك. · This dish was changed elsewhere, and your edit was not saved.</p>
-          <p className="admin__hint">الآن: {current.nameAr} · {current.priceMinor === null ? 'no price' : formatMinorAsDecimal(current.priceMinor, currency)} {currency} · {current.availability}</p>
-          <div className="admin__actions">
-            <button type="button" className="admin__button admin__button--secondary" onClick={() => onTakeTheirs(dish.id)}>أخذ النسخة الحالية · Use theirs</button>
-            <button type="button" className="admin__button" onClick={() => saves.keepMine(dish.id)}>الإبقاء على تعديلي · Keep mine</button>
-          </div>
+      <div className="mg__drawer-feedback">
+        <div className="mg__drawer-status" aria-live="polite">
+          {status !== 'idle' ? <span className={`mg__status mg__status--${status}`}>{STATUS_TEXT[status]}{error ? ` — ${error}` : ''}</span> : <span className="admin__hint">كل التعديلات تُحفظ تلقائياً · Changes save automatically</span>}
+          {status === 'error' ? <button type="button" className="mg__retry" onClick={() => saves.retry(dish.id)}>إعادة المحاولة · Retry</button> : null}
         </div>
-      ) : null}
+
+        {status === 'conflict' && current ? (
+          <div className="mg__conflict-box" role="alert">
+            <p>تغيّر هذا الصنف في مكان آخر، ولم نحفظ تعديلك. · This dish was changed elsewhere, and your edit was not saved.</p>
+            <p className="admin__hint">الآن: {current.nameAr} · {current.priceMinor === null ? 'no price' : formatMinorAsDecimal(current.priceMinor, currency)} {currency} · {current.availability}</p>
+            <div className="admin__actions">
+              <button type="button" className="admin__button admin__button--secondary" onClick={() => onTakeTheirs(dish.id)}>أخذ النسخة الحالية · Use theirs</button>
+              <button type="button" className="admin__button" onClick={() => saves.keepMine(dish.id)}>الإبقاء على تعديلي · Keep mine</button>
+            </div>
+          </div>
+        ) : null}
+      </div>
 
       <div className="mg__drawer-body">
         <section className="mg__drawer-section" aria-label="Photo">

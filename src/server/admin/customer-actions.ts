@@ -23,6 +23,7 @@ export async function setOrderStatusAction(businessId: string, orderId: string, 
   const user = await requireUser();
   try {
     await setOrderStatus(user, businessId, orderId, status);
+    revalidatePath(`/admin/businesses/${businessId}/orders`);
     refresh(businessId);
     return { ok: true, message: 'تم تحديث حالة الطلب · Order updated' };
   } catch (error) {

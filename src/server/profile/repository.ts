@@ -2,6 +2,7 @@ import { discountedOptionPrice, isDiscountMode, isOfferSort, liveDiscount } from
 import { cache } from 'react';
 import { parsePublicId } from '@/lib/public-id';
 import { DEFAULT_LOCALE, isLocale } from '@/i18n/config';
+import { deliveryZoneName } from '@/lib/delivery';
 import { prisma } from '@/server/db/client';
 import { getStorage } from '@/server/storage';
 import { discountPercent, liveOfferWhere } from '@/server/offers/scheduling';
@@ -135,7 +136,7 @@ async function loadProfile(
       heroIntervalSec: true,
       deliveryLat: true,
       deliveryLng: true,
-      deliveryZones: { orderBy: { maxMeters: 'asc' }, select: { maxMeters: true, feeMinor: true } },
+      deliveryZones: { orderBy: { maxMeters: 'asc' }, select: { maxMeters: true, feeMinor: true, nameAr: true, nameEn: true } },
       offersSignupEnabled: true,
       offersSort: true,
       autoUpsell: true,
@@ -152,6 +153,8 @@ async function loadProfile(
           ctaLabelAr: true,
           ctaLabelEn: true,
           ctaUrl: true,
+          startsAt: true,
+          endsAt: true,
           overlay: true,
           focalX: true,
           focalY: true,
@@ -465,13 +468,19 @@ async function loadProfile(
         business.deliveryLat !== null && business.deliveryLng !== null
           ? { lat: Number(business.deliveryLat), lng: Number(business.deliveryLng) }
           : null,
-      zones: business.deliveryZones.map((zone) => ({ maxKm: zone.maxMeters / 1000, feeMinor: zone.feeMinor })),
+      zones: business.deliveryZones.map((zone) => ({ maxKm: zone.maxMeters / 1000, feeMinor: zone.feeMinor, ...deliveryZoneName(zone) })),
     },
     offersSort: isOfferSort(business.offersSort) ? business.offersSort : 'PERCENT',
     autoUpsell: business.autoUpsell,
     offersSignup: business.offersSignupEnabled,
     offersRefreshAt: await nextDiscountChange(business.id, sale.now),
+    heroRefreshAt: business.heroBanners
+      .flatMap(({ startsAt, endsAt }) => [startsAt, endsAt])
+      .filter((boundary): boundary is Date => boundary !== null && boundary > sale.now)
+      .sort((a, b) => a.getTime() - b.getTime())[0]?.toISOString() ?? null,
     heroBanners: business.heroBanners.flatMap((banner) => {
+      if (!internal.includeUnpublished &&
+        ((banner.startsAt && banner.startsAt > sale.now) || (banner.endsAt && banner.endsAt <= sale.now))) return [];
       const image = toImage(banner.media);
       if (!image) return [];
       const at = (x: number | null, y: number | null) => (x !== null && y !== null ? objectPosition({ x, y }) : null);
@@ -592,6 +601,7 @@ const BRAND_SELECT = {
   imageShape: true,
   sectionOrder: true,
   offersInsideMenu: true,
+  storefrontConfig: true,
   heroEffect: true,
   dishEffect: true,
   backgroundStyle: true,

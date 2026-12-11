@@ -7,6 +7,7 @@ import { prisma } from '@/server/db/client';
 import { diffFields, recordAudit } from '@/server/audit/log';
 import {
   TenantAccessError,
+  requireBranchContext,
   requireTenantContext,
   roleAtLeast,
   tenantScope,
@@ -926,7 +927,9 @@ export async function updateWorkingHours(
   target: { kind: 'business' } | { kind: 'branch'; branchId: string },
   hours: WorkingHours | null,
 ) {
-  const context = await requireTenantContext(user, businessId, 'MANAGER');
+  const context = target.kind === 'branch'
+    ? await requireBranchContext(user, businessId, target.branchId, 'MANAGER')
+    : await requireTenantContext(user, businessId, 'MANAGER');
 
   if (target.kind === 'business') {
     const updated = await prisma.business.update({

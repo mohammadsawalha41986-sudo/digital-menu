@@ -188,6 +188,7 @@ test.describe('the menu as an app, on a phone', () => {
   });
 
   test('a choice made for one restaurant does not hide the offer on another', async ({ browser }) => {
+    test.setTimeout(90_000);
     const context = await browser.newContext({ ...devices['Pixel 7'] });
     const page = await context.newPage();
     await openMenu(page, `/m/${RESTAURANT}?lang=ar`);

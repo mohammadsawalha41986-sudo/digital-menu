@@ -1,5 +1,9 @@
+import type { CustomerOrderStatus } from '@/generated/prisma/enums';
+import { nextOrderStatuses, ORDER_STATUS_LABELS } from '@/lib/order-status';
+import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
 import { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db/client';
+import { awardLoyaltyPoints } from '@/server/loyalty/service';
 import { recordAudit } from '@/server/audit/log';
 import { ValidationError } from '@/server/admin/business-service';
 import { requireTenantContext, type AuthenticatedUser } from '@/server/tenancy/context';
@@ -50,15 +54,42 @@ export interface CustomerDashboard {
   recentOrders: {
     id: string;
     createdAt: Date;
-    status: 'SENT' | 'CONFIRMED' | 'CANCELLED';
+    status: CustomerOrderStatus;
     orderType: string;
     customerName: string | null;
     customerPhone: string | null;
     tableNumber: string | null;
     totalMinor: number;
+    currency: string;
     deliveryFeeMinor: number;
     items: { nameAr: string; quantity: number }[];
   }[];
+}
+
+async function readRecentOrders(businessId: string, status?: CustomerOrderStatus) {
+  return prisma.customerOrder.findMany({
+    where: { businessId, ...(status ? { status } : {}) },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: RECENT_ORDERS,
+    select: {
+      id: true,
+      createdAt: true,
+      status: true,
+      orderType: true,
+      customerName: true,
+      customerPhone: true,
+      tableNumber: true,
+      currency: true,
+      totalMinor: true,
+      deliveryFeeMinor: true,
+      items: { select: { nameAr: true, quantity: true } },
+    },
+  });
+}
+
+export async function listRecentOrders(user: AuthenticatedUser, businessId: string, status?: CustomerOrderStatus) {
+  const context = await requireTenantContext(user, businessId, 'MANAGER');
+  return readRecentOrders(context.businessId, status);
 }
 
 export async function getCustomerDashboard(user: AuthenticatedUser, businessId: string, days: RangeDays): Promise<CustomerDashboard> {
@@ -89,23 +120,7 @@ export async function getCustomerDashboard(user: AuthenticatedUser, businessId: 
     prisma.$queryRaw<{ type: string; orders: bigint; sales: bigint }[]>(Prisma.sql`
       SELECT o."orderType" AS type, count(*) AS orders, coalesce(sum(o."totalMinor"), 0)::bigint AS sales
       FROM customer_orders o WHERE ${liveSql} GROUP BY 1 ORDER BY 2 DESC`),
-    prisma.customerOrder.findMany({
-      where: { businessId: id },
-      orderBy: { createdAt: 'desc' },
-      take: RECENT_ORDERS,
-      select: {
-        id: true,
-        createdAt: true,
-        status: true,
-        orderType: true,
-        customerName: true,
-        customerPhone: true,
-        tableNumber: true,
-        totalMinor: true,
-        deliveryFeeMinor: true,
-        items: { select: { nameAr: true, quantity: true } },
-      },
-    }),
+    readRecentOrders(id),
     prisma.$queryRaw<{ day: string; orders: bigint; sales: bigint }[]>(Prisma.sql`
       SELECT to_char((o."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${ZONE}, 'YYYY-MM-DD') AS day,
              count(*) AS orders, coalesce(sum(o."totalMinor"), 0)::bigint AS sales
@@ -213,48 +228,53 @@ export async function listCustomers(
   return rows.map((row) => ({ ...row, totalSpentMinor: Number(row.totalSpentMinor) }));
 }
 
-const STATUSES = ['SENT', 'CONFIRMED', 'CANCELLED'] as const;
-type OrderStatus = (typeof STATUSES)[number];
-
-/**
- * Marks an order confirmed, cancelled, or back to sent. A cancelled order
- * leaves its customer's count and total, and comes back if un-cancelled.
- */
+/** Updates an order and adjusts customer totals atomically if it crosses the cancellation boundary. */
 export async function setOrderStatus(user: AuthenticatedUser, businessId: string, orderId: string, status: string): Promise<void> {
   const context = await requireTenantContext(user, businessId, 'MANAGER');
-  if (!(STATUSES as readonly string[]).includes(status)) throw new ValidationError('Unknown order status.');
-  const next = status as OrderStatus;
+  if (!Object.hasOwn(ORDER_STATUS_LABELS, status)) throw new ValidationError('Unknown order status.');
+  const next = status as CustomerOrderStatus;
 
   await prisma.$transaction(async (tx) => {
     const order = await tx.customerOrder.findFirst({
       where: { id: orderId, businessId: context.businessId },
-      select: { id: true, status: true, customerId: true, totalMinor: true },
+      select: {
+        id: true, status: true, customerId: true, totalMinor: true, subtotalMinor: true, currency: true, orderType: true,
+        business: { select: { publicId: true } },
+      },
     });
     if (!order) throw new ValidationError('That order was not found.');
     if (order.status === next) return;
+    const asad = order.business.publicId === ASAD_MENU_ID;
+    if (!nextOrderStatuses(order.status, order.orderType, asad).includes(next)) {
+      throw new ValidationError('The current order status does not allow that change.');
+    }
 
-    // Changed only from the status just read: of two changes made at once, one
-    // wins and the other changes nothing, so a cancellation is counted once.
-    const { count } = await tx.customerOrder.updateMany({ where: { id: order.id, status: order.status }, data: { status: next } });
+    const { count } = await tx.customerOrder.updateMany({
+      where: { id: order.id, businessId: context.businessId, status: order.status },
+      data: { status: next },
+    });
     if (count === 0) return;
-    const leaving = next === 'CANCELLED' && order.status !== 'CANCELLED';
-    const returning = order.status === 'CANCELLED' && next !== 'CANCELLED';
-    if (order.customerId && (leaving || returning)) {
-      const sign = leaving ? -1 : 1;
-      await tx.customer.update({
-        where: { id: order.customerId },
-        data: { orderCount: { increment: sign }, totalSpentMinor: { increment: BigInt(sign * order.totalMinor) } },
+
+    if (asad && next === 'COMPLETED') await awardLoyaltyPoints(tx, { ...order, businessId: context.businessId });
+
+    const cancellationDelta = Number(order.status === 'CANCELLED') - Number(next === 'CANCELLED');
+    if (order.customerId && cancellationDelta !== 0) {
+      await tx.customer.updateMany({
+        where: { id: order.customerId, businessId: context.businessId },
+        data: {
+          orderCount: { increment: cancellationDelta },
+          totalSpentMinor: { increment: BigInt(cancellationDelta * order.totalMinor) },
+        },
       });
     }
-  });
 
-  await recordAudit({
-    action: 'order.status_changed',
-    entity: 'customer_order',
-    entityId: orderId,
-    businessId: context.businessId,
-    userId: user.id,
-    metadata: { status: next },
+    await tx.auditLog.create({
+      data: {
+        action: 'order.status_changed', entity: 'customer_order', entityId: order.id,
+        businessId: context.businessId, userId: user.id,
+        metadata: { previous: order.status, status: next },
+      },
+    });
   });
 }
 

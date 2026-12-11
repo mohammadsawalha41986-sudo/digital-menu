@@ -13,6 +13,9 @@ export interface MenuItem {
   calories?: number;
   descriptionAr?: string;
   descriptionEn?: string;
+  ingredientsAr?: string;
+  ingredientsEn?: string;
+  allergens?: string[];
   image?: string;
   /** WebP widths generated on upload, as a srcset; absent for fixtures. */
   imageSrcSet?: string;
@@ -29,6 +32,7 @@ export interface MenuItem {
   pairsWith?: string[];
   /** Marked new by the restaurant. */
   isNew?: boolean;
+  tags?: string[];
   /**
    * A live discount: `price` is already the sale price, this is what it was.
    * The same dish object is listed in its section and in the offers section,
@@ -82,7 +86,7 @@ export interface RestaurantInfo {
    * Delivery by distance. Fees are decimal amounts in the restaurant's currency,
    * like every other price in the cart. No zones: the restaurant confirms the fee.
    */
-  delivery: { origin: { lat: number; lng: number } | null; zones: { maxKm: number; fee: number }[] };
+  delivery: { origin: { lat: number; lng: number } | null; zones: { maxKm: number; fee: number; nameAr?: string; nameEn?: string }[] };
   /** The restaurant collects sign-ups for its offers: the sign-up card and the cart's opt-in box. */
   offersSignup: boolean;
   addressAr: string;

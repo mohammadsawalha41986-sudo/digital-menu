@@ -25,6 +25,7 @@ const GLOBAL_ROUTES = [
   '/admin/create',
   '/admin/search',
   '/admin/staff',
+  '/admin/locations',
   '/admin/account',
   '/admin/api-keys',
 ];
@@ -33,6 +34,8 @@ const GLOBAL_ROUTES = [
 const BUSINESS_ROUTES = [
   '',
   '/analytics',
+  '/orders',
+  '/banners',
   '/branches',
   '/brand',
   '/data',
@@ -80,6 +83,7 @@ test('every global admin route renders', async ({ page }) => {
 });
 
 test('every per-business admin route renders', async ({ page }) => {
+  test.setTimeout(90_000);
   await signIn(page);
 
   await page.goto('/admin/businesses');

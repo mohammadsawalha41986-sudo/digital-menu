@@ -253,6 +253,45 @@ describe.skipIf(!databaseReachable)('export → edit → import', () => {
     expect(parsed.rows).toHaveLength(2);
   });
 
+  it.each(['csv', 'xlsx'] as const)('round-trips bilingual catalogue content through %s', async (format) => {
+    const itemCode = 'BG-002';
+    const identity = { businessId_itemCode: { businessId, itemCode } };
+    const original = await prisma.menuItem.findUniqueOrThrow({ where: identity });
+    const content = {
+      nameAr: 'برجر لحم، مع الجبن',
+      nameEn: 'Beef burger, with "cheese"',
+      descriptionAr: 'خبز طازج\nمع صلصة خاصة',
+      descriptionEn: 'Fresh bun\nwith house sauce',
+    };
+    await prisma.menuItem.update({ where: identity, data: content });
+
+    try {
+      const exported = await exportMenu(user, businessId, { audience: 'admin', format });
+      await prisma.menuItem.update({
+        where: identity,
+        data: { nameAr: 'صنف', nameEn: null, descriptionAr: null, descriptionEn: null },
+      });
+      const { validation, result } = await importFile(exported.bytes, exported.fileName);
+      expect(validation.rows).toHaveLength(2);
+      expect(await prisma.menuItem.findUniqueOrThrow({ where: identity })).toMatchObject({
+        ...content,
+        id: original.id,
+        priceMinor: original.priceMinor,
+      });
+      await rollbackImport(user, businessId, result.batchId);
+    } finally {
+      await prisma.menuItem.update({
+        where: identity,
+        data: {
+          nameAr: original.nameAr,
+          nameEn: original.nameEn,
+          descriptionAr: original.descriptionAr,
+          descriptionEn: original.descriptionEn,
+        },
+      });
+    }
+  });
+
   it('omits internal item codes from a client export (§79)', async () => {
     const client = await exportMenu(user, businessId, { audience: 'client', format: 'xlsx' });
     const parsed = await parseSpreadsheet(client.bytes, client.fileName);

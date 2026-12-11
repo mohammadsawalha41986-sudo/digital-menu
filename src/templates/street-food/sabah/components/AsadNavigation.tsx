@@ -1,0 +1,64 @@
+'use client';
+
+import Link from 'next/link';
+
+import { House, LayoutGrid, ShoppingBag, Tag, Utensils } from 'lucide-react';
+import type { MenuCategory } from '../data/menuData';
+import type { Language } from '../types';
+
+export function AsadCategoryTiles({ categories, lang, onSelect, hrefFor }: {
+  categories: MenuCategory[];
+  lang: Language;
+  onSelect: (id: string) => void;
+  hrefFor: (id: string) => string | undefined;
+}) {
+  if (categories.length === 0) return null;
+  const ar = lang === 'ar';
+
+  return (
+    <section className="asad-directory" aria-labelledby="asad-directory-title">
+      <h2 id="asad-directory-title">{ar ? 'تصفّح الأقسام' : 'Browse categories'}</h2>
+      <ul className="asad-tiles">
+        {categories.map((category) => {
+          const href = hrefFor(category.id);
+          const content = <>
+            <span className="asad-tile-photo">
+              {category.image ? (
+                <img src={category.image} loading="lazy" decoding="async" alt="" onError={(event) => { event.currentTarget.hidden = true; }} />
+              ) : <Utensils aria-hidden="true" />}
+            </span>
+            <span>{ar ? category.nameAr : category.nameEn}</span>
+          </>;
+          return (
+            <li key={category.id}>
+              {href
+                ? <Link href={href} prefetch={false}>{content}</Link>
+                : <a href={`#${encodeURIComponent(category.id)}`} onClick={() => onSelect(category.id)}>{content}</a>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+export function AsadMobileNav({ lang, offersHref, cartCount, onOpenCart, homeHref }: {
+  lang: Language;
+  offersHref?: string;
+  homeHref?: string;
+  cartCount: number;
+  onOpenCart: () => void;
+}) {
+  const ar = lang === 'ar';
+  return (
+    <nav className="asad-dock" data-dock="mobile" aria-label={ar ? 'التنقل الرئيسي' : 'Main navigation'}>
+      <Link href={homeHref ?? '#asad-home'}><House aria-hidden="true" />{ar ? 'الرئيسية' : 'Home'}</Link>
+      <Link href={`${homeHref ?? ''}#menu-section`}><LayoutGrid aria-hidden="true" />{ar ? 'المنيو' : 'Menu'}</Link>
+      {offersHref ? <a href={offersHref}><Tag aria-hidden="true" />{ar ? 'العروض' : 'Offers'}</a> : null}
+      <button type="button" onClick={onOpenCart}>
+        <span className="asad-dock-cart"><ShoppingBag aria-hidden="true" />{cartCount > 0 ? <b>{cartCount}</b> : null}</span>
+        {ar ? 'السلة' : 'Cart'}
+      </button>
+    </nav>
+  );
+}

@@ -6,7 +6,9 @@ import { resolveTenantContext, roleAtLeast, TenantAccessError } from '@/server/t
 import { RANGES, getCustomerDashboard, listCustomers, readRange, type CustomerDashboard } from '@/server/customers/admin';
 import { formatMinorAsDecimal } from '@/lib/money';
 import { whatsappChatLink } from '@/lib/customers';
-import { CustomerRowActions, OffersSignupToggle, OrderStatusSelect } from './customer-controls';
+import { CustomerRowActions, OffersSignupToggle } from './customer-controls';
+import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
+import { OrderTable } from './order-table';
 import './customers.css';
 
 export const dynamic = 'force-dynamic';
@@ -25,13 +27,6 @@ const TYPE_LABELS: Record<string, string> = {
 
 const RANGE_LABELS: Record<number, string> = { 7: 'آخر 7 أيام', 30: 'آخر 30 يوماً', 90: 'آخر 90 يوماً' };
 
-const dateTime = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', {
-  timeZone: 'Asia/Riyadh',
-  day: 'numeric',
-  month: 'short',
-  hour: 'numeric',
-  minute: '2-digit',
-});
 const dateOnly = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'short', year: 'numeric' });
 
 function phoneText(phone: string): string {
@@ -285,44 +280,7 @@ export default async function CustomersPage({
             customers send them.
           </p>
         ) : (
-          <div className="admin__table-scroll">
-            <table className="admin__table cu__orders">
-              <thead>
-                <tr>
-                  <th scope="col">الوقت · Time</th>
-                  <th scope="col">العميل · Customer</th>
-                  <th scope="col">النوع · Type</th>
-                  <th scope="col">الأصناف · Items</th>
-                  <th scope="col">القيمة · Total</th>
-                  <th scope="col">الحالة · Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.recentOrders.map((order) => (
-                  <tr key={order.id} data-order-row={order.id} data-status={order.status}>
-                    <td>{dateTime.format(order.createdAt)}</td>
-                    <td>
-                      <span className="cu__who">{order.customerName ?? '—'}</span>
-                      {order.customerPhone ? (
-                        <a className="cu__phone" dir="ltr" href={whatsappChatLink(order.customerPhone)} target="_blank" rel="noreferrer">
-                          {phoneText(order.customerPhone)}
-                        </a>
-                      ) : null}
-                    </td>
-                    <td>
-                      {TYPE_LABELS[order.orderType] ?? order.orderType}
-                      {order.tableNumber ? ` · ${order.tableNumber}` : ''}
-                    </td>
-                    <td className="cu__items">{order.items.map((item) => `${item.nameAr} ×${item.quantity}`).join('، ')}</td>
-                    <td className="admin__numeric">{money(order.totalMinor)}</td>
-                    <td>
-                      <OrderStatusSelect businessId={businessId} orderId={order.id} status={order.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <OrderTable businessId={businessId} orders={data.recentOrders} asad={data.publicId === ASAD_MENU_ID} />
         )}
       </section>
 

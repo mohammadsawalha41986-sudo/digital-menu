@@ -3,12 +3,16 @@ import { WelcomeForm } from './welcome-form';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
-import { TenantAccessError } from '@/server/tenancy/context';
 import { listMedia } from '@/server/media/service';
 import { updateBrandAction, updateTemplateAction } from '@/server/admin/actions';
 import { resolveTemplate } from '@/templates/registry';
 import { PhotoLayoutPicker } from '../../../photo-layout-picker';
 import { BrandForm } from './brand-form';
+import { ActionForm } from '../../../components';
+import { requireTenantContext, roleAtLeast, TenantAccessError } from '@/server/tenancy/context';
+import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
+import { readStorefrontConfig, STOREFRONT_CONTROLS } from '@/templates/street-food/sabah/storefront-config';
+import { saveStorefrontAction } from '@/server/admin/storefront-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +35,9 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
   const logo = media.find((image) => image.id === business.logoMediaId) ?? null;
   const welcome = media.find((image) => image.id === business.welcomeMediaId) ?? null;
   const { definition, variant } = resolveTemplate(business.templateKey, business.variantKey);
+  const storefrontConfig = readStorefrontConfig(business.brandTheme?.storefrontConfig);
+  const canEditAsadHomepage = business.publicId === ASAD_MENU_ID &&
+    roleAtLeast((await requireTenantContext(user, business.id)).role, 'MANAGER');
   const previewUrl = `/admin/preview/${business.id}?lang=ar`;
 
   return (
@@ -47,6 +54,19 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
 
       <div className="design__layout">
         <div className="design__controls">
+          {canEditAsadHomepage ? (
+            <section className="admin__panel" aria-labelledby="storefront-settings">
+              <h2 id="storefront-settings" className="admin__panel-title">واجهة المنيو · Homepage</h2>
+              <ActionForm action={saveStorefrontAction.bind(null, business.id)} submitLabel="Save homepage settings" keepValues>
+                {STOREFRONT_CONTROLS.map(({ key, label }) => (
+                  <label className="admin__field" key={key}>
+                    <span><input type="checkbox" name={key} defaultChecked={storefrontConfig[key]} /> {label}</span>
+                  </label>
+                ))}
+              </ActionForm>
+            </section>
+          ) : null}
+
           <section className="admin__panel">
             <h2 className="admin__panel-title">1 · الشعار · Logo</h2>
             <div className="design__logo">

@@ -40,6 +40,8 @@ export default async function DeliveryPage({ params }: { params: Promise<{ busin
         origin={settings.origin}
         zones={settings.zones.map((zone) => ({
           maxKm: String(zone.maxKm),
+          nameAr: zone.nameAr,
+          nameEn: zone.nameEn,
           fee: formatMinorAsDecimal(zone.feeMinor, settings.currency),
         }))}
       />

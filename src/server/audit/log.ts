@@ -95,6 +95,7 @@ export type AuditAction =
   | 'category.display_style_updated'
   | 'ai.generated'
   | 'hero_banner.changed'
+  | 'channel_listing.updated'
   | 'user.signed_in';
 
 export interface AuditEntry {

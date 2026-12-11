@@ -51,7 +51,11 @@ function text(value: unknown, max: number): string | null {
 }
 
 /** Records an order sent from the menu. Returns the order id, or null when nothing was recorded. */
-export async function recordMenuOrder(publicId: string, input: MenuOrderInput): Promise<string | null> {
+export async function recordMenuOrder(
+  publicId: string,
+  input: MenuOrderInput,
+  verified?: { trackingTokenHash: string },
+): Promise<string | null> {
   if (!isOrderType(input.orderType) || !Array.isArray(input.items)) return null;
 
   const business = await prisma.business.findFirst({
@@ -84,13 +88,14 @@ export async function recordMenuOrder(publicId: string, input: MenuOrderInput): 
   const known = lines
     .map((line) => ({ ...line, dish: byCode.get(line.code) ?? byCode.get(line.code.toUpperCase()) }))
     .filter((line): line is typeof line & { dish: NonNullable<typeof line.dish> } => Boolean(line.dish))
-    .filter((line) => (line.totalMinor ?? 0) <= unitCeiling(line.dish.priceMinor) * line.qty);
-  if (known.length === 0) return null;
+    .filter((line) => verified || (line.totalMinor ?? 0) <= unitCeiling(line.dish.priceMinor) * line.qty);
+  if (known.length === 0 || (verified && known.length !== input.items.length)) return null;
 
   const subtotalMinor = known.reduce((sum, line) => sum + (line.totalMinor ?? 0), 0);
   // A delivery fee is at most the restaurant's own highest fee; with no zones the restaurant sets it later.
   const highestFee = business.deliveryZones[0]?.feeMinor ?? 0;
-  const feeMinor = input.orderType === 'delivery' ? Math.min(toMinorUnits(input.deliveryFee, currency) ?? 0, highestFee) : 0;
+  const requestedFee = toMinorUnits(input.deliveryFee, currency) ?? 0;
+  const feeMinor = input.orderType === 'delivery' ? (verified ? requestedFee : Math.min(requestedFee, highestFee)) : 0;
   const totalMinor = subtotalMinor + feeMinor;
   if (totalMinor > MAX_ORDER_MINOR) return null;
   const name = text(input.name, 80);
@@ -125,6 +130,7 @@ export async function recordMenuOrder(publicId: string, input: MenuOrderInput): 
       data: {
         businessId: business.id,
         customerId: customer?.id ?? null,
+        trackingTokenHash: verified?.trackingTokenHash,
         orderType: input.orderType as string,
         customerName: name,
         customerPhone: phone,

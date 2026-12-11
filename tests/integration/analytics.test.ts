@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@/generated/prisma/client';
 import { recordEvent, recordEventByPublicId } from '@/server/analytics/record';
+import { buildOrderReport } from '@/server/analytics/order-report';
 import { buildReport } from '@/server/analytics/report';
 import { resetEnvCache } from '@/lib/env';
 import { TenantAccessError, type AuthenticatedUser } from '@/server/tenancy/context';
@@ -200,5 +201,50 @@ describe.skipIf(!databaseReachable)('reporting', () => {
     await expect(buildReport(outsider, businessId, 'all')).rejects.toBeInstanceOf(
       TenantAccessError,
     );
+  });
+});
+
+
+describe.skipIf(!databaseReachable)('confirmed order performance', () => {
+  it('separates currencies and periods and excludes sent and cancelled orders from sales', async () => {
+    const now = new Date('2026-10-15T12:00:00Z');
+    const day = 86_400_000;
+    const order = (daysAgo: number, status: 'CONFIRMED' | 'CANCELLED' | 'SENT', currency: string, totalMinor: number, quantity: number) => prisma.customerOrder.create({
+      data: {
+        businessId, status, currency, totalMinor, subtotalMinor: totalMinor, orderType: 'takeaway',
+        itemCount: quantity, createdAt: new Date(now.getTime() - daysAgo * day),
+        items: { create: { businessId, itemCode: 'ANA-LATTE', nameAr: 'لاتيه', quantity, lineTotalMinor: totalMinor } },
+      },
+    });
+
+    const returning = await prisma.customer.create({ data: { businessId, phone: '966555000321' } });
+    const cancelledOnly = await prisma.customer.create({ data: { businessId, phone: '966555000322' } });
+    const current = await order(1, 'CONFIRMED', 'SAR', 3500, 3);
+    const cancelled = await order(4, 'CANCELLED', 'SAR', 9999, 99);
+    const firstVisit = await order(8, 'CONFIRMED', 'SAR', 1000, 1);
+    await prisma.customerOrder.updateMany({
+      where: { id: { in: [current.id, firstVisit.id] } },
+      data: { customerId: returning.id },
+    });
+    await prisma.customerOrder.update({ where: { id: cancelled.id }, data: { customerId: cancelledOnly.id } });
+    await prisma.analyticsEvent.createMany({
+      data: ['profile_view', 'branch_view', 'category_view', 'profile_view'].map((eventType, index) => ({
+        businessId, eventType, createdAt: new Date(now.getTime() - (index === 3 ? 9 : 1) * day),
+      })),
+    });
+    await order(2, 'CONFIRMED', 'AED', 1000, 1);
+    await order(3, 'CONFIRMED', 'SAR', 4900, 1);
+    await order(5, 'SENT', 'SAR', 9999, 99);
+
+    await expect(buildOrderReport(user, businessId, '7d', now)).resolves.toEqual({
+      confirmedCount: 3, cancelledCount: 1, previousConfirmed: 1,
+      orderToVisitRate: 1.5, returningCustomers: 1,
+      currencies: [
+        { currency: 'AED', totalMinor: 1000, averageMinor: 1000 },
+        { currency: 'SAR', totalMinor: 8400, averageMinor: 4200 },
+      ],
+      bestSellers: [{ key: 'ANA-LATTE', count: 5 }],
+    });
+    await expect(buildOrderReport(outsider, businessId, '7d', now)).rejects.toBeInstanceOf(TenantAccessError);
   });
 });

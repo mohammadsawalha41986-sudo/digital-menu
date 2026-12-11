@@ -79,6 +79,7 @@ model User {
   lastLoginAt DateTime?
 
   memberships       BusinessMembership[]
+  branchMemberships BranchMembership[]
   publishedMenues   MenuVersion[]        @relation("MenuVersionPublisher")
   auditLogs         AuditLog[]
   uploadedFiles     PublicFileVersion[]
@@ -174,6 +175,8 @@ model Business {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  loyaltyProgram LoyaltyProgram?
+  loyaltyEntries LoyaltyEntry[]
   memberships         BusinessMembership[]
   brandTheme          BrandTheme?
   linkChecks          LinkCheck[]
@@ -234,6 +237,21 @@ model BusinessMembership {
   @@map("business_memberships")
 }
 
+/// Access to an individual branch without granting access to the restaurant.
+model BranchMembership {
+  userId    String
+  branchId  String
+  role      BusinessRole @default(VIEWER)
+  createdAt DateTime     @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@id([userId, branchId])
+  @@index([branchId])
+  @@map("branch_memberships")
+}
+
 /// Visual identity — the *theme* half of template/theme separation (GOALS I6).
 /// These values are emitted as CSS custom properties at render time; no
 /// component hard-codes a business colour.
@@ -276,6 +294,7 @@ model BrandTheme {
   /// Offers shown inside the menu (after the second category) rather than
   /// in their own place in sectionOrder.
   offersInsideMenu Boolean  @default(true)
+  storefrontConfig Json?
   /// slide | fade | zoom | pan | flip | story
   heroEffect       String   @default("slide")
   /// none | zoom | kenburns | shine | float | tilt
@@ -507,6 +526,9 @@ model HeroBanner {
   /// Darkening behind the text, 0-60 (%). 0 shows the photo as it is.
   overlay Int @default(0)
 
+  startsAt DateTime?
+  endsAt   DateTime?
+
   /// Crop points, 0-1, for wide screens and for phones; one photo, two crops.
   focalX       Float?
   focalY       Float?
@@ -553,6 +575,7 @@ model Branch {
 
   business  Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
   overrides BranchItemOverride[]
+  memberships BranchMembership[]
   qrCodes   QrCode[]
 
   @@unique([businessId, key])
@@ -698,6 +721,7 @@ model MenuItem {
   business  Business                @relation(fields: [businessId], references: [id], onDelete: Cascade)
   image     Media?                  @relation(fields: [imageMediaId], references: [id], onDelete: SetNull)
   gallery   MenuItemImage[]
+  channelListings ChannelListing[]
   overrides BranchItemOverride[]
   modifiers MenuItemModifierGroup[]
 
@@ -705,6 +729,46 @@ model MenuItem {
   @@index([categoryId, sortOrder])
   @@index([businessId, availability])
   @@map("menu_items")
+}
+
+/// Commercial terms for an item on one sales channel. The item owns tenant
+/// scope. These records are separate from the prices served by the public menu.
+model ChannelListing {
+  itemId String
+  channel String
+  priceMinor Int
+  available Boolean @default(true)
+  discountMinor Int
+  deliveryMinor Int
+  fixedPaymentMinor Int
+  commissionBps Int
+  paymentBps Int
+  feeTaxBps Int
+  updatedAt DateTime @updatedAt
+
+  item MenuItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  priceHistory ChannelPriceHistory[]
+
+  @@id([itemId, channel])
+  @@index([channel])
+  @@map("channel_listings")
+}
+
+/// The listing owns tenant scope; retain the currency used for each change.
+model ChannelPriceHistory {
+  id            String   @id @default(cuid())
+  itemId        String
+  channel       String
+  currency      String
+  previousMinor Int?
+  priceMinor    Int
+  changedAt     DateTime @default(now())
+
+  listing ChannelListing @relation(fields: [itemId, channel], references: [itemId, channel], onDelete: Cascade)
+
+  @@index([itemId, channel, changedAt])
+  @@map("channel_price_history")
 }
 
 model MenuItemImage {
@@ -1508,6 +1572,8 @@ model DeliveryZone {
   businessId String
   maxMeters  Int
   feeMinor   Int
+  nameAr     String?
+  nameEn     String?
   createdAt  DateTime @default(now())
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
@@ -1526,6 +1592,10 @@ enum CustomerOrderStatus {
   SENT
   CONFIRMED
   CANCELLED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  COMPLETED
 }
 
 /// A restaurant's customer, one per phone number. Created by an order that
@@ -1548,6 +1618,7 @@ model Customer {
   /// Sum of non-cancelled orders, in minor units of the business currency.
   /// BIGINT: a running total, so it never overflows however long it runs.
   totalSpentMinor BigInt    @default(0)
+  loyaltyPoints Int @default(0)
   lastOrderAt     DateTime?
 
   createdAt DateTime @default(now())
@@ -1555,6 +1626,7 @@ model Customer {
 
   business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
   orders   CustomerOrder[]
+  loyaltyEntries LoyaltyEntry[]
 
   @@unique([businessId, phone])
   @@index([businessId, marketingOptIn])
@@ -1568,6 +1640,7 @@ model CustomerOrder {
   id         String              @id @default(cuid())
   businessId String
   customerId String?
+  trackingTokenHash String? @unique
   status     CustomerOrderStatus @default(SENT)
 
   /// takeaway, dineIn or delivery.
@@ -1610,4 +1683,37 @@ model CustomerOrderItem {
   @@index([orderId])
   @@index([businessId, itemCode])
   @@map("customer_order_items")
+}
+
+
+model LoyaltyProgram {
+  businessId      String @id
+  currency        String
+  enabled         Boolean @default(false)
+  spendStepMinor  Int
+  pointsPerStep   Int
+  rewardCost      Int
+  rewardName      String
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("loyalty_programs")
+}
+
+model LoyaltyEntry {
+  id          String @id @default(cuid())
+  businessId  String
+  customerId  String
+  reference   String
+  pointsDelta Int
+  rewardName  String?
+  createdAt   DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, reference])
+  @@index([businessId, createdAt])
+  @@index([customerId])
+  @@map("loyalty_entries")
 }

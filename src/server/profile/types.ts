@@ -212,7 +212,7 @@ export interface PublicSeo {
 export interface PublicDelivery {
   origin: { lat: number; lng: number } | null;
   /** Nearest first. The farthest band is the delivery limit. */
-  zones: { maxKm: number; feeMinor: number }[];
+  zones: { maxKm: number; feeMinor: number; nameAr?: string; nameEn?: string }[];
 }
 
 export interface PublicProfile {
@@ -249,6 +249,8 @@ export interface PublicProfile {
    * templates need no special case: they render the menus they are given.
    */
   activeMenuKey: string | null;
+  storefrontCategory?: string;
+  storefrontItem?: string;
 
   menus: PublicMenu[];
   offers: PublicOffer[];
@@ -269,6 +271,7 @@ export interface PublicProfile {
   autoUpsell?: boolean;
   /** The next instant a discount starts or ends (ISO), so an open page can refresh. */
   offersRefreshAt?: string | null;
+  heroRefreshAt?: string | null;
   downloads: PublicDownload[];
 }
 

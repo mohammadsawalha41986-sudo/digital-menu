@@ -12,7 +12,7 @@ import { toLatinDigits, type LatLng } from '@/lib/delivery';
 export interface DeliveryFormInput {
   lat: string;
   lng: string;
-  zones: { maxKm: string; fee: string }[];
+  zones: { maxKm: string; fee: string; nameAr?: string; nameEn?: string }[];
 }
 
 export type DeliveryResult = { ok: true; message: string } | { ok: false; error: string };
@@ -43,12 +43,12 @@ export async function saveDeliveryAction(businessId: string, input: DeliveryForm
 
     const zones: DeliveryZoneInput[] = [];
     for (const [index, row] of input.zones.entries()) {
-      if (!row.maxKm.trim() && !row.fee.trim()) continue; // an empty row the owner added and left
+      if (!row.maxKm.trim() && !row.fee.trim() && !row.nameAr?.trim() && !row.nameEn?.trim()) continue; // an empty row the owner added and left
       const maxKm = readNumber(row.maxKm);
       if (maxKm === null) return { ok: false, error: `Band ${index + 1}: enter the distance in km, for example 3 or 2.5.` };
       const feeMinor = parsePriceToMinor(row.fee, currency);
       if (feeMinor === null) return { ok: false, error: `Band ${index + 1}: enter the fee, or 0 for free delivery.` };
-      zones.push({ maxKm, feeMinor });
+      zones.push({ maxKm, feeMinor, nameAr: row.nameAr, nameEn: row.nameEn });
     }
 
     const { publicId } = await saveDeliverySettings(user, businessId, { origin, zones });

@@ -445,7 +445,10 @@ export async function updateDish(
     // Only the row whose version we checked: a second writer makes this update match nothing.
     const result = await tx.menuItem.updateMany({
       where: { id: itemId, ...tenantScope(context), updatedAt: current.updatedAt },
-      data: data as Parameters<typeof tx.menuItem.updateMany>[0]['data'],
+      data: {
+        ...(data as Parameters<typeof tx.menuItem.updateMany>[0]['data']),
+        updatedAt: new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1)),
+      },
     });
     if (result.count === 0) {
       const latest = await tx.menuItem.findFirst({ where: { id: itemId, ...tenantScope(context) } });

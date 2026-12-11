@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
+
 import React, { useState } from 'react';
 import { currencyUnit, formatAmount } from '../money';
-import { useSabah } from '../context';
+import { useDishControlsReady, useSabah } from '../context';
 import { Plus, Flame, Sparkles, UtensilsCrossed } from 'lucide-react';
 import type { MenuItem } from '../data/menuData';
 import type { Language } from '../types';
@@ -48,7 +50,9 @@ export const MenuItemCard: React.FC<MenuItemCardProps> = ({
   priority = false,
   sizes,
 }) => {
-  const { currency } = useSabah().info;
+  const { info: { currency }, itemHref } = useSabah();
+  const detail = itemHref?.(item.id);
+  const controlsReady = useDishControlsReady();
   const isAr = lang === 'ar';
   // A photo that cannot be loaded gives way to a plain brand-tinted frame.
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -143,7 +147,7 @@ export const MenuItemCard: React.FC<MenuItemCardProps> = ({
           <h3
             className={`${wide ? 'text-lg sm:text-xl' : 'text-base sm:text-lg'} min-w-0 break-words font-bold text-white group-hover:text-amber-300 transition-colors leading-snug line-clamp-2`}
           >
-            {name}
+            {detail ? <Link className="asad-item-link" href={detail} prefetch={false}>{name}</Link> : name}
           </h3>
           {/* A dish without a photo has no image corner for the badge: it sits here instead. */}
           {!item.image && item.sale ? <SaleBadge item={item} isAr={isAr} /> : null}
@@ -215,6 +219,7 @@ export const MenuItemCard: React.FC<MenuItemCardProps> = ({
             <button
               type="button"
               onClick={() => onSelect(item)}
+              disabled={!controlsReady}
               aria-label={actionLabel}
               className={`sf-card__action inline-flex shrink-0 items-center justify-center gap-1.5 h-11 ${
                 compact ? 'w-11 rounded-full sm:w-auto sm:rounded-xl sm:px-4' : 'px-4 rounded-xl'

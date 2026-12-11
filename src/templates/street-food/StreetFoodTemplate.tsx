@@ -1,4 +1,5 @@
 import SabahApp from './sabah/SabahApp';
+import { readStorefrontConfig } from './sabah/storefront-config';
 import { profileToSabah } from './profile-to-sabah';
 import { renderQr } from '@/server/qr/service';
 import { menuTone } from '@/design/brand';
@@ -49,9 +50,15 @@ async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; l
       imageLayout={IMAGE_LAYOUTS[profile.variantKey] ?? 'grid'}
       initialLang={locale}
       publicId={profile.publicId}
+      branchKey={profile.activeBranchKey ?? undefined}
+      branches={profile.branches.map(({ key, nameAr, nameEn }) => ({ key, nameAr, nameEn }))}
+      menuKey={profile.activeMenuKey ?? undefined}
+      categoryPage={profile.storefrontCategory}
+      itemPage={profile.storefrontItem}
       offers={offers}
       sectionOrder={profile.brand.sectionOrder}
       offersInsideMenu={profile.brand.offersInsideMenu ?? true}
+      storefrontConfig={readStorefrontConfig(profile.brand.storefrontConfig)}
       heroEffect={profile.brand.heroEffect}
       heroIntervalMs={heroIntervalMs}
       offersSort={offersSort}

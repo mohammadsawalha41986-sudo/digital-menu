@@ -74,7 +74,7 @@ export function createZip(files: { name: string; content: string | Buffer }[]): 
 
     const central = Buffer.alloc(46);
     central.writeUInt32LE(CENTRAL_HEADER, 0);
-    central.writeUInt16LE(20, 4); // version made by
+    central.writeUInt16LE(0x0314, 4); // ZIP 2.0, Unix creator
     central.writeUInt16LE(20, 6); // version needed
     central.writeUInt16LE(0x0800, 8);
     central.writeUInt16LE(8, 10);
@@ -88,7 +88,7 @@ export function createZip(files: { name: string; content: string | Buffer }[]): 
     central.writeUInt16LE(0, 32); // comment
     central.writeUInt16LE(0, 34); // disk
     central.writeUInt16LE(0, 36); // internal attrs
-    central.writeUInt32LE(0, 38); // external attrs
+    central.writeUInt32LE(0o100644 << 16 >>> 0, 38); // regular file, mode 0644
     central.writeUInt32LE(offset, 42);
 
     centrals.push(central, name);

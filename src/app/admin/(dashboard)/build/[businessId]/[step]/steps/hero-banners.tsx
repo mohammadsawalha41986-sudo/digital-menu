@@ -23,6 +23,8 @@ export interface BannerView {
   ctaLabelAr: string;
   ctaLabelEn: string;
   ctaUrl: string;
+  startsLocal: string;
+  endsLocal: string;
   overlay: number;
   focalX: number | null;
   focalY: number | null;
@@ -66,12 +68,14 @@ export function HeroBanners({
   intervalSec,
   max,
   actions,
+  readOnly = false,
 }: {
   banners: BannerView[];
   library: { id: string; thumb: string; name: string }[];
   intervalSec: number;
   max: number;
   actions: BannerActions;
+  readOnly?: boolean;
 }) {
   const [addState, add, adding] = useActionState(actions.add, {});
   const [uploadState, upload, uploading] = useActionState(actions.upload, {});
@@ -89,6 +93,21 @@ export function HeroBanners({
     startTransition(() => upload(data));
     if (file.current) file.current.value = '';
   };
+
+  if (readOnly) return (
+    <section className="build__card hero-banners" aria-label="Hero banners">
+      {banners.length ? <ul className="hero-banners__list">
+        {banners.map((banner) => (
+          <li key={banner.id}>
+            <strong>{banner.headingAr || banner.headingEn || 'بانر · Banner'}</strong>
+            <p>{banner.isVisible ? 'ظاهر · Visible' : 'مخفي · Hidden'}</p>
+            {banner.startsLocal ? <p>بداية الحملة · Campaign starts {banner.startsLocal.replace('T', ' ')}</p> : null}
+            {banner.endsLocal ? <p>نهاية الحملة · Campaign ends {banner.endsLocal.replace('T', ' ')}</p> : null}
+          </li>
+        ))}
+      </ul> : <p>لا توجد بنرات · No banners</p>}
+    </section>
+  );
 
   return (
     <section className="build__card hero-banners" aria-label="Hero banners" data-hero-banners="">
@@ -302,6 +321,14 @@ function BannerEditor({
           <label className="admin__field">
             <span>رابط الزر · Button link</span>
             <input className="admin__input" name="ctaUrl" dir="ltr" placeholder="https://… / tel:… / #menu-section" defaultValue={banner.ctaUrl} />
+          </label>
+          <label className="admin__field">
+            <span>بداية الحملة · Campaign starts</span>
+            <input className="admin__input" type="datetime-local" name="startsLocal" dir="ltr" defaultValue={banner.startsLocal} />
+          </label>
+          <label className="admin__field">
+            <span>نهاية الحملة · Campaign ends</span>
+            <input className="admin__input" type="datetime-local" name="endsLocal" dir="ltr" defaultValue={banner.endsLocal} />
           </label>
           <label className="admin__field">
             <span>

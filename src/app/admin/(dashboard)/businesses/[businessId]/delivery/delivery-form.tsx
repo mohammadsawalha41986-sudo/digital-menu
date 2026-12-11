@@ -9,6 +9,8 @@ import './delivery.css';
 interface Row {
   maxKm: string;
   fee: string;
+  nameAr?: string;
+  nameEn?: string;
 }
 
 const MAX_ROWS = 10;
@@ -160,6 +162,7 @@ export function DeliveryForm({
           <table className="admin__table dl__table">
             <thead>
               <tr>
+                <th scope="col">اسم المنطقة · Zone name</th>
                 <th scope="col">حتى (كم) · Up to (km)</th>
                 <th scope="col">الرسوم ({currency}) · Fee</th>
                 <th scope="col" aria-label="حذف · Remove" />
@@ -168,6 +171,16 @@ export function DeliveryForm({
             <tbody>
               {rows.map((row, index) => (
                 <tr key={index} data-delivery-band={index}>
+                  <td>
+                    <input className="admin__input" dir="rtl" maxLength={100}
+                      aria-label={`اسم المنطقة ${index + 1}`}
+                      value={row.nameAr ?? ''} onChange={(event) => updateRow(index, { nameAr: event.target.value })}
+                      placeholder="العربية" />
+                    <input className="admin__input" dir="ltr" maxLength={100}
+                      aria-label={`English zone name, band ${index + 1}`}
+                      value={row.nameEn ?? ''} onChange={(event) => updateRow(index, { nameEn: event.target.value })}
+                      placeholder="English" />
+                  </td>
                   <td>
                     <input
                       className="admin__input"

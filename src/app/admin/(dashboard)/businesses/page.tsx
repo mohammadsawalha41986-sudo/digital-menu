@@ -191,7 +191,7 @@ function StatTile({
   );
 }
 
-export function StatusBadge({ status }: { status: string }) {
+function StatusBadge({ status }: { status: string }) {
   const modifier = status.toLowerCase();
   return <span className={`admin__badge admin__badge--${modifier}`}>{status}</span>;
 }

@@ -13,6 +13,8 @@ import {
   setPlatformRole,
   setStaffActive,
 } from './user-service';
+import { setBranchAccess } from './branch-access';
+import { TenantAccessError } from '@/server/tenancy/context';
 import { ValidationError } from './business-service';
 import { formDataToObject } from './validation';
 import type { ActionState } from './actions';
@@ -184,4 +186,28 @@ export async function changePasswordAction(
     await changeOwnPassword(actor, parsed.data.currentPassword, parsed.data.newPassword);
     return 'Password changed';
   });
+}
+
+
+const branchAccessSchema = z.object({
+  userId: z.string().min(1),
+  branchId: z.string().min(1),
+  operation: z.enum(['VIEWER', 'MANAGER', 'revoke']),
+});
+
+export async function setBranchAccessAction(_previous: ActionState, form: FormData): Promise<ActionState> {
+  const actor = await requireUser();
+  const parsed = branchAccessSchema.safeParse(formDataToObject(form));
+  if (!parsed.success) return { error: 'Choose a staff member, a branch and an access level.' };
+
+  const { userId, branchId, operation } = parsed.data;
+  try {
+    await setBranchAccess(actor, userId, branchId, operation === 'revoke' ? null : operation);
+  } catch (error) {
+    if (error instanceof TenantAccessError) return { error: 'Staff member or branch not available.' };
+    throw error;
+  }
+  revalidatePath('/admin/staff');
+  revalidatePath('/admin/locations');
+  return { ok: true, message: operation === 'revoke' ? 'Branch access revoked.' : 'Branch access saved.' };
 }

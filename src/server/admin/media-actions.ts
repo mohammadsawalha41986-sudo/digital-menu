@@ -394,6 +394,7 @@ export async function uploadHeroBannerAction(
     });
     await addHeroBanner(user, businessId, media.id);
     revalidatePath(`/admin/build/${businessId}`, 'layout');
+    revalidatePath(`/admin/businesses/${businessId}/banners`);
     revalidatePath(`/m/${publicId}`);
     invalidateProfile(publicId);
     return { ok: true, message: 'Banner added' };

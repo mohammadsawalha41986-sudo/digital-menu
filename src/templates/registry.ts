@@ -1,3 +1,5 @@
+import { DEFAULT_TEMPLATE_KEY } from './default-template';
+export { DEFAULT_TEMPLATE_KEY } from './default-template';
 import { StreetFoodTemplate } from './street-food/StreetFoodTemplate';
 import type { ResolvedTemplate, TemplateDefinition } from './types';
 
@@ -17,7 +19,7 @@ import type { ResolvedTemplate, TemplateDefinition } from './types';
  */
 
 const STREET_FOOD: TemplateDefinition = {
-  key: 'street-food',
+  key: DEFAULT_TEMPLATE_KEY,
   label: 'Restaurant menu',
   description:
     'Photo-led hero slides, a category chip rail, search and filters, an item sheet, a cart that hands the order to WhatsApp, location and QR.',
@@ -31,7 +33,6 @@ const STREET_FOOD: TemplateDefinition = {
 
 const TEMPLATES: readonly TemplateDefinition[] = [STREET_FOOD];
 
-export const DEFAULT_TEMPLATE_KEY = STREET_FOOD.key;
 export const DEFAULT_VARIANT_KEY = 'a';
 
 export function listTemplates(): readonly TemplateDefinition[] {

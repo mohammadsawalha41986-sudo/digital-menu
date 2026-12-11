@@ -26,6 +26,7 @@ const PAGE_LABELS: Record<string, string> = {
   upsell: 'الاقتراحات · Upsell',
   sections: 'الأقسام · Sections',
   design: 'التصميم · Design',
+  banners: 'البنرات · Banners',
   discounts: 'الخصومات · Discounts',
   offers: 'العروض · Offers',
   hours: 'أوقات العمل · Hours',
@@ -41,6 +42,8 @@ const PAGE_LABELS: Record<string, string> = {
   studio: 'الاستوديو · Studio',
   template: 'القالب · Template',
   customers: 'العملاء والطلبات · Customers',
+  orders: 'الطلبات · Orders',
+  loyalty: 'الولاء · Loyalty',
 };
 
 interface Tab {
@@ -71,9 +74,11 @@ function tabsFor(id: string): Tab[] {
     { key: 'delivery', label: 'التوصيل · Delivery', href: `${base}/delivery`, active: (p) => within(p, `${base}/delivery`) },
     { key: 'sections', label: 'الأقسام · Sections', href: `${base}/sections`, active: (p) => within(p, `${base}/sections`) },
     { key: 'design', label: 'التصميم · Design', href: `${base}/design`, active: (p) => within(p, `${base}/design`) },
+    { key: 'banners', label: 'البنرات · Banners', href: `${base}/banners`, active: (p) => within(p, `${base}/banners`) },
     { key: 'publish', label: 'النشر · Publish', href: `${build}/review`, active: (p) => within(p, `${build}/review`) },
     { key: 'qr', label: 'QR', href: `${base}/qr`, active: (p) => within(p, `${base}/qr`) },
     { key: 'analytics', label: 'الإحصائيات · Analytics', href: `${base}/analytics`, active: (p) => within(p, `${base}/analytics`) },
+    { key: 'orders', label: 'الطلبات · Orders', href: `${base}/orders`, active: (p) => within(p, `${base}/orders`) },
     { key: 'customers', label: 'العملاء والطلبات · Customers', href: `${base}/customers`, active: (p) => within(p, `${base}/customers`) },
   ];
 }
@@ -82,10 +87,12 @@ export function RestaurantNav({
   businessId,
   name,
   live,
+  asad = false,
 }: {
   businessId: string;
   name: string;
   live: boolean;
+  asad?: boolean;
 }) {
   const pathname = usePathname();
   const base = `/admin/businesses/${businessId}`;
@@ -133,7 +140,10 @@ export function RestaurantNav({
       </div>
 
       <ul className="rnav__tabs">
-        {tabsFor(businessId).map((tab) => {
+        {[
+    ...tabsFor(businessId),
+    ...(asad ? [{ key: 'loyalty', label: PAGE_LABELS.loyalty, href: `${base}/loyalty`, active: (path: string) => within(path, `${base}/loyalty`) }] : []),
+  ].map((tab) => {
           const active = tab.active(pathname);
           return (
             <li key={tab.key}>

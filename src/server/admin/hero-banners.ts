@@ -1,5 +1,7 @@
 import { prisma } from '@/server/db/client';
 import { recordAudit } from '@/server/audit/log';
+import { parseWorkingHours } from '@/server/business/hours';
+import { formatLocalDateTime, parseLocalDateTime } from '@/server/offers/datetime';
 import { requireTenantContext, TenantAccessError, type AuthenticatedUser } from '@/server/tenancy/context';
 import { ValidationError } from './business-service';
 
@@ -21,6 +23,8 @@ export interface BannerFields {
   ctaUrl?: string | null;
   overlay?: number;
   isVisible?: boolean;
+  startsLocal?: string;
+  endsLocal?: string;
   focalX?: number | null;
   focalY?: number | null;
   mobileFocalX?: number | null;
@@ -95,9 +99,31 @@ export async function addHeroBanner(user: AuthenticatedUser, businessId: string,
 
 export async function updateHeroBanner(user: AuthenticatedUser, businessId: string, id: string, fields: BannerFields) {
   const context = await requireTenantContext(user, businessId, 'EDITOR');
-  await bannerOf(context.businessId, id);
+  const current = await bannerOf(context.businessId, id);
   const overlay = Math.round(Number(fields.overlay ?? 0));
   if (!Number.isFinite(overlay) || overlay < 0 || overlay > 60) throw new ValidationError('Overlay must be between 0 and 60');
+
+  let startsAt = current.startsAt;
+  let endsAt = current.endsAt;
+  if (fields.startsLocal !== undefined || fields.endsLocal !== undefined) {
+    const business = await prisma.business.findUniqueOrThrow({
+      where: { id: context.businessId }, select: { workingHours: true },
+    });
+    const timezone = parseWorkingHours(business.workingHours)?.timezone ?? 'Asia/Riyadh';
+    const parse = (value: string) => {
+      if (!value) return null;
+      const instant = parseLocalDateTime(value, timezone);
+      if (!instant || formatLocalDateTime(instant, timezone) !== value) {
+        throw new ValidationError('Invalid campaign date · تاريخ الحملة غير صالح');
+      }
+      return instant;
+    };
+    if (fields.startsLocal !== undefined) startsAt = parse(fields.startsLocal);
+    if (fields.endsLocal !== undefined) endsAt = parse(fields.endsLocal);
+    if (startsAt && endsAt && startsAt >= endsAt) {
+      throw new ValidationError('End the campaign after it starts · نهاية الحملة يجب أن تكون بعد بدايتها');
+    }
+  }
 
   const banner = await prisma.heroBanner.update({
     where: { id },
@@ -111,6 +137,8 @@ export async function updateHeroBanner(user: AuthenticatedUser, businessId: stri
       ctaUrl: safeBannerLink(fields.ctaUrl),
       overlay,
       isVisible: fields.isVisible ?? true,
+      startsAt: fields.startsLocal === undefined ? undefined : startsAt,
+      endsAt: fields.endsLocal === undefined ? undefined : endsAt,
       focalX: point(fields.focalX),
       focalY: point(fields.focalY),
       mobileFocalX: point(fields.mobileFocalX),
@@ -123,7 +151,7 @@ export async function updateHeroBanner(user: AuthenticatedUser, businessId: stri
     entityId: context.businessId,
     businessId: context.businessId,
     userId: user.id,
-    metadata: { updated: id },
+    metadata: { updated: id, startsAt: startsAt?.toISOString() ?? null, endsAt: endsAt?.toISOString() ?? null },
   });
   return banner;
 }

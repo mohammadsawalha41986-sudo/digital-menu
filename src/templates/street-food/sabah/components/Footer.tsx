@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React from 'react';
 import { MapPin, Phone, MessageCircle, Clock, ExternalLink } from 'lucide-react';
 import { useSabah } from '../context';
@@ -8,10 +9,12 @@ import type { Language } from '../types';
 
 interface FooterProps {
   lang: Language;
+  categoryHref?: (key: string) => string;
+  topHref?: string;
   onOpenQr: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ lang, onOpenQr }) => {
+export const Footer: React.FC<FooterProps> = ({ lang, onOpenQr, categoryHref, topHref = "#hero" }) => {
   const { info: RESTAURANT_INFO, logoUrl, categories: MENU_CATEGORIES } = useSabah();
   const isAr = lang === 'ar';
 
@@ -59,12 +62,13 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenQr }) => {
             <ul className="flex flex-wrap gap-2 font-medium">
               {MENU_CATEGORIES.slice(0, 8).map((cat) => (
                 <li key={cat.id}>
-                  <a
-                    href={`#${cat.id}`}
+                  <Link
+                    href={categoryHref?.(cat.id) ?? `#${cat.id}`}
+                    prefetch={categoryHref ? false : undefined}
                     className="inline-block rounded-full border border-emerald-950 bg-stone-900/60 px-3 py-1.5 text-xs font-bold text-stone-200 transition-colors hover:border-amber-500/60 hover:text-amber-400"
                   >
                     {isAr ? cat.nameAr : cat.nameEn}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -143,7 +147,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenQr }) => {
             © {new Date().getFullYear()} {isAr ? RESTAURANT_INFO.nameAr : RESTAURANT_INFO.nameEn}. {isAr ? 'جميع الحقوق محفوظة' : 'All rights reserved'}.
           </p>
           <div className="flex items-center gap-4">
-            <a href="#hero" className="hover:text-stone-300 transition-colors font-medium">
+            <a href={topHref} className="hover:text-stone-300 transition-colors font-medium">
               {isAr ? 'العودة للأعلى ↑' : 'Back to top ↑'}
             </a>
           </div>

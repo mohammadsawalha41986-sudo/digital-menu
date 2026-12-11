@@ -2,7 +2,7 @@ import { prisma } from '@/server/db/client';
 import { recordAudit } from '@/server/audit/log';
 import { requireTenantContext, roleAtLeast, type AuthenticatedUser } from '@/server/tenancy/context';
 import { ValidationError } from '@/server/admin/business-service';
-import { isValidLatLng, type LatLng } from '@/lib/delivery';
+import { deliveryZoneName, isValidLatLng, type DeliveryZoneName, type LatLng } from '@/lib/delivery';
 
 /**
  * A restaurant's delivery area: where distance is measured from, and the fee
@@ -16,7 +16,7 @@ export const MAX_ZONES = 10;
 export const MAX_DELIVERY_KM = 100;
 const MAX_FEE_MINOR = 10_000_000;
 
-export interface DeliveryZoneInput {
+export interface DeliveryZoneInput extends DeliveryZoneName {
   maxKm: number;
   feeMinor: number;
 }
@@ -39,7 +39,7 @@ export async function getDeliverySettings(user: AuthenticatedUser, businessId: s
       currency: true,
       deliveryLat: true,
       deliveryLng: true,
-      deliveryZones: { orderBy: { maxMeters: 'asc' }, select: { maxMeters: true, feeMinor: true } },
+      deliveryZones: { orderBy: { maxMeters: 'asc' }, select: { maxMeters: true, feeMinor: true, nameAr: true, nameEn: true } },
     },
   });
 
@@ -51,7 +51,7 @@ export async function getDeliverySettings(user: AuthenticatedUser, businessId: s
       business.deliveryLat !== null && business.deliveryLng !== null
         ? { lat: Number(business.deliveryLat), lng: Number(business.deliveryLng) }
         : null,
-    zones: business.deliveryZones.map((zone) => ({ maxKm: zone.maxMeters / 1000, feeMinor: zone.feeMinor })),
+    zones: business.deliveryZones.map((zone) => ({ maxKm: zone.maxMeters / 1000, feeMinor: zone.feeMinor, ...deliveryZoneName(zone) })),
     canEdit: roleAtLeast(context.role, 'MANAGER'),
   };
 }
@@ -92,6 +92,8 @@ export async function saveDeliverySettings(
           businessId: context.businessId,
           maxMeters: Math.round(zone.maxKm * 1000),
           feeMinor: zone.feeMinor,
+          nameAr: zone.nameAr?.trim() || null,
+          nameEn: zone.nameEn?.trim() || null,
         })),
       });
     }
@@ -120,6 +122,10 @@ function validateZones(zones: DeliveryZoneInput[]): DeliveryZoneInput[] {
 
   const sorted = [...zones].sort((a, b) => a.maxKm - b.maxKm);
   for (const zone of sorted) {
+    const names = [zone.nameAr?.trim(), zone.nameEn?.trim()];
+    if (names.some((name) => name && (name.length > 100 || /\p{Cc}/u.test(name)))) {
+      throw new ValidationError('Use a single-line zone name of up to 100 characters.');
+    }
     if (!Number.isFinite(zone.maxKm) || zone.maxKm <= 0 || zone.maxKm > MAX_DELIVERY_KM) {
       throw new ValidationError(`Each band needs a distance above 0 and up to ${MAX_DELIVERY_KM} km.`);
     }

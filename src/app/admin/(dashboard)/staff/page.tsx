@@ -5,12 +5,14 @@ import { prisma } from '@/server/db/client';
 import {
   createStaffAction,
   grantAccessAction,
+  setBranchAccessAction,
   resetStaffPasswordAction,
   revokeAccessAction,
   setPlatformRoleAction,
   setStaffActiveAction,
 } from '@/server/admin/user-actions';
 import { StaffManager } from './manager';
+import { ActionForm } from '../components';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,13 +27,23 @@ export default async function StaffPage() {
 
   if (user.role !== 'SUPER_ADMIN') notFound();
 
-  const [staff, businesses] = await Promise.all([
+  const [staff, businesses, branches] = await Promise.all([
     listStaff(user),
     prisma.business.findMany({
       orderBy: { createdAt: 'asc' },
       select: { id: true, publicId: true, nameAr: true, nameEn: true },
     }),
+    prisma.branch.findMany({
+      orderBy: [{ businessId: 'asc' }, { nameAr: 'asc' }],
+      select: {
+        id: true, nameAr: true, nameEn: true,
+        business: { select: { nameAr: true, nameEn: true } },
+        memberships: { select: { role: true, user: { select: { name: true, email: true } } } },
+      },
+    }),
   ]);
+  const branchStaff = staff.filter((person) => person.role === 'STAFF');
+
 
   return (
     <>
@@ -43,6 +55,42 @@ export default async function StaffPage() {
           </p>
         </div>
       </header>
+
+      {branches.length > 0 && branchStaff.length > 0 ? (
+        <section className="admin__panel" aria-labelledby="branch-access">
+          <h2 id="branch-access">Branch access</h2>
+          <ActionForm action={setBranchAccessAction} submitLabel="Save branch access">
+            <label className="admin__field">Staff member
+              <select className="admin__select" name="userId" required>
+                {branchStaff.map((person) => <option key={person.id} value={person.id}>{person.name} ({person.email})</option>)}
+              </select>
+            </label>
+            <label className="admin__field">Branch
+              <select className="admin__select" name="branchId" required>
+                {branches.map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.business.nameEn ?? branch.business.nameAr} · {branch.nameEn ?? branch.nameAr}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="admin__field">Branch permission
+              <select className="admin__select" name="operation">
+                <option value="VIEWER">View branch hours</option>
+                <option value="MANAGER">Edit branch hours</option>
+                <option value="revoke">Revoke branch grant</option>
+              </select>
+            </label>
+          </ActionForm>
+          <ul>
+            {branches.flatMap((branch) => branch.memberships.map(({ user, role }) => (
+              <li key={`${branch.id}/${user.email}`}>
+                {user.name} · {branch.business.nameEn ?? branch.business.nameAr} · {branch.nameEn ?? branch.nameAr} · {role}
+              </li>
+            )))}
+          </ul>
+        </section>
+      ) : null}
 
       <StaffManager
         currentUserId={user.id}

@@ -32,6 +32,7 @@ interface CartDrawerProps {
   onOpenDish?: (dish: MenuItem) => void;
   /** The menu's public id: orders sent from the cart are recorded for the restaurant under it. */
   publicId?: string;
+  checkoutScope?: { branchKey?: string; menuKey?: string };
 }
 
 export const CartDrawer: React.FC<CartDrawerProps> = ({
@@ -45,6 +46,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onQuickAdd,
   onOpenDish,
   publicId,
+  checkoutScope,
 }) => {
   const { info: RESTAURANT_INFO, items: MENU_ITEMS } = useSabah();
 
@@ -74,6 +76,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   // A send is held for a few seconds: a second tap must not open WhatsApp, or
   // record the order, twice.
   const [sent, setSent] = useState(false);
+  const [trackingPath, setTrackingPath] = useState<string | null>(null);
   const sentRef = useRef(false);
   useEffect(() => {
     if (!sent) return;
@@ -111,6 +114,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const hasZones = Boolean(delivery.origin) && delivery.zones.length > 0;
   const limitKm = hasZones ? Math.max(...delivery.zones.map((zone) => zone.maxKm)) : null;
   const quote = isDelivery && location && delivery.origin ? quoteDelivery(delivery.zones, distanceKm(delivery.origin, location)) : null;
+  const zone = quote?.status === 'in_range' ? quote.zone : undefined;
+  const zoneName = isAr ? zone?.nameAr ?? zone?.nameEn : zone?.nameEn ?? zone?.nameAr;
   const deliveryFee = quote?.status === 'in_range' ? quote.fee : 0;
   const outOfRange = quote?.status === 'out_of_range';
   const total = subtotal + (isDelivery ? deliveryFee : 0);
@@ -181,6 +186,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           apartment.trim() ? `\n🚪 الشقة / الطابق: ${apartment.trim()}` : '',
           location ? `\n📍 موقع العميل: ${mapLink(location)}` : '\n📍 موقع العميل: لم يُشارَك',
           quote ? `\n📏 المسافة التقريبية: ${formatKm(quote.km)} كم` : '',
+          zone ? `\nمنطقة التوصيل: ${zone.nameAr ?? zone.nameEn}` : '',
         ].join('')
       : [
           customerName.trim() ? `\n👤 الاسم: ${customerName.trim()}` : '',
@@ -218,6 +224,7 @@ ${noteInfo}
   // opens and never awaited: recording must not hold up or block an order.
   const recordOrder = () => {
     if (!publicId) return;
+    setTrackingPath(null);
     try {
       void fetch('/api/orders', {
         method: 'POST',
@@ -231,9 +238,27 @@ ${noteInfo}
           phone: phoneGiven ? customerPhone : '',
           table: tableNumber,
           offers: offersBox && wantsOffers,
-          deliveryFee: isDelivery ? deliveryFee : 0,
-          items: cart.map((line) => ({ code: line.item.id, qty: line.quantity, total: line.totalPrice })),
+          ...(checkoutScope && (!isDelivery || (location && quote?.status === 'in_range')) ? {
+            checkout: {
+              ...checkoutScope,
+              ...(isDelivery ? { location } : {}),
+              items: cart.map((line) => ({
+                code: line.item.id,
+                quantity: line.quantity,
+                selections: Object.fromEntries((line.choices ?? []).map(({ group, options }) => [
+                  group, options.flatMap(({ key, qty }) => Array<string>(qty ?? 1).fill(key)),
+                ])),
+              })),
+            },
+          } : {
+            deliveryFee: isDelivery ? deliveryFee : 0,
+            items: cart.map((line) => ({ code: line.item.id, qty: line.quantity, total: line.totalPrice })),
+          }),
         }),
+      }).then(async (response) => {
+        if (response.status !== 201) return;
+        const { trackingPath: path } = await response.json() as { trackingPath?: unknown };
+        if (typeof path === 'string' && path.startsWith(`/m/${publicId}/track/`)) setTrackingPath(path);
       }).catch(() => undefined);
     } catch {
       // Never in the way of the order itself.
@@ -481,6 +506,7 @@ ${noteInfo}
                         <p className="text-[11px] leading-relaxed" aria-live="polite" data-delivery-status="">
                           {quote?.status === 'in_range' ? (
                             <span className="text-emerald-300">
+                              {zoneName ? <>{zoneName} · </> : null}
                               {isAr
                                 ? `المسافة تقريباً ${formatKm(quote.km)} كم · رسوم التوصيل ${deliveryFee === 0 ? 'مجاناً' : money(deliveryFee)}`
                                 : `About ${formatKm(quote.km)} km · delivery ${deliveryFee === 0 ? 'free' : money(deliveryFee)}`}
@@ -703,6 +729,11 @@ ${noteInfo}
                   <span>{isAr ? 'إرسال الطلب عبر واتساب الآن' : 'Send Order via WhatsApp'}</span>
                   {sent ? <span aria-hidden="true" className="text-xs font-bold">· {isAr ? 'تم الإرسال' : 'Sent'}</span> : null}
                 </motion.button>
+                ) : null}
+                {trackingPath ? (
+                  <a href={`${trackingPath}?lang=${lang}`} className="block py-2 text-center font-semibold underline">
+                    {isAr ? 'متابعة الطلب' : 'Track your order'}
+                  </a>
                 ) : null}
                 {RESTAURANT_INFO.whatsappNumber && publicId ? (
                   <p className="text-[10px] leading-4 text-stone-500 text-center" data-order-privacy="">

@@ -39,7 +39,7 @@ export function profileToSabah(profile: PublicProfile): {
   offers: MenuOffer[];
   /** How the automatic offers section orders discounted dishes. */
   offersSort: OfferSort;
-  /** When a discount next starts or ends (ISO), or null. */
+  /** When a discount or banner next starts or ends (ISO), or null. */
   offersRefreshAt: string | null;
 } {
   const categoriesAll = profile.menus.flatMap((menu) =>
@@ -73,6 +73,9 @@ export function profileToSabah(profile: PublicProfile): {
           calories: item.calories ?? undefined,
           descriptionAr: item.descriptionAr ?? undefined,
           descriptionEn: item.descriptionEn ?? item.descriptionAr ?? undefined,
+          ingredientsAr: item.ingredientsAr ?? undefined,
+          ingredientsEn: item.ingredientsEn ?? undefined,
+          allergens: item.allergens,
           image: item.image?.url ?? undefined,
           imageSrcSet: item.image?.srcSet ?? undefined,
           imagePosition: item.image?.objectPosition,
@@ -94,6 +97,7 @@ export function profileToSabah(profile: PublicProfile): {
           // No price stored: shown without one, never as 0.00 (GOALS I9).
           noPrice: item.priceMinor === null,
           pairsWith: item.pairsWith,
+          tags: item.tags,
           isNew: item.tags?.includes('new') ?? false,
           choices: (item.modifiers ?? []).map((group) => ({
             key: group.key,
@@ -167,7 +171,7 @@ export function profileToSabah(profile: PublicProfile): {
     whatsappNumber: whatsapp,
     delivery: {
       origin: profile.delivery?.origin ?? null,
-      zones: (profile.delivery?.zones ?? []).map((zone) => ({ maxKm: zone.maxKm, fee: toAmount(zone.feeMinor) })),
+      zones: (profile.delivery?.zones ?? []).map(({ feeMinor, ...zone }) => ({ ...zone, fee: toAmount(feeMinor) })),
     },
     offersSignup: profile.offersSignup === true,
     addressAr: profile.contact.addressAr ?? '',
@@ -220,7 +224,8 @@ export function profileToSabah(profile: PublicProfile): {
           ].slice(0, 6),
     heroIntervalMs: Math.min(15, Math.max(3, profile.heroIntervalSec ?? 6)) * 1000,
     offersSort: profile.offersSort ?? 'PERCENT',
-    offersRefreshAt: profile.offersRefreshAt ?? null,
+    offersRefreshAt: [profile.offersRefreshAt, profile.heroRefreshAt]
+      .filter((boundary): boundary is string => Boolean(boundary)).sort()[0] ?? null,
   };
 }
 
