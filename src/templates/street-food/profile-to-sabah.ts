@@ -49,6 +49,8 @@ export function profileToSabah(profile: PublicProfile): {
       nameEn: category.nameEn ?? category.nameAr,
       icon: 'Utensils',
       image: category.image?.url ?? undefined,
+      imagePosition: category.image?.objectPosition,
+      imageSrcSet: category.image?.srcSet ?? undefined,
       descriptionAr: category.descriptionAr ?? undefined,
       descriptionEn: category.descriptionEn ?? category.descriptionAr ?? undefined,
       displayStyle: isSectionStyle(category.displayStyle) ? category.displayStyle : 'auto',

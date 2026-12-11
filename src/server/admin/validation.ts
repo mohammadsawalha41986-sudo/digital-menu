@@ -125,7 +125,7 @@ export const branchSchema = z.object({
   phone: phoneSchema,
   whatsapp: phoneSchema,
   googleMapsUrl: urlSchema,
-  isActive: z.coerce.boolean().default(true),
+  isActive: z.preprocess((value) => value === "false" ? false : value, z.coerce.boolean().default(true)),
   sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
 });
 
@@ -185,7 +185,9 @@ export const categorySchema = z.object({
   descriptionAr: optionalText(1000),
   descriptionEn: optionalText(1000),
   sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
-  isActive: z.coerce.boolean().default(true),
+  isActive: z.preprocess((value) => value === "false" ? false : value, z.coerce.boolean().default(true)),
+  parentId: optionalText(64).optional(),
+  imageMediaId: optionalText(64).optional(),
   isFeatured: z.coerce.boolean().default(false),
 });
 

@@ -68,6 +68,11 @@ export interface MenuCategory {
   nameEn: string;
   icon: string;
   image?: string;
+  imagePosition?: string;
+  imageSrcSet?: string;
+  fallbackImage?: string;
+  fallbackImagePosition?: string;
+  fallbackImageSrcSet?: string;
   descriptionAr?: string;
   descriptionEn?: string;
   /** How the section lays out its dishes; `auto` when not set. */

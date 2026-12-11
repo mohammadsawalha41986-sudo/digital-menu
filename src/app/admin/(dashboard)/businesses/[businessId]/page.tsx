@@ -7,6 +7,7 @@ import { updateBusinessAction } from '@/server/admin/actions';
 import { resolveTemplate } from '@/templates/registry';
 import { BusinessForm } from './business-form';
 import { AsadDraftsForm } from './asad-drafts-form';
+import { isFoodBusinessType } from '@/server/admin/validation';
 import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
 import { nextStep } from '@/lib/admin-next-step';
 
@@ -97,7 +98,7 @@ export default async function BusinessPage({
   // Useful, but not part of the everyday flow. Offers are managed here while
   // the menu design does not yet show restaurant-level offers.
   const advanced: HubLink[] = [
-    ...(business.publicId === ASAD_MENU_ID
+    ...(isFoodBusinessType(business.type)
       ? [{ href: `${base}/channel-pricing`, label: 'تسعير قنوات البيع', sub: 'Channel settlement calculator' }]
       : []),
     { href: `${base}/menus`, label: `Menus (${business.menus.length})`, sub: 'Several menus, versions' },

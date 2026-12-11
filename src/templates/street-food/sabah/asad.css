@@ -1,7 +1,7 @@
 [data-asad-menu] {
-  --brand-color-primary: #0b468c;
+  --brand-color-primary: #174575;
   --asad-navy: #0b203d;
-  --asad-blue: #0b468c;
+  --asad-blue: #174575;
   --asad-gold: #d5aa55;
   --asad-amber: #ffb800;
   --asad-text: #1c1c1e;
@@ -12,6 +12,9 @@
   color: var(--asad-navy);
   font-family: var(--brand-font-body);
 }
+
+.sf-root[data-asad-menu][data-background='gradient']::before,
+.sf-root[data-asad-menu][data-background='aurora']::before { display: none; }
 
 [data-asad-menu]:not([data-custom-page]) { --brand-menu-page: #f8f9fb; }
 [data-asad-menu]:not([data-custom-card]) { --brand-menu-card: #fff; }
@@ -96,27 +99,28 @@
 .asad-tiles a {
   display: grid;
   height: 100%;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto;
   gap: .65rem;
   padding: .35rem .35rem .65rem;
   align-items: center;
   text-align: center;
-  color: var(--asad-navy);
+  color: var(--asad-navy, var(--brand-color-text, #17212e));
   font-weight: 750;
-  font-size: .82rem;
-  background: #fff;
-  border: 1px solid #dbe3ed;
+  font-size: clamp(.95rem, 1.6vw, 1.25rem);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+  background: var(--brand-menu-card, #fff);
+  border: 1px solid color-mix(in srgb, var(--brand-color-primary, #174575) 26%, #dbe3ed);
   border-radius: .9rem;
 }
 
 .asad-tile-photo {
   display: grid;
   place-items: center;
-  aspect-ratio: 1;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: .65rem;
   color: var(--asad-gold);
-  background: var(--asad-navy);
+  background: #f2f5f8;
 }
 
 .asad-tile-photo img {
@@ -261,13 +265,17 @@
   cursor: pointer;
 }
 
-@media (min-width: 760px) {
+@media (min-width: 700px) {
+  .asad-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1050px) {
   .asad-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 .asad-tiles a:hover,
 .asad-tiles a:focus-visible {
-  border-color: var(--asad-blue);
+  border-color: var(--asad-blue, var(--brand-color-primary));
 }
 
 .asad-catalogue-breadcrumb,

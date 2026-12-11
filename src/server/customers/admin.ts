@@ -56,6 +56,7 @@ export interface CustomerDashboard {
     createdAt: Date;
     status: CustomerOrderStatus;
     orderType: string;
+    tracked: boolean;
     customerName: string | null;
     customerPhone: string | null;
     tableNumber: string | null;
@@ -67,7 +68,7 @@ export interface CustomerDashboard {
 }
 
 async function readRecentOrders(businessId: string, status?: CustomerOrderStatus) {
-  return prisma.customerOrder.findMany({
+  const rows = await prisma.customerOrder.findMany({
     where: { businessId, ...(status ? { status } : {}) },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: RECENT_ORDERS,
@@ -76,6 +77,7 @@ async function readRecentOrders(businessId: string, status?: CustomerOrderStatus
       createdAt: true,
       status: true,
       orderType: true,
+      trackingTokenHash: true,
       customerName: true,
       customerPhone: true,
       tableNumber: true,
@@ -85,6 +87,7 @@ async function readRecentOrders(businessId: string, status?: CustomerOrderStatus
       items: { select: { nameAr: true, quantity: true } },
     },
   });
+  return rows.map(({ trackingTokenHash, ...row }) => ({ ...row, tracked: Boolean(trackingTokenHash) }));
 }
 
 export async function listRecentOrders(user: AuthenticatedUser, businessId: string, status?: CustomerOrderStatus) {
@@ -238,14 +241,14 @@ export async function setOrderStatus(user: AuthenticatedUser, businessId: string
     const order = await tx.customerOrder.findFirst({
       where: { id: orderId, businessId: context.businessId },
       select: {
-        id: true, status: true, customerId: true, totalMinor: true, subtotalMinor: true, currency: true, orderType: true,
+        id: true, status: true, customerId: true, totalMinor: true, subtotalMinor: true, currency: true, orderType: true, trackingTokenHash: true,
         business: { select: { publicId: true } },
       },
     });
     if (!order) throw new ValidationError('That order was not found.');
     if (order.status === next) return;
-    const asad = order.business.publicId === ASAD_MENU_ID;
-    if (!nextOrderStatuses(order.status, order.orderType, asad).includes(next)) {
+    const staged = Boolean(order.trackingTokenHash) || order.business.publicId === ASAD_MENU_ID;
+    if (!nextOrderStatuses(order.status, order.orderType, staged).includes(next)) {
       throw new ValidationError('The current order status does not allow that change.');
     }
 
@@ -255,7 +258,7 @@ export async function setOrderStatus(user: AuthenticatedUser, businessId: string
     });
     if (count === 0) return;
 
-    if (asad && next === 'COMPLETED') await awardLoyaltyPoints(tx, { ...order, businessId: context.businessId });
+    if (staged && next === 'COMPLETED') await awardLoyaltyPoints(tx, { ...order, businessId: context.businessId });
 
     const cancellationDelta = Number(order.status === 'CANCELLED') - Number(next === 'CANCELLED');
     if (order.customerId && cancellationDelta !== 0) {

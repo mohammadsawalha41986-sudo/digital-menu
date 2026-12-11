@@ -1,11 +1,15 @@
 'use client';
 
-import { ActionButton, ActionForm, Field, SelectField, TextField } from '../../../components';
+import { useState } from 'react';
+import { UploadImages } from './upload-images';
+import { ActionButton, ActionForm, SelectField, TextField } from '../../../components';
 import type { ActionState } from '@/server/admin/actions';
 import { FocalEditor } from './focal-editor';
 
 interface MediaRow {
   id: string;
+  categories: string[];
+  items: string[];
   kind: string;
   url: string;
   /** Set when the image is hosted elsewhere and only linked to. */
@@ -59,6 +63,11 @@ export function MediaLibrary({
   ) => Promise<ActionState>;
   optimiseAll: (businessId: string, publicId: string) => Promise<ActionState>;
 }) {
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('');
+  const linkedCategories = [...new Set(media.flatMap((entry) => entry.categories))].sort();
+  const filtered = media.filter((entry) => (!category || entry.categories.includes(category)) &&
+    [entry.originalName, entry.altAr, entry.altEn, entry.sourceUrl].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <>
       <section className="admin__panel">
@@ -66,42 +75,7 @@ export function MediaLibrary({
         <p className="admin__hint">
           JPEG, PNG or WebP, up to 8MB. Identical files are reused rather than stored twice.
         </p>
-        <ActionForm action={uploadMedia} submitLabel="Upload">
-          <Field label="Image">
-            {(id) => (
-              <input
-                id={id}
-                name="file"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="admin__input"
-                required
-              />
-            )}
-          </Field>
-          <div className="admin__grid">
-            <SelectField
-              name="kind"
-              label="Kind"
-              defaultValue="ITEM_IMAGE"
-              options={[
-                { value: 'ITEM_IMAGE', label: 'Item image' },
-                { value: 'CATEGORY_IMAGE', label: 'Category image' },
-                { value: 'OFFER_IMAGE', label: 'Offer image' },
-                { value: 'LOGO', label: 'Logo' },
-                { value: 'OG_IMAGE', label: 'Share image' },
-                { value: 'GALLERY', label: 'Gallery' },
-              ]}
-            />
-            <TextField
-              name="altAr"
-              label="Alt text (Arabic)"
-              dir="rtl"
-              hint="Describes the image for screen readers."
-            />
-            <TextField name="altEn" label="Alt text (English)" />
-          </div>
-        </ActionForm>
+        <UploadImages upload={uploadMedia} />
       </section>
 
       <section className="admin__panel">
@@ -161,11 +135,22 @@ export function MediaLibrary({
           </span>
         </div>
 
-        {media.length === 0 ? (
+        <div className="admin__grid">
+          <label className="admin__field">اسم الصورة · Image name
+            <input type="search" className="admin__input" value={query} onChange={(event) => setQuery(event.target.value)} />
+          </label>
+          <label className="admin__field">القسم · Category
+            <select className="admin__select" value={category} onChange={(event) => setCategory(event.target.value)}>
+              <option value="">كل الأقسام · All categories</option>
+              {linkedCategories.map((name) => <option key={name}>{name}</option>)}
+            </select>
+          </label>
+        </div>
+        {filtered.length === 0 ? (
           <p className="admin__empty">No images yet.</p>
         ) : (
           <div className="admin__qr-grid">
-            {media.map((entry) => (
+            {filtered.map((entry) => (
               <figure className="admin__qr-preview" key={entry.id} data-media={entry.id}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={entry.url} alt={entry.altEn ?? entry.altAr ?? ''} loading="lazy" />
@@ -224,12 +209,14 @@ export function MediaLibrary({
                   </ActionForm>
                 </details>
 
-                <ActionButton
+                {(entry.categories.length || entry.items.length) ? <p className="admin__hint">
+                  {[...entry.categories, ...entry.items].join(' · ')}
+                </p> : <ActionButton
                   action={deleteMedia.bind(null, businessId, entry.id, publicId)}
                   label="Remove"
                   variant="danger"
-                  confirm="Remove this image and clear every reference to it?"
-                />
+                  confirm="Remove this unused image?"
+                />}
               </figure>
             ))}
           </div>

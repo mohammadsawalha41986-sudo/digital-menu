@@ -275,7 +275,7 @@ export async function updateBranch(
   // another tenant then matches nothing instead of being updated.
   const result = await prisma.branch.updateMany({
     where: { id: branchId, ...tenantScope(context) },
-    data: input,
+    data: { ...input, key: undefined },
   });
 
   if (result.count === 0) throw new TenantAccessError('Branch not found');
@@ -292,6 +292,12 @@ export async function updateBranch(
 
 export async function deleteBranch(user: AuthenticatedUser, businessId: string, branchId: string) {
   const context = await requireTenantContext(user, businessId, 'MANAGER');
+
+  const linked = await prisma.branch.findFirst({
+    where: { id: branchId, ...tenantScope(context), independentMenuId: { not: null } },
+    select: { id: true },
+  });
+  if (linked) throw new ValidationError('Deactivate this branch to retain its independent menu and QR link.');
 
   const result = await prisma.branch.deleteMany({
     where: { id: branchId, ...tenantScope(context) },
@@ -574,6 +580,27 @@ export async function getPendingChanges(
 /** Names compared the way an owner reads them: trimmed, spaces folded. */
 const sameName = (a: string, b: string) => a.trim().replace(/\s+/g, ' ') === b.trim().replace(/\s+/g, ' ');
 
+async function validateCategoryLinks(
+  tx: Prisma.TransactionClient,
+  businessId: string,
+  menuId: string,
+  input: Pick<CategoryInput, 'parentId' | 'imageMediaId'>,
+  categoryId?: string,
+) {
+  if (input.parentId) {
+    const parent = await tx.menuCategory.findFirst({
+      where: { id: input.parentId, businessId, menuId, parentId: null, archivedAt: null },
+    });
+    const hasChildren = categoryId && await tx.menuCategory.count({ where: { parentId: categoryId } });
+    if (!parent || parent.id === categoryId || hasChildren) {
+      throw new ValidationError('Choose an unarchived main category from this menu. Only one level of subcategories is supported.');
+    }
+  }
+  if (input.imageMediaId && !await tx.media.findFirst({ where: { id: input.imageMediaId, businessId } })) {
+    throw new TenantAccessError('Image not found');
+  }
+}
+
 export async function createCategory(
   user: AuthenticatedUser,
   businessId: string,
@@ -603,8 +630,10 @@ export async function createCategory(
   const sortOrder =
     input.sortOrder ?? menu.categories.reduce((last, existing) => Math.max(last, existing.sortOrder + 1), 0);
 
-  const category = await prisma.menuCategory
-    .create({ data: { ...input, key, sortOrder, menuId: menu.id, businessId: context.businessId } })
+  const category = await prisma.$transaction(async (tx) => {
+    await validateCategoryLinks(tx, context.businessId, menu.id, input);
+    return tx.menuCategory.create({ data: { ...input, key, sortOrder, menuId: menu.id, businessId: context.businessId } });
+  }, { isolationLevel: 'Serializable' })
     .catch((error: unknown) => {
       // Another save made the same key a moment ago.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -633,12 +662,16 @@ export async function updateCategory(
 ) {
   const context = await requireTenantContext(user, businessId, 'EDITOR');
 
-  const result = await prisma.menuCategory.updateMany({
-    where: { id: categoryId, ...tenantScope(context) },
-    data: input,
-  });
-
-  if (result.count === 0) throw new TenantAccessError('Category not found');
+  await prisma.$transaction(async (tx) => {
+    const category = await tx.menuCategory.findFirst({
+      where: { id: categoryId, ...tenantScope(context) },
+      select: { menuId: true, archivedAt: true },
+    });
+    if (!category) throw new TenantAccessError('Category not found');
+    if (category.archivedAt && input.isActive) throw new ValidationError('Restore the category before showing it.');
+    await validateCategoryLinks(tx, context.businessId, category.menuId, input, categoryId);
+    await tx.menuCategory.update({ where: { id: categoryId }, data: input });
+  }, { isolationLevel: 'Serializable' });
 
   await recordAudit({
     action: 'category.updated',
@@ -657,20 +690,20 @@ export async function deleteCategory(
 ) {
   const context = await requireTenantContext(user, businessId, 'MANAGER');
 
-  // Deleting a section used to take its dishes, prices and photos with it
-  // (the rows cascade). A section is removed only once it is empty.
-  const dishes = await prisma.menuItem.count({ where: { categoryId, businessId: context.businessId } });
-  if (dishes > 0) {
-    throw new ValidationError(
-      `This section still has ${dishes} ${dishes === 1 ? 'dish' : 'dishes'}; move or delete them first`,
-    );
-  }
+  await prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM menu_categories WHERE id = ${categoryId} AND "businessId" = ${context.businessId} FOR UPDATE
+    `;
+    if (!locked.length) throw new TenantAccessError('Category not found');
+    const [dishes, children] = await Promise.all([
+      tx.menuItem.count({ where: { categoryId } }),
+      tx.menuCategory.count({ where: { parentId: categoryId } }),
+    ]);
+    if (dishes) throw new ValidationError(`This section still has ${dishes} ${dishes === 1 ? 'dish' : 'dishes'}; move them first`);
+    if (children) throw new ValidationError('Move the subcategories before deleting this category.');
 
-  const result = await prisma.menuCategory.deleteMany({
-    where: { id: categoryId, ...tenantScope(context) },
+    await tx.menuCategory.delete({ where: { id: categoryId } });
   });
-
-  if (result.count === 0) throw new TenantAccessError('Category not found');
 
   await recordAudit({
     action: 'category.deleted',
@@ -678,6 +711,19 @@ export async function deleteCategory(
     entityId: categoryId,
     businessId: context.businessId,
     userId: user.id,
+  });
+}
+
+export async function setCategoryArchived(user: AuthenticatedUser, businessId: string, categoryId: string, archived: boolean) {
+  const context = await requireTenantContext(user, businessId, 'MANAGER');
+  const result = await prisma.menuCategory.updateMany({
+    where: { id: categoryId, ...tenantScope(context) },
+    data: { archivedAt: archived ? new Date() : null, isActive: false },
+  });
+  if (!result.count) throw new TenantAccessError('Category not found');
+  await recordAudit({
+    action: archived ? 'category.archived' : 'category.restored',
+    entity: 'menu_category', entityId: categoryId, businessId: context.businessId, userId: user.id,
   });
 }
 
@@ -872,7 +918,7 @@ export async function listBusinessesForUser(user: AuthenticatedUser) {
           altEn: true,
         },
       },
-      _count: { select: { menus: true, branches: true, items: true } },
+      _count: { select: { menus: true, branches: true, items: true, categories: true } },
     },
   });
 }

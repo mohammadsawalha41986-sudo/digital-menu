@@ -310,3 +310,28 @@ test('a legacy .xls file is refused with a plain instruction', async ({ page }) 
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
   await expect(page.getByText(/save it as \.xlsx or \.csv/)).toBeVisible();
 });
+
+test('previews bulk price changes before confirming an update', async ({ page }) => {
+  await page.goto(await manageHref(page));
+  const row = dishRow(page);
+  const price = row.locator('input.mg__price-input').first();
+  const original = await price.inputValue();
+  await row.getByRole('checkbox').check();
+  const bulk = page.getByRole('region', { name: 'Selected dishes' });
+  await bulk.getByText('تعديل السعر جماعيًا · Bulk base prices').click();
+  const type = bulk.getByLabel('طريقة التعديل · Change type');
+  const adjustment = bulk.getByLabel('التغيير (+/−) · Adjustment');
+  await type.selectOption('fixed');
+  await adjustment.fill('1');
+  await bulk.getByRole('button', { name: 'معاينة الأسعار · Preview prices' }).click();
+  await expect(bulk.getByText(/Scope: selected base menu prices/)).toBeVisible();
+  await expect(price).toHaveValue(original);
+  await bulk.getByRole('button', { name: 'اعتماد الأسعار · Confirm prices' }).click();
+  await expect(bulk.getByRole('status')).toContainText('Prices saved');
+  await expect(price).toHaveValue(String(Number(original) + 1));
+  await adjustment.fill('-1');
+  await bulk.getByRole('button', { name: 'معاينة الأسعار · Preview prices' }).click();
+  await expect(bulk.getByText(/Scope: selected base menu prices/)).toBeVisible();
+  await bulk.getByRole('button', { name: 'اعتماد الأسعار · Confirm prices' }).click();
+  await expect(price).toHaveValue(original);
+});

@@ -30,6 +30,8 @@ export type AuditAction =
   | 'category.created'
   | 'category.updated'
   | 'category.deleted'
+  | 'category.archived'
+  | 'category.restored'
   | 'item.created'
   | 'item.updated'
   | 'item.deleted'

@@ -1,4 +1,6 @@
 import { prisma } from '@/server/db/client';
+import type { z } from 'zod';
+import type { branchSchema } from './validation';
 import type { MenuItem } from '@/generated/prisma/client';
 import { recordAudit } from '@/server/audit/log';
 import { requireTenantContext, type AuthenticatedUser } from '@/server/tenancy/context';
@@ -76,8 +78,9 @@ export async function duplicateMenu(
   user: AuthenticatedUser,
   businessId: string,
   menuId: string,
+  newBranch?: z.infer<typeof branchSchema>,
 ) {
-  const context = await requireTenantContext(user, businessId, 'EDITOR');
+  const context = await requireTenantContext(user, businessId, newBranch ? 'MANAGER' : 'EDITOR');
 
   const source = await prisma.menu.findFirst({
     where: { id: menuId, businessId: context.businessId },
@@ -88,7 +91,7 @@ export async function duplicateMenu(
         include: {
           items: {
             orderBy: { sortOrder: 'asc' },
-            include: { gallery: { orderBy: { sortOrder: 'asc' } }, modifiers: true },
+            include: { gallery: { orderBy: { sortOrder: 'asc' } }, modifiers: true, channelListings: true },
           },
         },
       },
@@ -129,6 +132,9 @@ export async function duplicateMenu(
   };
 
   const copy = await prisma.$transaction(async (tx) => {
+    if (newBranch && await tx.branch.findFirst({ where: { businessId: context.businessId, key: newBranch.key } })) {
+      throw new ValidationError('A branch with this key already exists.');
+    }
     const menu = await tx.menu.create({
       data: {
         businessId: context.businessId,
@@ -163,6 +169,7 @@ export async function duplicateMenu(
       await tx.menuDesign.create({ data: { ...design, menuId: menu.id } });
     }
 
+    const categoryIds = new Map<string, string>();
     for (const category of source.categories) {
       const categoryCopy = await tx.menuCategory.create({
         data: {
@@ -177,9 +184,13 @@ export async function duplicateMenu(
           sortOrder: category.sortOrder,
           isFeatured: category.isFeatured,
           isActive: category.isActive,
+          archivedAt: category.archivedAt,
+          displayStyle: category.displayStyle,
+          role: category.role,
         },
       });
 
+      categoryIds.set(category.id, categoryCopy.id);
       for (const item of category.items) {
         const itemCopy = await tx.menuItem.create({
           data: {
@@ -191,6 +202,7 @@ export async function duplicateMenu(
             descriptionAr: item.descriptionAr,
             descriptionEn: item.descriptionEn,
             priceMinor: item.priceMinor,
+            costMinor: item.costMinor,
             currency: item.currency,
             calories: item.calories,
             servingSizeAr: item.servingSizeAr,
@@ -206,6 +218,15 @@ export async function duplicateMenu(
           },
         });
 
+        if (item.channelListings.length) {
+          await tx.channelListing.createMany({
+            data: item.channelListings.map(({ itemId, updatedAt, ...listing }) => {
+              void itemId;
+              void updatedAt;
+              return { ...listing, itemId: itemCopy.id };
+            }),
+          });
+        }
         if (item.gallery.length > 0) {
           await tx.menuItemImage.createMany({
             data: item.gallery.map((image: (typeof item.gallery)[number]) => ({
@@ -232,8 +253,23 @@ export async function duplicateMenu(
       }
     }
 
+    for (const category of source.categories) {
+      const id = categoryIds.get(category.id);
+      const parentId = category.parentId ? categoryIds.get(category.parentId) : undefined;
+      if (id && parentId) await tx.menuCategory.update({ where: { id }, data: { parentId } });
+    }
+
+    if (newBranch) {
+      const branch = await tx.branch.create({
+        data: { ...newBranch, businessId: context.businessId, independentMenuId: menu.id, isActive: false },
+      });
+      await tx.auditLog.create({ data: {
+        action: 'branch.created', entity: 'branch', entityId: branch.id, businessId: context.businessId,
+        userId: user.id, metadata: { key: branch.key, sourceMenuId: source.id },
+      } });
+    }
     return menu;
-  });
+  }, { timeout: 30_000 });
 
   await recordAudit({
     action: 'menu.duplicated',

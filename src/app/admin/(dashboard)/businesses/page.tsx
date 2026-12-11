@@ -1,3 +1,8 @@
+import { ActionButton } from '../components';
+import { archiveRestaurantAction } from '@/server/admin/actions';
+import { DuplicateRestaurantForm } from './duplicate-form';
+import { duplicateRestaurantAction } from '@/server/admin/duplicate-restaurant-action';
+import { isFoodBusinessType } from '@/server/admin/validation';
 import Link from 'next/link';
 import { requireUser } from '@/server/auth/current-user';
 import { listBusinessesForUser } from '@/server/admin/business-service';
@@ -13,9 +18,13 @@ export const dynamic = 'force-dynamic';
  * palette) at a glance; the table-of-rows pattern made every restaurant
  * look the same.
  */
-export default async function BusinessesPage() {
+export default async function BusinessesPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
   const user = await requireUser();
   const businesses = await listBusinessesForUser(user);
+  const { q, status } = await searchParams;
+  const query = (typeof q === 'string' ? q : '').trim().toLowerCase();
+  const visible = businesses.filter((business) => (!status || business.status === status) &&
+    [business.nameAr, business.nameEn, business.slug, business.publicId].join(' ').toLowerCase().includes(query));
 
   const totals = {
     all: businesses.length,
@@ -53,16 +62,23 @@ export default async function BusinessesPage() {
         </section>
       ) : null}
 
-      {businesses.length === 0 ? (
+      <form className="admin__actions" aria-label="بحث المطاعم · Search restaurants">
+        <label>المطعم · Restaurant <input className="admin__input" name="q" type="search" defaultValue={query} /></label>
+        <label>حالة النشر · Status <select className="admin__select" name="status" defaultValue={status ?? ''}>
+          <option value="">الكل · All</option><option value="ACTIVE">منشور · Live</option>
+          <option value="DRAFT">مسودة · Draft</option><option value="INACTIVE">مؤرشف · Archived</option>
+        </select></label>
+        <button type="submit" className="admin__button">بحث · Search</button>
+      </form>
+      {visible.length === 0 ? (
         <section className="admin__panel">
           <p className="admin__empty">
-            You have not created any restaurants yet. Press <strong>New restaurant</strong> above to
-            begin — the guided flow walks through logo, menu and brand in a few minutes.
+            لا توجد مطاعم مطابقة · No matching restaurants.
           </p>
         </section>
       ) : (
         <section className="business-grid" aria-label="Restaurants">
-          {businesses.map((business) => {
+          {visible.map((business) => {
             const logoUrl = business.logo
               ? resolveMediaUrl(business.logo, (key) => getStorage().publicUrl(key))
               : null;
@@ -116,7 +132,7 @@ export default async function BusinessesPage() {
 
                   <p className="business-card__meta">
                     {business.type.toLowerCase()} ·{' '}
-                    <code>{business.publicId}</code>
+                    <code>{business.publicId}</code> · {business._count.categories} أقسام
                   </p>
 
                   <dl className="business-card__stats">
@@ -163,7 +179,18 @@ export default async function BusinessesPage() {
                     >
                       /m/{business.publicId}
                     </Link>
+                    <Link href={`/admin/businesses/${business.id}/branches`}>الفروع · Branches</Link>
+                    <Link href={`/admin/preview/${business.id}`}>معاينة · Preview</Link>
+                    <a href={`/admin/businesses/${business.id}/qr/download?format=png`}>QR</a>
+                    {user.role === 'SUPER_ADMIN' && <ActionButton
+                      action={archiveRestaurantAction.bind(null, business.id, business.status !== 'INACTIVE')}
+                      label={business.status === 'INACTIVE' ? 'استعادة · Restore' : 'أرشفة · Archive'}
+                      confirm={business.status === 'ACTIVE' ? 'Archive this restaurant and hide its public menu?' : undefined} />}
                   </footer>
+                  {user.role === 'SUPER_ADMIN' && isFoodBusinessType(business.type) ? <DuplicateRestaurantForm
+                    action={duplicateRestaurantAction.bind(null, business.id)}
+                    categories={business._count.categories} items={business._count.items}
+                  /> : null}
                 </div>
               </article>
             );

@@ -1,5 +1,9 @@
 'use server';
 
+import { duplicateMenu } from './structure-service';
+import { moveDishes, reorderSections } from '@/server/menu-manage/service';
+import { prisma } from '@/server/db/client';
+import { requireTenantContext } from '@/server/tenancy/context';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -28,6 +32,7 @@ import {
   createMenu,
   deleteBranch,
   deleteCategory,
+  setCategoryArchived,
   deleteItem,
   publishMenu,
   updateBrand,
@@ -108,7 +113,7 @@ async function run(work: () => Promise<string | void>): Promise<ActionState> {
  * on a customer's menu is not (§114).
  */
 function revalidateBusiness(businessId: string, publicId?: string) {
-  revalidatePath(`/admin/businesses/${businessId}`);
+  revalidatePath(`/admin/businesses/${businessId}`, 'layout');
   revalidatePath('/admin/businesses');
   revalidatePath('/admin');
   // The guided builder is another view of the same business, and its live
@@ -117,9 +122,36 @@ function revalidateBusiness(businessId: string, publicId?: string) {
   revalidatePath(`/admin/preview/${businessId}`);
 
   if (publicId) {
-    revalidatePath(`/m/${publicId}`);
+    revalidatePath(`/m/${publicId}`, 'layout');
     invalidateProfile(publicId);
   }
+}
+
+export async function archiveRestaurantAction(businessId: string, archive: boolean): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    const context = await requireTenantContext(user, businessId, 'MANAGER');
+    const business = await prisma.$transaction(async (tx) => {
+      const before = await tx.business.findUniqueOrThrow({
+        where: { id: context.businessId }, select: { publicId: true, status: true },
+      });
+      const status = archive ? 'INACTIVE' : 'DRAFT';
+      const changed = await tx.business.updateMany({
+        where: { id: context.businessId, status: archive ? before.status : 'INACTIVE' },
+        data: { status },
+      });
+      if (!changed.count || (!archive && before.status !== 'INACTIVE')) {
+        throw new ValidationError('The restaurant status changed. Reload the list.');
+      }
+      await tx.auditLog.create({ data: {
+        userId: user.id, businessId: context.businessId, action: 'business.status_changed',
+        entity: 'business', entityId: context.businessId, metadata: { previous: before.status, status },
+      } });
+      return before;
+    });
+    revalidateBusiness(businessId, business.publicId);
+    return archive ? 'Restaurant archived' : 'Restaurant restored as draft';
+  });
 }
 
 export async function createBusinessAction(
@@ -212,7 +244,9 @@ export async function createBranchAction(
   if (!parsed.success) return { error: firstIssue(parsed.error.issues) };
 
   return run(async () => {
-    await createBranch(user, businessId, parsed.data);
+    const source = String(formData.get('sourceMenuId') ?? '');
+    if (source) await duplicateMenu(user, businessId, source, parsed.data);
+    else await createBranch(user, businessId, parsed.data);
     revalidateBusiness(businessId, publicId);
     return 'Branch created';
   });
@@ -337,6 +371,33 @@ export async function updateCategoryAction(
     await updateCategory(user, businessId, categoryId, parsed.data);
     revalidateBusiness(businessId, publicId);
     return 'Category saved';
+  });
+}
+
+export async function reorderCategoriesAction(businessId: string, menuId: string, publicId: string, ids: string[]): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    await reorderSections(user, businessId, menuId, ids);
+    revalidateBusiness(businessId, publicId);
+    return 'Category order saved';
+  });
+}
+
+export async function moveCategoryDishesAction(businessId: string, publicId: string, _previous: ActionState, data: FormData): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    const count = await moveDishes(user, businessId, data.getAll('itemId').map(String), String(data.get('targetId') ?? ''));
+    revalidateBusiness(businessId, publicId);
+    return `${count} dishes moved`;
+  });
+}
+
+export async function archiveCategoryAction(businessId: string, categoryId: string, publicId: string, archive: boolean): Promise<ActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    await setCategoryArchived(user, businessId, categoryId, archive);
+    revalidateBusiness(businessId, publicId);
+    return archive ? 'Category archived' : 'Category restored as hidden';
   });
 }
 

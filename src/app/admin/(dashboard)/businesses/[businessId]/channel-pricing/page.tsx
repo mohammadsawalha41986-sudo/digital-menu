@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { requireTenantContext, roleAtLeast, TenantAccessError } from '@/server/tenancy/context';
 import { prisma } from '@/server/db/client';
-import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
+import { isFoodBusinessType } from '@/server/admin/validation';
 import { ChannelCalculator } from './calculator';
 import { ChannelCatalogue } from './catalogue';
 import { ChannelListingError, getChannelCatalogue, isSalesChannel } from '@/server/admin/channel-listings';
@@ -19,8 +19,8 @@ export default async function ChannelPricingPage({ params, searchParams }: {
     throw error;
   });
 
-  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { currency: true, publicId: true } });
-  if (business?.publicId !== ASAD_MENU_ID) notFound();
+  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { currency: true, publicId: true, type: true } });
+  if (!business || !isFoodBusinessType(business.type)) notFound();
 
   const { item, channel, scope } = await searchParams;
   const draft = scope === 'draft';

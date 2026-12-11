@@ -10,6 +10,6 @@ export async function getBusinessNav(user: AuthenticatedUser, businessId: string
   const context = await requireTenantContext(user, businessId, 'VIEWER');
   return prisma.business.findUniqueOrThrow({
     where: { id: context.businessId },
-    select: { id: true, nameAr: true, nameEn: true, status: true, publicId: true },
+    select: { id: true, nameAr: true, nameEn: true, status: true, publicId: true, type: true },
   });
 }

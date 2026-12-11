@@ -1,12 +1,12 @@
 import { prisma } from '@/server/db/client';
 import { requireTenantContext, TenantAccessError, type AuthenticatedUser } from '@/server/tenancy/context';
-import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
+import { FOOD_BUSINESS_TYPES } from '@/server/admin/validation';
 import type { StorefrontConfig } from '@/templates/street-food/sabah/storefront-config';
 
 export async function saveStorefrontConfig(user: AuthenticatedUser, businessId: string, config: StorefrontConfig) {
   const context = await requireTenantContext(user, businessId, 'MANAGER');
   const business = await prisma.business.findFirst({
-    where: { id: context.businessId, publicId: ASAD_MENU_ID },
+    where: { id: context.businessId, type: { in: [...FOOD_BUSINESS_TYPES] } },
     select: { id: true, publicId: true },
   });
   if (!business) throw new TenantAccessError();

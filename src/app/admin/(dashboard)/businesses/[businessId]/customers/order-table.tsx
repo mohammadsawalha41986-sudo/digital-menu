@@ -51,7 +51,7 @@ export function OrderTable({ businessId, orders, asad }: { businessId: string; o
               <td className="cu__items">{order.items.map((item) => `${item.nameAr} ×${item.quantity}`).join('، ')}</td>
               <td className="admin__numeric">{`${formatMinorAsDecimal(order.totalMinor, order.currency)} ${order.currency}`}</td>
               <td>
-                <OrderStatusSelect businessId={businessId} orderId={order.id} status={order.status} orderType={order.orderType} asad={asad} />
+                <OrderStatusSelect businessId={businessId} orderId={order.id} status={order.status} orderType={order.orderType} asad={asad || order.tracked} />
               </td>
             </tr>
           ))}

@@ -1,6 +1,6 @@
 'use client';
 
-import { ActionButton, ActionForm, TextField } from '../../../components';
+import { ActionButton, ActionForm, SelectField, TextField } from '../../../components';
 import type { ActionState } from '@/server/admin/actions';
 
 interface BranchRow {
@@ -10,18 +10,29 @@ interface BranchRow {
   nameEn: string | null;
   phone: string | null;
   isActive: boolean;
+  independentMenuId: string | null;
+  addressAr: string | null;
+  addressEn: string | null;
+  whatsapp: string | null;
+  googleMapsUrl: string | null;
+  sortOrder: number;
+  dishes: { value: string; label: string }[];
+  saveOverride: (state: ActionState, data: FormData) => Promise<ActionState>;
+  save: (state: ActionState, data: FormData) => Promise<ActionState>;
 }
 
 export function BranchEditor({
   businessId,
   publicId,
   branches,
+  menus,
   createBranch,
   deleteBranch,
 }: {
   businessId: string;
   publicId: string;
   branches: BranchRow[];
+  menus: { value: string; label: string }[];
   createBranch: (previous: ActionState, formData: FormData) => Promise<ActionState>;
   deleteBranch: (
     businessId: string,
@@ -53,7 +64,7 @@ export function BranchEditor({
                     <td>
                       <code>{branch.key}</code>
                     </td>
-                    <td>{branch.nameEn ?? branch.nameAr}</td>
+                    <td>{branch.nameEn ?? branch.nameAr} · {branch.independentMenuId ? 'Independent menu' : 'Shared menu'} · {branch.isActive ? 'Active' : 'Draft'}</td>
                     <td>{branch.phone ?? '—'}</td>
                     <td>
                       <a href={`/m/${publicId}/b/${branch.key}`} target="_blank" rel="noreferrer">
@@ -61,12 +72,41 @@ export function BranchEditor({
                       </a>
                     </td>
                     <td>
-                      <ActionButton
+                      <details>
+                        <summary>تعديل الفرع · Edit branch</summary>
+                        <ActionForm action={branch.save} submitLabel="حفظ الفرع · Save branch">
+                          <input type="hidden" name="key" value={branch.key} />
+                          <TextField name="nameAr" label="Name (Arabic)" required defaultValue={branch.nameAr} />
+                          <TextField name="nameEn" label="Name (English)" defaultValue={branch.nameEn} />
+                          <TextField name="phone" label="Phone" defaultValue={branch.phone} />
+                          <TextField name="whatsapp" label="WhatsApp" defaultValue={branch.whatsapp} />
+                          <TextField name="addressAr" label="Address (Arabic)" defaultValue={branch.addressAr} />
+                          <TextField name="addressEn" label="Address (English)" defaultValue={branch.addressEn} />
+                          <TextField name="googleMapsUrl" label="Google Maps URL" defaultValue={branch.googleMapsUrl} />
+                          <TextField name="sortOrder" label="Sort order" defaultValue={String(branch.sortOrder)} />
+                          <SelectField name="isActive" label="النشر · Publication" defaultValue={String(branch.isActive)} options={[
+                            { value: 'false', label: 'مسودة · Draft' }, { value: 'true', label: 'منشور · Published' },
+                          ]} />
+                        </ActionForm>
+                      </details>
+                      {branch.dishes.length > 0 && <details>
+                        <summary>سعر وتوفر هذا الفرع · Branch price and availability</summary>
+                        <ActionForm action={branch.saveOverride} submitLabel="حفظ لهذا الفرع · Save for this branch">
+                          <SelectField name="itemId" label="الصنف · Dish" options={branch.dishes} />
+                          <TextField name="price" label="سعر الفرع · Branch price" hint="Leave empty to inherit the menu price." />
+                          <SelectField name="availability" label="التوفر · Availability" options={[
+                            { value: '', label: 'من المنيو · Inherit' }, { value: 'AVAILABLE', label: 'متاح · Available' },
+                            { value: 'UNAVAILABLE', label: 'غير متاح · Unavailable' }, { value: 'HIDDEN', label: 'مخفي · Hidden' },
+                          ]} />
+                        </ActionForm>
+                      </details>}
+                      <a href={`/admin/businesses/${businessId}/qr/download?format=png&branch=${encodeURIComponent(branch.key)}`}>QR</a>
+                      {!branch.independentMenuId && <ActionButton
                         action={deleteBranch.bind(null, businessId, branch.id, publicId)}
                         label="Remove"
                         variant="danger"
                         confirm={`Remove branch ${branch.key}? Any printed branch QR will stop resolving to it.`}
-                      />
+                      />}
                     </td>
                   </tr>
                 ))}
@@ -88,6 +128,10 @@ export function BranchEditor({
             <TextField name="googleMapsUrl" label="Google Maps URL" />
             <TextField name="addressAr" label="Address (Arabic)" dir="rtl" />
             <TextField name="addressEn" label="Address (English)" />
+            <SelectField name="sourceMenuId" label="المنيو · Menu" options={[
+              { value: '', label: 'منيو موحّد · Shared master menu' },
+              ...menus.map((menu) => ({ ...menu, label: `نسخ مستقل · Independent copy: ${menu.label}` })),
+            ]} />
             <TextField name="sortOrder" label="Sort order" defaultValue="0" />
           </div>
         </ActionForm>

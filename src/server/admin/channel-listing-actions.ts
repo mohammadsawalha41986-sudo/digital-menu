@@ -9,7 +9,7 @@ import type { ActionState } from './actions';
 import { prisma } from '@/server/db/client';
 import { estimateChannelPricing } from '@/lib/channel-pricing';
 import { parsePriceToMinor } from '@/lib/money';
-import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
+import { FOOD_BUSINESS_TYPES } from '@/server/admin/validation';
 
 export async function saveChannelListingAction(businessId: string, data: FormData): Promise<ActionState> {
   try {
@@ -18,7 +18,7 @@ export async function saveChannelListingAction(businessId: string, data: FormDat
     return { ok: true, message: 'تم حفظ تسعير الصنف للقناة.' };
   } catch (error) {
     if (error instanceof ChannelListingError) return { error: error.message };
-    if (error instanceof TenantAccessError) return { error: 'تحتاج هذه العملية إلى صلاحية تعديل كتالوج أسد الحمرا.' };
+    if (error instanceof TenantAccessError) return { error: 'تحتاج هذه العملية إلى صلاحية تعديل كتالوج المطعم.' };
     throw error;
   }
 }
@@ -26,7 +26,7 @@ export async function saveChannelListingAction(businessId: string, data: FormDat
 export async function estimateAsadChannelAction(businessId: string, data: FormData) {
   const context = await requireTenantContext(await requireUser(), businessId, 'VIEWER');
   const business = await prisma.business.findFirst({
-    where: { id: context.businessId, publicId: ASAD_MENU_ID },
+    where: { id: context.businessId, type: { in: [...FOOD_BUSINESS_TYPES] } },
     select: { currency: true },
   });
   if (!business) throw new TenantAccessError();
@@ -55,7 +55,7 @@ export async function bulkUpdateChannelListingsAction(businessId: string, _state
     return { ok: true, message: 'تم حفظ التعديلات الجماعية للقناة.' };
   } catch (error) {
     if (error instanceof ChannelListingError) return { error: error.message };
-    if (error instanceof TenantAccessError) return { error: 'تحتاج هذه العملية إلى صلاحية تعديل كتالوج أسد الحمرا.' };
+    if (error instanceof TenantAccessError) return { error: 'تحتاج هذه العملية إلى صلاحية تعديل كتالوج المطعم.' };
     throw error;
   }
 }
@@ -67,7 +67,7 @@ export async function importChannelListingsAction(businessId: string, _state: Ac
     return { ok: true, message: 'تم استيراد التعديلات للقناة.' };
   } catch (error) {
     if (error instanceof ChannelListingError || error instanceof ParseError) return { error: error.message };
-    if (error instanceof TenantAccessError) return { error: 'تحتاج هذه العملية إلى صلاحية تعديل كتالوج أسد الحمرا.' };
+    if (error instanceof TenantAccessError) return { error: 'تحتاج هذه العملية إلى صلاحية تعديل كتالوج المطعم.' };
     throw error;
   }
 }

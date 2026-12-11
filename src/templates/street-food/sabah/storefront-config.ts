@@ -1,4 +1,5 @@
 export const STOREFRONT_CONTROLS = [
+  { key: 'onlyAvailableCategories', label: 'إخفاء الأقسام دون أصناف متاحة · Hide categories without available dishes' },
   { key: 'categoryDirectory', label: 'دليل الأقسام · Category directory' },
   { key: 'newItemsSection', label: 'جديدنا · New items section' },
   { key: 'popularSection', label: 'الأكثر طلبًا · Most popular section' },
@@ -15,6 +16,7 @@ export function readStorefrontConfig(value: unknown): StorefrontConfig {
     ? value as Record<string, unknown>
     : {};
   return {
+    onlyAvailableCategories: fields.onlyAvailableCategories !== false,
     categoryDirectory: fields.categoryDirectory !== false,
     newItemsSection: fields.newItemsSection !== false,
     popularSection: fields.popularSection !== false,

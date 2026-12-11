@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation';
-import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
 import { getPublicProfile } from './repository';
 import { renderProfile, type SearchParams } from './render';
 
@@ -8,7 +7,6 @@ export async function renderAsadCatalogue(
   page: { categoryKey: string } | { itemCode: string },
   query: SearchParams,
 ) {
-  if (publicId.toUpperCase() !== ASAD_MENU_ID) notFound();
   const branchKey = typeof query.branch === 'string' ? query.branch : undefined;
   const menuKey = typeof query.menu === 'string' ? query.menu : undefined;
   const profile = await getPublicProfile(publicId, { branchKey, menuKey });

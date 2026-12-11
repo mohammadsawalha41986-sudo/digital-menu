@@ -126,6 +126,57 @@ test.describe('Asad storefront', () => {
     await expect(storefront).toHaveCount(0);
 
     await signIn(page);
+    await page.goto(`/admin/businesses/${slug}/sections`);
+    const workspace = page.locator('section[aria-label="المنيو"]');
+    await workspace.getByText('إضافة قسم · Add category', { exact: true }).click();
+    const add = workspace.locator('form').filter({ has: page.getByRole('button', { name: 'إنشاء · Create' }) });
+    await add.getByLabel('الاسم بالعربية · Arabic name').fill('قسم تجريبي');
+    await add.getByLabel('الاسم بالإنجليزية · English name').fill('Browser category');
+    await add.getByLabel('الظهور · Visibility').selectOption('true');
+    await add.getByRole('button', { name: 'إنشاء · Create' }).click();
+    const categoryCard = workspace.locator('li').filter({ hasText: 'Browser category' });
+    await expect(categoryCard).toBeVisible();
+    await categoryCard.getByRole('button', { name: /Move up/ }).click();
+    await expect(workspace.getByRole('status').filter({ hasText: 'Category order saved' })).toBeVisible();
+    await expect(workspace.locator('li').first()).toContainText('Browser category');
+
+    const chicken = workspace.locator('li').filter({ hasText: 'Charcoal chicken' });
+    await chicken.getByText('نقل الأصناف · Move dishes').click();
+    await chicken.getByRole('checkbox', { name: /CHICKEN/ }).check();
+    await chicken.getByRole('button', { name: 'نقل · Move' }).click();
+    await expect(categoryCard).toContainText('1 أصناف');
+
+    await categoryCard.getByText('تعديل ومعاينة · Edit and preview').click();
+    await categoryCard.getByLabel('ملف الغلاف · Cover file').setInputFiles('public/sabah/assets/menu/dish_broasted_cut.png');
+    await categoryCard.getByRole('button', { name: 'رفع وتعيين الغلاف · Upload and assign cover' }).click();
+    await expect(categoryCard.getByRole('status').filter({ hasText: 'Category cover published' })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('asad-category-admin-mobile.png'), animations: 'disabled', fullPage: true });
+
+    for (const [width, columns] of [[390, 2], [800, 3], [1440, 4]] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/m/${publicId}?lang=en`);
+      const directory = page.locator('.asad-tiles');
+      const cover = directory.getByRole('link', { name: 'Browser category', exact: true }).locator('img');
+      await cover.scrollIntoViewIfNeeded();
+      await expect.poll(() => cover.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      expect(await directory.evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(columns);
+      await page.screenshot({ path: testInfo.outputPath(`asad-category-directory-${width}.png`), animations: 'disabled' });
+    }
+
+    await page.goto(`/admin/businesses/${slug}/sections`);
+    await categoryCard.getByText('تعديل ومعاينة · Edit and preview').click();
+    await categoryCard.getByLabel('الظهور · Visibility').selectOption('false');
+    await categoryCard.getByRole('button', { name: 'حفظ ونشر · Save and publish' }).click();
+    await expect(categoryCard.getByRole('status').filter({ hasText: 'Category saved' })).toBeVisible();
+    await page.goto(`/m/${publicId}?lang=en`);
+    await expect(page.locator('.asad-tiles').getByRole('link', { name: 'Browser category' })).toHaveCount(0);
+    await page.goto(`/admin/businesses/${slug}/sections`);
+    await categoryCard.getByText('نقل الأصناف · Move dishes').click();
+    await categoryCard.getByRole('checkbox', { name: /CHICKEN/ }).check();
+    await categoryCard.getByRole('button', { name: 'نقل · Move' }).click();
+    await expect(chicken).toContainText('1 أصناف');
+    await page.setViewportSize({ width: 390, height: 844 });
+
     await page.goto(`/admin/businesses/${slug}/channel-pricing`);
     const estimate = page.getByRole('form', { name: 'حاسبة تسعير القنوات' });
     for (const [field, value] of Object.entries({

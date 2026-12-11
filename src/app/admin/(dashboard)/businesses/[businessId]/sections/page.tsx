@@ -1,10 +1,13 @@
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
-import { TenantAccessError } from '@/server/tenancy/context';
-import { setSectionStylesAction } from '@/server/admin/actions';
+import { requireTenantContext, roleAtLeast, TenantAccessError } from '@/server/tenancy/context';
+import { archiveCategoryAction, createCategoryAction, deleteCategoryAction, moveCategoryDishesAction, reorderCategoriesAction, setSectionStylesAction, updateCategoryAction } from '@/server/admin/actions';
 import { isSectionStyle } from '@/templates/street-food/sabah/section-layout';
 import { effectiveRole } from '@/lib/upsell';
+import { listMedia } from '@/server/media/service';
+import { uploadCategoryCoverAction } from '@/server/admin/media-actions';
+import { CategoryWorkspace } from './category-workspace';
 import { SectionsForm } from './sections-form';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +26,10 @@ export default async function SectionsPage({ params }: { params: Promise<{ busin
     throw error;
   });
 
+  const [media, context] = await Promise.all([listMedia(user, businessId), requireTenantContext(user, businessId)]);
+  const images = media.map(({ id, url, originalName, altAr, altEn }) => ({ id, url, label: altAr || altEn || originalName || id }));
+  const canEdit = roleAtLeast(context.role, 'EDITOR');
+  const canManage = roleAtLeast(context.role, 'MANAGER');
   const sections = business.menus.flatMap((menu) =>
     menu.categories.map((category) => ({
       id: category.id,
@@ -41,7 +48,7 @@ export default async function SectionsPage({ params }: { params: Promise<{ busin
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">شكل الأقسام · Section layouts</h1>
+          <h1 className="admin__title">إدارة الأقسام · Category management</h1>
           <p className="admin__subtitle">
             اختر طريقة عرض كل قسم في المنيو. «تلقائي» يرتّب الأطباق حسب عددها ليملأ العرض بدون
             فراغات. Choose how each section shows its dishes; Auto fills the row whatever the count.
@@ -59,6 +66,27 @@ export default async function SectionsPage({ params }: { params: Promise<{ busin
         </div>
       </header>
 
+      {business.menus.map((menu) => (
+        <section key={menu.id} aria-label={menu.titleAr}>
+          <h2>{menu.titleAr}{menu.titleEn ? ` · ${menu.titleEn}` : ''}</h2>
+          <CategoryWorkspace businessId={businessId} categories={menu.categories.map((category) => ({
+            ...category,
+            archived: !!category.archivedAt,
+            hasDishPhoto: category.items.some((item) => item.imageMediaId && item.availability !== 'HIDDEN' && item.availability !== 'UNAVAILABLE'),
+            items: category.items.map(({ id, nameAr, itemCode }) => ({ id, nameAr, itemCode })),
+            save: updateCategoryAction.bind(null, businessId, category.id, business.publicId),
+            archive: archiveCategoryAction.bind(null, businessId, category.id, business.publicId, !category.archivedAt),
+            remove: deleteCategoryAction.bind(null, businessId, category.id, business.publicId),
+          }))}
+            images={images} canEdit={canEdit} canManage={canManage}
+            create={createCategoryAction.bind(null, businessId, menu.id, business.publicId)}
+            reorder={reorderCategoriesAction.bind(null, businessId, menu.id, business.publicId)}
+            move={moveCategoryDishesAction.bind(null, businessId, business.publicId)}
+            upload={uploadCategoryCoverAction.bind(null, businessId, business.publicId)}
+          />
+        </section>
+      ))}
+      <h2>شكل الأقسام · Section layouts</h2>
       {sections.length === 0 ? (
         <section className="admin__panel">
           <p className="admin__empty">Add sections to the menu first.</p>

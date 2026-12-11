@@ -168,15 +168,18 @@ export default function App({
     ? { ...BASE_INFO, openingHoursAr: hours.ar, openingHoursEn: hours.en }
     : BASE_INFO;
   const isAsad = publicId === ASAD_MENU_ID;
+  const catalogueNavigation = isAsad || Boolean(categoryPage || itemPage);
+  const hasStorefront = Boolean(publicId);
   const baseCategories = menuCategories ?? DEFAULT_CATEGORIES;
   const MENU_ITEMS: MenuItem[] = menuItems ?? DEFAULT_ITEMS;
   const MENU_CATEGORIES = useMemo(
-    () => isAsad ? asadCategories(baseCategories, MENU_ITEMS).filter(({ id }) =>
+    () => hasStorefront ? asadCategories(baseCategories, MENU_ITEMS, isAsad).filter(({ id }) =>
+      (!isAsad || !storefrontConfig.onlyAvailableCategories || MENU_ITEMS.some((item) => !item.isUnavailable && belongsToCategory(item, id))) &&
       (id !== 'smart-recent' || storefrontConfig.newItemsSection) &&
       (id !== 'smart-popular' || storefrontConfig.popularSection) &&
       (id !== 'smart-new' || storefrontConfig.classicsSection)
     ) : baseCategories,
-    [baseCategories, isAsad, MENU_ITEMS, storefrontConfig.newItemsSection, storefrontConfig.popularSection, storefrontConfig.classicsSection],
+    [baseCategories, hasStorefront, isAsad, MENU_ITEMS, storefrontConfig.onlyAvailableCategories, storefrontConfig.newItemsSection, storefrontConfig.popularSection, storefrontConfig.classicsSection],
   );
 
 
@@ -488,8 +491,10 @@ export default function App({
       <>
         {/* 3. Menu Category Sticky Bar */}
         <div id="menu-section" className="scroll-mt-14 sm:scroll-mt-18">
-          {isAsad && storefrontConfig.categoryDirectory && selectedCategory === 'all' && !searchQuery && activeFilter === 'all' ? (
-            <AsadCategoryTiles categories={MENU_CATEGORIES} lang={lang} onSelect={setSelectedCategory} hrefFor={categoryHref} />
+          {hasStorefront && storefrontConfig.categoryDirectory && selectedCategory === 'all' && !searchQuery && activeFilter === 'all' ? (
+            <AsadCategoryTiles categories={storefrontConfig.onlyAvailableCategories
+              ? MENU_CATEGORIES.filter(({ id }) => MENU_ITEMS.some((item) => !item.isUnavailable && belongsToCategory(item, id, isAsad)))
+              : MENU_CATEGORIES} lang={lang} onSelect={setSelectedCategory} hrefFor={categoryHref} />
           ) : null}
           <CategoryNav
             lang={lang}
@@ -686,12 +691,13 @@ export default function App({
 
   return (
     <SabahDataProvider
-      value={{ info: RESTAURANT_INFO, categories: MENU_CATEGORIES, items: MENU_ITEMS, logoUrl, slides, qrDataUri, offers, itemHref: isAsad ? itemHref : undefined }}
+      value={{ info: RESTAURANT_INFO, categories: MENU_CATEGORIES, items: MENU_ITEMS, logoUrl, slides, qrDataUri, offers, itemHref: catalogueNavigation ? itemHref : undefined }}
     >
     <div
       className="sf-root min-h-screen pb-24 md:pb-0 bg-[var(--sf-ink-070b08)] text-stone-100 flex flex-col font-sans selection:bg-amber-500 selection:text-stone-950"
       id={isAsad ? 'asad-home' : undefined}
       data-asad-menu={isAsad ? '' : undefined}
+      data-category-directory={hasStorefront ? '' : undefined}
       data-menu-tone={isAsad && !customColors.page ? 'light' : tone}
       data-image-shape={imageShape}
       data-dish-effect={dishEffect}
@@ -891,7 +897,7 @@ export default function App({
         onQuickAdd={quickAdd}
         onOpenDish={openSuggested}
         publicId={publicId}
-        checkoutScope={isAsad ? { branchKey, menuKey } : undefined}
+        checkoutScope={hasStorefront && (branchKey || catalogueNavigation) ? { branchKey, menuKey } : undefined}
       />
 
       <QrCodeModal

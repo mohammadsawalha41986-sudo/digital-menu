@@ -143,7 +143,8 @@ describe.skipIf(!databaseReachable)('Asad classics drafts', () => {
 
     await saveChannelListing(owner, businessId, fields);
     await expect(saveChannelListing(owner, businessId, fields)).rejects.toThrow('تغيّر تسعير الصنف');
-    await expect(saveChannelListing(owner, otherBusinessId, fields)).rejects.toBeInstanceOf(TenantAccessError);
+    await expect(saveChannelListing(owner, otherBusinessId, fields)).rejects.toThrow('الصنف غير موجود');
+    await expect(getChannelCatalogue(owner, otherBusinessId)).resolves.toMatchObject({ items: [] });
     const saved = await getChannelCatalogue(owner, businessId, item.id);
     expect(saved.listings).toEqual([expect.objectContaining({ priceMinor: 4200, commissionBps: 2100, available: true })]);
     expect(saved.selected?.priceMinor).toBe(3700);
@@ -271,7 +272,8 @@ describe.skipIf(!databaseReachable)('Asad classics drafts', () => {
       redeemLoyaltyReward(owner, businessId, customer.id, reference),
     ])).resolves.toEqual(['مكافأة اختبار', 'مكافأة اختبار']);
     await expect(redeemLoyaltyReward(owner, businessId, customer.id, randomUUID())).rejects.toThrow('enough points');
-    await expect(getLoyaltyWorkspace(owner, otherBusinessId)).rejects.toBeInstanceOf(TenantAccessError);
+    await expect(getLoyaltyWorkspace(owner, otherBusinessId)).resolves.toMatchObject({ customers: [], entries: [] });
+    await expect(getLoyaltyWorkspace({ ...owner, role: 'STAFF' }, otherBusinessId)).rejects.toBeInstanceOf(TenantAccessError);
 
     const workspace = await getLoyaltyWorkspace(owner, businessId);
     expect(workspace.customers).toMatchObject([{ id: customer.id, loyaltyPoints: 2 }]);

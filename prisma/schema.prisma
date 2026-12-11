@@ -357,6 +357,7 @@ model Menu {
   updatedAt DateTime @updatedAt
 
   business       Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  independentBranch Branch? @relation("BranchIndependentMenu")
   categories     MenuCategory[]
   versions       MenuVersion[]  @relation("MenuVersions")
   design         MenuDesign?
@@ -553,6 +554,9 @@ model Branch {
   /// Stable, tenant-scoped path segment: `/m/{publicId}/b/{key}` (§85).
   key        String
 
+  independentMenuId String? @unique
+  independentMenu Menu? @relation("BranchIndependentMenu", fields: [independentMenuId], references: [id], onDelete: Restrict)
+
   nameAr    String
   nameEn    String?
   addressAr String?
@@ -607,6 +611,7 @@ model MenuCategory {
   /// have children, a child may not. Deeper nesting reads as a site map, not a
   /// menu, and no restaurant menu in the spec's examples needs it.
   parentId String?
+  archivedAt DateTime?
 
   /// How the public menu lays this section out: auto, grid, large, list,
   /// carousel or featured. `auto` fills the row by how many dishes it has.

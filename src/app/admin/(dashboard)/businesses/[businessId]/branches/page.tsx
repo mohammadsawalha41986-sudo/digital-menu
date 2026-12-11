@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
 import { TenantAccessError } from '@/server/tenancy/context';
-import { createBranchAction, deleteBranchAction } from '@/server/admin/actions';
+import { createBranchAction, deleteBranchAction, updateBranchAction } from '@/server/admin/actions';
+import { saveBranchDishOverrideAction } from '@/server/admin/branch-menu-actions';
 import { BranchEditor } from './branch-editor';
 
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,8 @@ export default async function BranchesPage({
     throw error;
   });
 
+  const independentMenus = new Set(business.branches.flatMap(({ independentMenuId }) => independentMenuId ? [independentMenuId] : []));
+
   return (
     <>
       <header className="admin__header">
@@ -35,6 +38,7 @@ export default async function BranchesPage({
       <BranchEditor
         businessId={business.id}
         publicId={business.publicId}
+        menus={business.menus.map(({ id, titleAr, titleEn }) => ({ value: id, label: titleEn ?? titleAr }))}
         branches={business.branches.map((branch) => ({
           id: branch.id,
           key: branch.key,
@@ -42,6 +46,16 @@ export default async function BranchesPage({
           nameEn: branch.nameEn,
           phone: branch.phone,
           isActive: branch.isActive,
+          independentMenuId: branch.independentMenuId,
+          addressAr: branch.addressAr,
+          addressEn: branch.addressEn,
+          whatsapp: branch.whatsapp,
+          googleMapsUrl: branch.googleMapsUrl,
+          sortOrder: branch.sortOrder,
+          dishes: business.menus.filter(({ id }) => branch.independentMenuId ? id === branch.independentMenuId : !independentMenus.has(id))
+            .flatMap(({ categories }) => categories.flatMap(({ items }) => items.map(({ id, itemCode, nameAr }) => ({ value: id, label: `${nameAr} · ${itemCode}` })))),
+          saveOverride: saveBranchDishOverrideAction.bind(null, businessId, branch.id),
+          save: updateBranchAction.bind(null, businessId, branch.id, business.publicId),
         }))}
         createBranch={createBranchAction.bind(null, business.id, business.publicId)}
         deleteBranch={deleteBranchAction}

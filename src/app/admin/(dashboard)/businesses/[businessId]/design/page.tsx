@@ -10,7 +10,7 @@ import { PhotoLayoutPicker } from '../../../photo-layout-picker';
 import { BrandForm } from './brand-form';
 import { ActionForm } from '../../../components';
 import { requireTenantContext, roleAtLeast, TenantAccessError } from '@/server/tenancy/context';
-import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
+import { isFoodBusinessType } from '@/server/admin/validation';
 import { readStorefrontConfig, STOREFRONT_CONTROLS } from '@/templates/street-food/sabah/storefront-config';
 import { saveStorefrontAction } from '@/server/admin/storefront-actions';
 
@@ -36,7 +36,7 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
   const welcome = media.find((image) => image.id === business.welcomeMediaId) ?? null;
   const { definition, variant } = resolveTemplate(business.templateKey, business.variantKey);
   const storefrontConfig = readStorefrontConfig(business.brandTheme?.storefrontConfig);
-  const canEditAsadHomepage = business.publicId === ASAD_MENU_ID &&
+  const canEditAsadHomepage = isFoodBusinessType(business.type) &&
     roleAtLeast((await requireTenantContext(user, business.id)).role, 'MANAGER');
   const previewUrl = `/admin/preview/${business.id}?lang=ar`;
 

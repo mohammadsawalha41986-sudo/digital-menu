@@ -763,7 +763,11 @@ export async function setSectionVisible(
   const context = await requireTenantContext(user, businessId, 'EDITOR');
   const section = await prisma.menuCategory.findFirst({ where: { id: categoryId, ...tenantScope(context) }, select: { id: true, nameAr: true } });
   if (!section) throw new ValidationError('That section was not found.');
-  await prisma.menuCategory.update({ where: { id: section.id }, data: { isActive: visible } });
+  const saved = await prisma.menuCategory.updateMany({
+    where: { id: section.id, ...tenantScope(context), ...(visible ? { archivedAt: null } : {}) },
+    data: { isActive: visible },
+  });
+  if (!saved.count) throw new ValidationError('Restore the section before showing it.');
   await recordAudit({
     action: 'category.updated',
     entity: 'menu_category',

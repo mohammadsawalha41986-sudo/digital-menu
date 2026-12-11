@@ -1,3 +1,4 @@
+import { prisma } from '@/server/db/client';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
@@ -35,6 +36,10 @@ export default async function MediaPage({
     listMedia(user, businessId),
     requireTenantContext(user, businessId),
   ]);
+  const gallery = await prisma.menuItemImage.findMany({
+    where: { media: { businessId }, item: { businessId } },
+    select: { mediaId: true, item: { select: { nameAr: true, itemCode: true, category: { select: { nameAr: true } } } } },
+  });
   const missingImages = business.menus.flatMap(({ categories }) =>
     categories.flatMap(({ items }) => items.filter((item) => item.imageMediaId === null && item.availability !== 'HIDDEN')),
   );
@@ -50,7 +55,7 @@ export default async function MediaPage({
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Media</h1>
+          <h1 className="admin__title">مكتبة الصور · Media Library</h1>
           <p className="admin__subtitle">
             Upload once, assign anywhere. Alt text is authored per language and never
             generated from a filename.
@@ -103,6 +108,18 @@ export default async function MediaPage({
           focalY: entry.focalY,
           derivativeWidths: entry.derivativeWidths,
           quality: entry.quality,
+          categories: [...new Set([
+            ...business.menus.flatMap((menu) => menu.categories.filter((category) =>
+              category.imageMediaId === entry.id || category.items.some((item) => item.imageMediaId === entry.id),
+            ).map((category) => category.nameAr)),
+            ...gallery.filter((link) => link.mediaId === entry.id).map(({ item }) => item.category.nameAr),
+          ])],
+          items: [...new Set([
+            ...business.menus.flatMap((menu) => menu.categories.flatMap((category) =>
+              category.items.filter((item) => item.imageMediaId === entry.id).map((item) => `${item.nameAr} · ${item.itemCode}`),
+            )),
+            ...gallery.filter((link) => link.mediaId === entry.id).map(({ item }) => `${item.nameAr} · ${item.itemCode}`),
+          ])],
         }))}
         itemCodes={itemCodes}
         categoryKeys={categoryKeys}

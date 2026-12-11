@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@/generated/prisma/client';
-import { createBusiness, publishMenu } from '@/server/admin/business-service';
+import { createBusiness, createCategory, deleteCategory, publishMenu, setCategoryArchived, updateCategory } from '@/server/admin/business-service';
 import {
   duplicateCategory,
   duplicateItem,
@@ -9,6 +9,7 @@ import {
   move,
   reorder,
 } from '@/server/admin/structure-service';
+import { duplicateRestaurant } from '@/server/admin/duplicate-restaurant';
 import { getPublicProfile } from '@/server/profile/repository';
 import { resetEnvCache } from '@/lib/env';
 import { resolveDatabase } from '../database';
@@ -284,5 +285,89 @@ describe.skipIf(!databaseReachable)('food businesses only', () => {
         nameEn: null,
       } as Parameters<typeof createBusiness>[1]),
     ).rejects.toThrow(/restaurants, cafés, bakeries and dessert shops/);
+  });
+});
+
+describe.skipIf(!databaseReachable)('category management', () => {
+  it('validates tenant and hierarchy links, protects dishes and distinguishes archive from visibility', async () => {
+    const input = { nameAr: 'القسم الفرعي', nameEn: 'Subcategory', descriptionAr: null, descriptionEn: null, isActive: true, isFeatured: false };
+    await expect(createCategory(user, businessId, menuId, { ...input, parentId: otherCategoryId })).rejects.toThrow('main category');
+    const child = await createCategory(user, businessId, menuId, { ...input, parentId: categoryId });
+    try {
+      expect(child.parentId).toBe(categoryId);
+      await expect(createCategory(user, businessId, menuId, {
+        ...input, nameAr: 'مستوى ثالث', parentId: child.id,
+      })).rejects.toThrow('main category');
+      await expect(deleteCategory(user, businessId, categoryId)).rejects.toThrow('still has');
+      const update = { ...input, key: child.key, sortOrder: child.sortOrder, nameEn: 'Updated category', isActive: false };
+      await updateCategory(user, businessId, child.id, update);
+      expect(await prisma.menuCategory.findUnique({ where: { id: child.id } })).toMatchObject({
+        nameEn: 'Updated category', isActive: false, archivedAt: null,
+      });
+      await setCategoryArchived(user, businessId, child.id, true);
+      await expect(updateCategory(user, businessId, child.id, { ...update, isActive: true })).rejects.toThrow('Restore');
+      await setCategoryArchived(user, businessId, child.id, false);
+      expect(await prisma.menuCategory.findUnique({ where: { id: child.id } })).toMatchObject({ isActive: false, archivedAt: null });
+    } finally {
+      await deleteCategory(user, businessId, child.id);
+    }
+  });
+});
+
+describe.skipIf(!databaseReachable)('restaurant and branch duplication', () => {
+  it('creates a separate unpublished tenant with fresh identifiers and copied prices', async () => {
+    const slug = 'structure-rest-copy';
+    await prisma.business.deleteMany({ where: { slug } });
+    const sourceImage = await prisma.media.create({ data: {
+      businessId, storageKey: 'external/structure-copy-test', sourceUrl: 'https://images.example.test/restaurant.webp',
+      kind: 'CATEGORY_IMAGE', contentType: 'image/webp', sizeBytes: 0,
+    } });
+    const sourceItem = await prisma.menuItem.findFirstOrThrow({ where: { businessId, itemCode: 'SF-001' } });
+    await prisma.menuItem.update({ where: { id: sourceItem.id }, data: { imageMediaId: sourceImage.id } });
+    const copy = await duplicateRestaurant(user, businessId, {
+      slug, nameAr: 'مطعم مستقل', options: ['catalogue', 'images', 'branding', 'offers', 'channelPrices'],
+    });
+    try {
+      expect(copy.publicId).not.toBe(publicId);
+      expect(copy.status).toBe('DRAFT');
+      const copiedDish = await prisma.menuItem.findFirstOrThrow({ where: { businessId: copy.id, itemCode: 'SF-001' } });
+      expect(copiedDish.priceMinor).toBe(3800);
+      expect(copiedDish.imageMediaId).not.toBe(sourceImage.id);
+      expect(await prisma.media.findUnique({ where: { id: copiedDish.imageMediaId! } })).toMatchObject({
+        businessId: copy.id, sourceUrl: sourceImage.sourceUrl,
+      });
+      expect(await prisma.menuVersion.count({ where: { menu: { businessId: copy.id } } })).toBe(0);
+      expect(await prisma.customer.count({ where: { businessId: copy.id } })).toBe(0);
+      await expect(duplicateRestaurant(user, businessId, {
+        slug, nameAr: 'نسخة مكررة', options: ['catalogue'],
+      })).rejects.toThrow('already exists');
+    } finally {
+      await prisma.business.delete({ where: { id: copy.id } });
+    }
+  });
+
+  it('keeps an independently published branch menu out of the shared homepage', async () => {
+    const branch = {
+      key: 'structure-independent', nameAr: 'فرع مستقل', nameEn: 'Independent branch',
+      addressAr: null, addressEn: null, phone: null, whatsapp: null, googleMapsUrl: null,
+      sortOrder: 0, isActive: true,
+    };
+    const copy = await duplicateMenu(user, businessId, menuId, branch);
+    try {
+      const linked = await prisma.branch.findFirstOrThrow({ where: { businessId, key: branch.key } });
+      expect(linked).toMatchObject({ independentMenuId: copy.id, isActive: false });
+      expect(copy.status).toBe('DRAFT');
+      await publishMenu(user, businessId, copy.id);
+      await prisma.branch.update({ where: { id: linked.id }, data: { isActive: true } });
+      const [master, independent] = await Promise.all([
+        getPublicProfile(publicId),
+        getPublicProfile(publicId, { branchKey: branch.key }),
+      ]);
+      expect(master?.menus.map((menu) => menu.key)).not.toContain(copy.key);
+      expect(independent?.menus.map((menu) => menu.key)).toEqual([copy.key]);
+    } finally {
+      await prisma.branch.deleteMany({ where: { businessId, key: branch.key } });
+      await prisma.menu.delete({ where: { id: copy.id } });
+    }
   });
 });

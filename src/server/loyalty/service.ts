@@ -2,14 +2,14 @@ import { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db/client';
 import { parsePriceToMinor } from '@/lib/money';
 import { requireTenantContext, TenantAccessError, type AuthenticatedUser } from '@/server/tenancy/context';
-import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
+import { FOOD_BUSINESS_TYPES } from '@/server/admin/validation';
 
 export class LoyaltyError extends Error {}
 
 async function loyaltyBusiness(user: AuthenticatedUser, businessId: string) {
   const scope = await requireTenantContext(user, businessId, 'MANAGER');
   const business = await prisma.business.findFirst({
-    where: { id: scope.businessId, publicId: ASAD_MENU_ID },
+    where: { id: scope.businessId, type: { in: [...FOOD_BUSINESS_TYPES] } },
     select: { id: true, currency: true },
   });
   if (!business) throw new TenantAccessError();

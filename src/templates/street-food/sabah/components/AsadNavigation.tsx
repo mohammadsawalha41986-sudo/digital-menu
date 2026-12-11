@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 
-import { House, LayoutGrid, ShoppingBag, Tag, Utensils } from 'lucide-react';
+import { House, LayoutGrid, ShoppingBag, Tag } from 'lucide-react';
 import type { MenuCategory } from '../data/menuData';
 import type { Language } from '../types';
 
@@ -22,11 +23,7 @@ export function AsadCategoryTiles({ categories, lang, onSelect, hrefFor }: {
         {categories.map((category) => {
           const href = hrefFor(category.id);
           const content = <>
-            <span className="asad-tile-photo">
-              {category.image ? (
-                <img src={category.image} loading="lazy" decoding="async" alt="" onError={(event) => { event.currentTarget.hidden = true; }} />
-              ) : <Utensils aria-hidden="true" />}
-            </span>
+            <CategoryPhoto key={JSON.stringify([category.image, category.fallbackImage])} category={category} />
             <span>{ar ? category.nameAr : category.nameEn}</span>
           </>;
           return (
@@ -39,6 +36,23 @@ export function AsadCategoryTiles({ categories, lang, onSelect, hrefFor }: {
         })}
       </ul>
     </section>
+  );
+}
+
+function CategoryPhoto({ category }: { category: MenuCategory }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const cover = category.image && !failed.includes(category.image);
+  const src = cover ? category.image : category.fallbackImage;
+  if (!src || failed.includes(src)) return null;
+
+  return (
+    <span className="asad-tile-photo">
+      {/* The media pipeline supplies responsive WebP URLs. */}
+      <img key={src} src={src} srcSet={cover ? category.imageSrcSet : category.fallbackImageSrcSet}
+        sizes="(min-width: 1050px) 25vw, (min-width: 700px) 33vw, 50vw"
+        style={{ objectPosition: cover ? category.imagePosition : category.fallbackImagePosition }}
+        loading="lazy" decoding="async" alt="" onError={() => setFailed((previous) => [...previous, src])} />
+    </span>
   );
 }
 

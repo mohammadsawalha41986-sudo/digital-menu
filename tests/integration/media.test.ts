@@ -269,7 +269,7 @@ describe.skipIf(!databaseReachable)('assignment', () => {
 });
 
 describe.skipIf(!databaseReachable)('deletion', () => {
-  it('clears every reference so nothing points at a missing image', async () => {
+  it('blocks deletion until item and logo references are cleared', async () => {
     const media = await uploadMedia(user, businessId, {
       kind: 'ITEM_IMAGE',
       upload: { ...upload, bytes: png('delete') },
@@ -278,6 +278,9 @@ describe.skipIf(!databaseReachable)('deletion', () => {
     await assignMedia(user, businessId, media.id, { type: 'item', itemCode: 'MD-001' });
     await assignMedia(user, businessId, media.id, { type: 'business-logo' });
 
+    await expect(deleteMedia(user, businessId, media.id)).rejects.toThrow('in use');
+    await assignMedia(user, businessId, null, { type: 'item', itemCode: 'MD-001' });
+    await assignMedia(user, businessId, null, { type: 'business-logo' });
     await deleteMedia(user, businessId, media.id);
 
     const item = await prisma.menuItem.findFirstOrThrow({
@@ -376,13 +379,15 @@ describe.skipIf(!databaseReachable)('images added by URL', () => {
     ).rejects.toThrow(TenantAccessError);
   });
 
-  it('deletes cleanly, clearing the reference it was assigned to', async () => {
+  it('deletes a linked image after its reference is cleared', async () => {
     const { media } = await addMediaByUrl(user, businessId, {
       url: 'https://cdn.example.test/dishes/to-remove.jpg',
       kind: 'ITEM_IMAGE',
     });
     await assignMedia(user, businessId, media.id, { type: 'item', itemCode: 'MD-001' });
 
+    await expect(deleteMedia(user, businessId, media.id)).rejects.toThrow('in use');
+    await assignMedia(user, businessId, null, { type: 'item', itemCode: 'MD-001' });
     await deleteMedia(user, businessId, media.id);
 
     const item = await prisma.menuItem.findFirstOrThrow({ where: { businessId, itemCode: 'MD-001' } });

@@ -1,6 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { recordAudit } from '@/server/audit/log';
+import { prisma } from '@/server/db/client';
+import { requireTenantContext, tenantScope } from '@/server/tenancy/context';
 import { z } from 'zod';
 import { requireUser } from '@/server/auth/current-user';
 import { invalidateProfile } from '@/server/profile/cache';
@@ -11,6 +14,7 @@ import {
   assignMedia,
   backfillDerivatives,
   deleteMedia,
+  MediaInUseError,
   setAltText,
   setFocalPoint,
   uploadMedia,
@@ -72,6 +76,34 @@ export async function uploadMediaAction(
   } catch (error) {
     if (error instanceof FileValidationError) return { error: error.message };
     if (error instanceof TenantAccessError) return { error: 'Not found or access denied' };
+    throw error;
+  }
+}
+
+export async function uploadCategoryCoverAction(businessId: string, publicId: string, _previous: ActionState, data: FormData): Promise<ActionState> {
+  const user = await requireUser();
+  const file = data.get('file');
+  if (!(file instanceof File) || file.size === 0) return { error: 'Choose a cover image' };
+
+  try {
+    const context = await requireTenantContext(user, businessId, 'EDITOR');
+    const where = { id: String(data.get('categoryId') ?? ''), ...tenantScope(context) };
+    if (!await prisma.menuCategory.findFirst({ where, select: { id: true } })) {
+      return { error: 'Category not found' };
+    }
+    const media = await uploadMedia(user, businessId, {
+      kind: 'CATEGORY_IMAGE',
+      upload: { fileName: file.name, declaredContentType: file.type, bytes: new Uint8Array(await file.arrayBuffer()) },
+    });
+    const changed = await prisma.menuCategory.updateMany({ where, data: { imageMediaId: media.id } });
+    if (!changed.count) return { error: 'Category was removed. The uploaded image remains in the library.' };
+    await recordAudit({ action: 'file.updated', entity: 'menu_category', entityId: where.id, businessId, userId: user.id, metadata: { mediaId: media.id } });
+    revalidatePath(`/admin/businesses/${businessId}`, 'layout');
+    revalidatePath(`/m/${publicId}`, 'layout');
+    invalidateProfile(publicId);
+    return { ok: true, message: 'Category cover published' };
+  } catch (error) {
+    if (error instanceof FileValidationError || error instanceof TenantAccessError) return { error: error.message };
     throw error;
   }
 }
@@ -185,6 +217,7 @@ export async function deleteMediaAction(
 
     return { ok: true, message: 'Image removed, and every reference to it cleared' };
   } catch (error) {
+    if (error instanceof MediaInUseError) return { error: error.message };
     if (error instanceof TenantAccessError) return { error: 'Not found or access denied' };
     throw error;
   }

@@ -1,7 +1,7 @@
 import { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/server/db/client';
 import { requireTenantContext, TenantAccessError, type AuthenticatedUser } from '@/server/tenancy/context';
-import { ASAD_MENU_ID } from '@/templates/street-food/sabah/asad-sections';
+import { FOOD_BUSINESS_TYPES } from '@/server/admin/validation';
 import { estimateChannelPricing, SALES_CHANNELS } from '@/lib/channel-pricing';
 import { parsePriceToMinor } from '@/lib/money';
 import { parseSpreadsheet } from '@/server/import/parse';
@@ -15,9 +15,9 @@ export function isSalesChannel(value: string): value is SalesChannel {
 
 export class ChannelListingError extends Error {}
 
-async function asadContext(user: AuthenticatedUser, businessId: string) {
+async function channelContext(user: AuthenticatedUser, businessId: string) {
   const context = await requireTenantContext(user, businessId, 'EDITOR');
-  const business = await prisma.business.findFirst({ where: { id: context.businessId, publicId: ASAD_MENU_ID }, select: { id: true } });
+  const business = await prisma.business.findFirst({ where: { id: context.businessId, type: { in: [...FOOD_BUSINESS_TYPES] } }, select: { id: true } });
   if (!business) throw new TenantAccessError();
   return context;
 }
@@ -49,7 +49,7 @@ export async function getChannelCatalogue(
   channel: SalesChannel = SALES_CHANNELS[0],
   draft = false,
 ) {
-  const context = await asadContext(user, businessId);
+  const context = await channelContext(user, businessId);
   const scope = { ...(draft ? classicsDraftItem : catalogueItem), businessId: context.businessId };
   const items = await prisma.menuItem.findMany({ where: scope, select: itemFields, orderBy: [{ nameAr: 'asc' }, { id: 'asc' }] });
   const selected = itemId ? items.find((item) => item.id === itemId) : items[0];
@@ -74,7 +74,7 @@ export async function getChannelCatalogue(
 }
 
 export async function saveChannelListing(user: AuthenticatedUser, businessId: string, data: FormData) {
-  const context = await asadContext(user, businessId);
+  const context = await channelContext(user, businessId);
   const channel = String(data.get('channel') ?? '');
   if (!isSalesChannel(channel)) throw new ChannelListingError('اختر قناة بيع معتمدة.');
   const draft = data.get('scope') === 'draft';
@@ -164,7 +164,7 @@ export async function saveChannelListing(user: AuthenticatedUser, businessId: st
 }
 
 export async function getChannelExport(user: AuthenticatedUser, businessId: string, channel: SalesChannel) {
-  const context = await asadContext(user, businessId);
+  const context = await channelContext(user, businessId);
   return prisma.channelListing.findMany({
     where: { channel, item: { ...catalogueItem, businessId: context.businessId } },
     orderBy: { item: { itemCode: 'asc' } },
@@ -182,7 +182,7 @@ export async function getChannelExport(user: AuthenticatedUser, businessId: stri
 
 /** Updates configured listings together; a stale selection rolls back the whole batch. */
 export async function bulkUpdateChannelListings(user: AuthenticatedUser, businessId: string, data: FormData) {
-  const context = await asadContext(user, businessId);
+  const context = await channelContext(user, businessId);
   const channel = String(data.get('channel') ?? '');
   const price = String(data.get('price') ?? '').trim();
   const availability = String(data.get('availability') ?? '');
@@ -195,7 +195,7 @@ export async function bulkUpdateChannelListings(user: AuthenticatedUser, busines
 type ChannelEdit = { key: string; version: string; price: string; availability: string };
 
 export async function importChannelListings(user: AuthenticatedUser, businessId: string, data: FormData) {
-  const context = await asadContext(user, businessId);
+  const context = await channelContext(user, businessId);
   const channel = String(data.get('channel') ?? '');
   const file = data.get('file');
   if (!isSalesChannel(channel) || !(file instanceof File) || !/\.(csv|xlsx)$/i.test(file.name) ||
@@ -214,7 +214,7 @@ export async function importChannelListings(user: AuthenticatedUser, businessId:
 }
 
 async function applyChannelEdits(
-  context: Awaited<ReturnType<typeof asadContext>>, user: AuthenticatedUser, channel: SalesChannel,
+  context: Awaited<ReturnType<typeof channelContext>>, user: AuthenticatedUser, channel: SalesChannel,
   keyField: 'id' | 'itemCode', edits: ChannelEdit[],
 ) {
   const byKey = new Map(edits.map((edit) => [edit.key, edit]));

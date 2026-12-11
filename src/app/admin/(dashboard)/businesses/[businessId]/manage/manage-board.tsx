@@ -18,6 +18,7 @@ import type { ManageView, DishRowView } from '@/server/menu-manage/view';
 import type { ItemView } from '@/server/menu-manage/service';
 import { formatMinorAsDecimal, parsePriceToMinor } from '@/lib/money';
 import { DishDrawer, type DrawerActions } from './dish-drawer';
+import { BulkPriceEditor } from './bulk-price-editor';
 import { MenuManager } from './menu-manager';
 import { useDishSaves, type SaveStatus } from './use-dish-saves';
 import './manage.css';
@@ -815,6 +816,12 @@ export function ManageBoard({ businessId, view, picker }: Props) {
           <strong>{selected.size} مختار · selected</strong>
           {view.canEdit ? (
             <>
+              <BulkPriceEditor
+                key={[...selected].sort().join(':')}
+                businessId={businessId}
+                items={rows.filter(({ dish }) => selected.has(dish.id)).map(({ dish }) => ({ id: dish.id, version: dish.updatedAt }))}
+                onSaved={() => router.refresh()}
+              />
               <button type="button" className="admin__button admin__button--secondary" onClick={() => setAvailabilityOfSelected('AVAILABLE')}>متوفر · Available</button>
               <button type="button" className="admin__button admin__button--secondary" onClick={() => setAvailabilityOfSelected('UNAVAILABLE')}>غير متوفر · Out</button>
               <button type="button" className="admin__button admin__button--secondary" onClick={() => setAvailabilityOfSelected('HIDDEN')}>إخفاء · Hide</button>

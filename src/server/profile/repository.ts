@@ -190,6 +190,7 @@ async function loadProfile(
         where: { isActive: true },
         orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }],
         select: {
+          independentMenuId: true,
           key: true,
           nameAr: true,
           nameEn: true,
@@ -249,6 +250,8 @@ async function loadProfile(
           : { status: 'ACTIVE', currentVersion: { isNot: null } },
         orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }],
         select: {
+          id: true,
+          independentBranch: { select: { id: true } },
           key: true,
           titleAr: true,
           titleEn: true,
@@ -278,7 +281,7 @@ async function loadProfile(
             },
           },
           categories: {
-            where: { isActive: true },
+            where: { isActive: true, archivedAt: null, OR: [{ parentId: null }, { parent: { isActive: true, archivedAt: null } }] },
             orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }],
             select: {
               key: true,
@@ -453,6 +456,8 @@ async function loadProfile(
     // which is expressible in a Prisma `where`. Staff previewing their work
     // still see every menu, including ones outside their window (§57).
     menus: business.menus
+      .filter((menu) => internal.includeUnpublished ||
+        (activeBranch?.independentMenuId ? menu.id === activeBranch.independentMenuId : !menu.independentBranch))
       .filter(
         (menu) =>
           internal.includeUnpublished ||

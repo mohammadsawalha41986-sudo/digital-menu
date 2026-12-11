@@ -22,7 +22,7 @@ export default async function OrdersPage({ params, searchParams }: {
   });
   const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId }, select: { publicId: true } });
   const asad = business.publicId === ASAD_MENU_ID;
-  const statuses = asad ? Object.keys(ORDER_STATUS_LABELS) as CustomerOrderStatus[] : ['SENT', 'CONFIRMED', 'CANCELLED'] as const;
+  const statuses = Object.keys(ORDER_STATUS_LABELS) as CustomerOrderStatus[];
   const filters = [{ status: undefined, label: 'الكل · All' }, ...statuses.map((status) => ({ status, label: ORDER_STATUS_LABELS[status] }))];
   const base = `/admin/businesses/${businessId}/orders`;
 

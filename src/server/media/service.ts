@@ -412,35 +412,29 @@ export async function listMedia(user: AuthenticatedUser, businessId: string) {
 /**
  * Deletes a media row and its object.
  *
- * Every reference is cleared first, so nothing is left pointing at a missing
- * image — a broken image on a customer's menu is worse than a missing one
- * (master spec §120).
+ * Used media must be reassigned or detached before deletion.
  */
+export class MediaInUseError extends Error {}
+
 export async function deleteMedia(user: AuthenticatedUser, businessId: string, mediaId: string) {
   const context = await requireTenantContext(user, businessId, 'MANAGER');
 
-  const media = await prisma.media.findFirst({
-    where: { id: mediaId, ...tenantScope(context) },
-    select: { id: true, storageKey: true, derivativeWidths: true },
+  const media = await prisma.$transaction(async (tx) => {
+    const [locked] = await tx.$queryRaw<{ id: string; storageKey: string; derivativeWidths: number[] }[]>`
+      SELECT id, "storageKey", "derivativeWidths" FROM media WHERE id = ${mediaId} AND "businessId" = ${context.businessId} FOR UPDATE
+    `;
+    if (!locked) throw new TenantAccessError('Media not found');
+    const removed = await tx.media.deleteMany({
+      where: {
+        id: locked.id,
+        logoOf: { none: {} }, brandPresetLogo: { none: {} }, ogImageOf: { none: {} },
+        welcomeOf: { none: {} }, categoryImageOf: { none: {} }, offerImageOf: { none: {} },
+        itemImageOf: { none: {} }, itemGallery: { none: {} }, menuCoverOf: { none: {} }, heroBannerOf: { none: {} },
+      },
+    });
+    if (!removed.count) throw new MediaInUseError('This image is in use. Clear or replace its assignments first.');
+    return locked;
   });
-
-  if (!media) throw new TenantAccessError('Media not found');
-
-  await prisma.$transaction([
-    prisma.business.updateMany({
-      where: { logoMediaId: media.id },
-      data: { logoMediaId: null },
-    }),
-    prisma.business.updateMany({ where: { ogMediaId: media.id }, data: { ogMediaId: null } }),
-    prisma.menuItem.updateMany({ where: { imageMediaId: media.id }, data: { imageMediaId: null } }),
-    prisma.menuCategory.updateMany({
-      where: { imageMediaId: media.id },
-      data: { imageMediaId: null },
-    }),
-    prisma.offer.updateMany({ where: { imageMediaId: media.id }, data: { imageMediaId: null } }),
-    prisma.media.delete({ where: { id: media.id } }),
-  ]);
-
   try {
     const storage = getStorage();
     await storage.delete(media.storageKey);
