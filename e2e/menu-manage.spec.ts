@@ -228,7 +228,7 @@ test('a copy lands in a section as a hidden copy, and can be removed again', asy
 
   await dishRow(page).getByRole('checkbox').check();
   const bulk = page.getByRole('region', { name: 'Selected dishes' });
-  await bulk.locator('select').selectOption({ index: 1 });
+  await bulk.getByLabel('نقل إلى قسم · Move to section').selectOption({ index: 1 });
   await bulk.getByRole('button', { name: /نسخ · Copy/ }).click();
   await expect(rows).toHaveCount(before + 1);
 
