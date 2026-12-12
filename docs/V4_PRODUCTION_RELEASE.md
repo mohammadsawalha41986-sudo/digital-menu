@@ -13,7 +13,15 @@ A Railway project owner or a collaborator authorized to manage PostgreSQL volume
 ## Rollback
 
 - Application: redeploy the previous verified application image using Railway's deployment history. Recheck health, the permanent public links and the administration pages.
-- Database: additive columns can remain for a code rollback. Close or project the new linked aliases explicitly before routing requests to an older release so that a workspace alias cannot serve the parent catalogue. Preserve orders and assets created after deployment. For data corruption, restore the pre-release backup to an isolated database first, reconcile post-deployment writes, and switch connections only after the restored data and application version have been verified.
+- Database: additive columns can remain for a code rollback. If linked aliases were created after release, use a rollback build that retains the linked-alias route guard or install explicit routing for those alias paths before switching traffic. Release 8155db2 can serve the parent catalogue for an unknown branch path, even when the branch itself is inactive. Preserve orders and assets created after deployment. For data corruption, restore the pre-release backup to an isolated database first, reconcile post-deployment writes, and switch connections only after the restored data and application version have been verified.
 - Production baseline observed for this work: Railway deployment 8469166173 at 8155db2. No production database credential or backup access was available in this Cloud workspace. No deployment branch was updated.
 
 [Railway volume backup documentation](https://docs.railway.com/volumes/backups)
+
+## Local release evidence
+
+- Restored an isolated fixture and advanced Prisma from 55 to 57 migrations. The counts matched before and after for restaurants, branches, menus, items, media and orders. There was no production database connection.
+- Prisma schema validation, TypeScript, ESLint and the production build passed. Full Vitest passed 1,067 tests in 103 files after reducing parallelism and allowing for CPU contention.
+- Full Playwright scheduled 249 cases. The first run reported 244 passes, two failures, one skip and two dependent customer cases that did not start. Both failed cases and both dependent cases passed on the same application build in a nine-case serial follow-up. The desktop drawer placement check was intentionally skipped on mobile and passed on the desktop project.
+- The browser QA covered in-place upgrade from Restaurants, the original QR route before cutover, publication to the linked workspace, archival, restoration, and direct ordering in the customer project. The isolated database rehearsal covered copying the Sabah Al Sahafa branch as a standalone restaurant, upgrading it in place and cloning it with its parent.
+- Public health, the Asad and Sabah menus, and the administration login responded successfully on the existing production release. No production record was created or changed.
