@@ -39,7 +39,7 @@ export default async function BranchesPage({
         businessId={business.id}
         publicId={business.publicId}
         menus={business.menus.map(({ id, titleAr, titleEn }) => ({ value: id, label: titleEn ?? titleAr }))}
-        branches={business.branches.map((branch) => ({
+        branches={business.branches.filter(({ deletedAt }) => !deletedAt).map((branch) => ({
           id: branch.id,
           key: branch.key,
           nameAr: branch.nameAr,

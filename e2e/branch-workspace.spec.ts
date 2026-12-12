@@ -44,7 +44,7 @@ test('duplicates a restaurant and creates a draft independent branch from its me
   await signIn(page);
   await page.goto('/admin/businesses');
   const restaurant = page.locator('article').filter({ has: page.getByRole('link', { name: '/m/DEM001', exact: true }) });
-  await restaurant.getByText('نسخ المطعم · Duplicate restaurant', { exact: true }).click();
+  await restaurant.getByText('نسخ المطعم بالكامل · Duplicate restaurant', { exact: true }).click();
   const copy = restaurant.locator('form').filter({ has: page.getByRole('button', { name: /Create draft copy/ }) });
   await copy.locator('[name="nameAr"]').fill('نسخة اختبار المنيو');
   await copy.locator('[name="nameEn"]').fill('Menu workspace copy');
@@ -64,6 +64,18 @@ test('duplicates a restaurant and creates a draft independent branch from its me
   await row.getByRole('link', { name: /Branch workspace/ }).click();
   await page.getByRole('link', { name: /Branch preview/ }).click();
   await expect(page.locator('[data-profile-root]')).toHaveAttribute('data-branch', 'branch-copy');
+  await page.goto(path);
+  await page.getByText('إدارة النشر والحذف · Publication and deletion', { exact: true }).click();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: /Archive$/ }).click();
+  await expect(page.getByRole('button', { name: /Restore as draft/ })).toBeVisible();
+  await page.getByRole('button', { name: /Restore as draft/ }).click();
+  await expect(page.getByRole('button', { name: /Archive$/ })).toBeVisible();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: /Archive$/ }).click();
+  await page.getByLabel(/Type the name to confirm/).fill('نسخة اختبار المنيو');
+  await page.getByRole('button', { name: /Permanently delete restaurant/ }).click();
+  await expect(page).toHaveURL(/\/admin\/businesses$/);
 });
 
 test('publishes an independent branch to its own URL without adding its menu to the master', async ({ page, request }) => {
@@ -92,6 +104,18 @@ test('publishes an independent branch to its own URL without adding its menu to 
   expect(branch.ok()).toBeTruthy();
   expect(await branch.text()).toContain(`data-branch="${key}"`);
   expect(await master.text()).not.toMatch(/data-item="ST-001-[0-9]+"/);
+  const branchRoute = new URL(page.url()).pathname;
   await page.getByRole('link', { name: /Live menu/ }).click();
   await expect(page.locator('[data-profile-root]')).toHaveAttribute('data-branch', key);
+  await page.goto(branchRoute);
+  await page.getByText('نسخ الفرع بالكامل · Duplicate branch', { exact: true }).click();
+  const copy = page.locator('form').filter({ has: page.getByRole('button', { name: /Create independent copy/ }) });
+  await copy.getByLabel(/New public URL key/).fill(`copy-${key}`);
+  await copy.getByRole('button', { name: /Create independent copy/ }).click();
+  await expect(copy.getByRole('status')).toContainText('Independent menu saved as a draft');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: /Remove branch from menu/ }).click();
+  await expect(page.getByRole('link', { name: /Live menu/ })).toHaveCount(0);
+  expect((await request.get(`/m/DEM001/b/${key}`)).status()).toBe(404);
+  expect((await request.get('/m/DEM001')).ok()).toBeTruthy();
 });

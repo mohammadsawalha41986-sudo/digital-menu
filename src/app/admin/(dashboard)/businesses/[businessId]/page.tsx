@@ -1,3 +1,4 @@
+import { RestaurantLifecycle } from '../restaurant-lifecycle';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -113,6 +114,7 @@ export default async function BusinessPage({
 
   return (
     <>
+      {user.role === 'SUPER_ADMIN' && <RestaurantLifecycle business={business} />}
       <header className="admin__header">
         <div>
           <h1 className="admin__title">{business.nameEn ?? business.nameAr}</h1>

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@/generated/prisma/client';
-import { createBusiness, createCategory, deleteCategory, publishMenu, setCategoryArchived, updateCategory } from '@/server/admin/business-service';
+import { createBusiness, createCategory, deleteBranch, deleteCategory, publishMenu, updateBranch, setCategoryArchived, updateCategory } from '@/server/admin/business-service';
 import {
   duplicateCategory,
   duplicateItem,
@@ -324,8 +324,15 @@ describe.skipIf(!databaseReachable)('restaurant and branch duplication', () => {
     } });
     const sourceItem = await prisma.menuItem.findFirstOrThrow({ where: { businessId, itemCode: 'SF-001' } });
     await prisma.menuItem.update({ where: { id: sourceItem.id }, data: { imageMediaId: sourceImage.id } });
+    const sourceBranch = await prisma.branch.create({ data: {
+      businessId, key: 'structure-full-copy', nameAr: 'فرع الأصل', directOrderPolicy: { enabled: true },
+      overrides: { create: { itemId: sourceItem.id, priceMinor: 4200 } },
+    } });
+    const sourceBanner = await prisma.heroBanner.create({ data: {
+      businessId, mediaId: sourceImage.id, headingAr: 'عرض', sortOrder: 3, ctaUrl: `/m/${publicId}`,
+    } });
     const copy = await duplicateRestaurant(user, businessId, {
-      slug, nameAr: 'مطعم مستقل', options: ['catalogue', 'images', 'branding', 'offers', 'channelPrices'],
+      slug, nameAr: 'مطعم مستقل', copyBranches: true, options: ['catalogue', 'images', 'branding', 'offers', 'channelPrices'],
     });
     try {
       expect(copy.publicId).not.toBe(publicId);
@@ -336,6 +343,22 @@ describe.skipIf(!databaseReachable)('restaurant and branch duplication', () => {
       expect(await prisma.media.findUnique({ where: { id: copiedDish.imageMediaId! } })).toMatchObject({
         businessId: copy.id, sourceUrl: sourceImage.sourceUrl,
       });
+      const copiedBranch = await prisma.branch.findFirstOrThrow({
+        where: { businessId: copy.id, key: sourceBranch.key }, include: { overrides: true },
+      });
+      expect(copiedBranch.id).not.toBe(sourceBranch.id);
+      expect(copiedBranch).toMatchObject({
+        isActive: false, directOrderPolicy: { enabled: true }, overrides: [{ itemId: copiedDish.id, priceMinor: 4200 }],
+      });
+      const copiedBanner = await prisma.heroBanner.findFirstOrThrow({ where: { businessId: copy.id } });
+      expect(copiedBanner).toMatchObject({ mediaId: copiedDish.imageMediaId, sortOrder: 3, ctaUrl: `/m/${copy.publicId}` });
+      await prisma.menuItem.update({ where: { id: copiedDish.id }, data: { priceMinor: 4900, imageMediaId: null } });
+      await prisma.heroBanner.delete({ where: { id: copiedBanner.id } });
+      await prisma.media.delete({ where: { id: copiedBanner.mediaId } });
+      expect(await prisma.menuItem.findUnique({ where: { id: sourceItem.id } })).toMatchObject({
+        priceMinor: 3800, imageMediaId: sourceImage.id,
+      });
+      expect(await prisma.heroBanner.findUnique({ where: { id: sourceBanner.id } })).not.toBeNull();
       expect(await prisma.menuVersion.count({ where: { menu: { businessId: copy.id } } })).toBe(0);
       expect(await prisma.customer.count({ where: { businessId: copy.id } })).toBe(0);
       await expect(duplicateRestaurant(user, businessId, {
@@ -343,6 +366,58 @@ describe.skipIf(!databaseReachable)('restaurant and branch duplication', () => {
       })).rejects.toThrow('already exists');
     } finally {
       await prisma.business.delete({ where: { id: copy.id } });
+    }
+  });
+
+  it('copies and converts a shared branch with its own price and delivery configuration', async () => {
+    const sourceItem = await prisma.menuItem.create({ data: {
+      businessId, categoryId, itemCode: 'SF-BRANCH-PRICE', nameAr: 'طبق اختبار مستقل', priceMinor: 3800,
+    } });
+    const branch = await prisma.branch.create({ data: { businessId, key: 'shared-branch-copy', nameAr: 'فرع مشترك',
+      directOrderPolicy: { enabled: true }, overrides: { create: { itemId: sourceItem.id, priceMinor: 4300 } },
+    } });
+    const newBranch = { key: 'new-branch-copy', nameAr: 'فرع جديد', isActive: false, sortOrder: 0,
+      nameEn: null, addressAr: null, addressEn: null, phone: null, whatsapp: null, googleMapsUrl: null };
+    const menuCopy = await duplicateMenu(user, businessId, menuId, newBranch, undefined, { id: branch.id, convert: false });
+    const converted = await duplicateMenu(user, businessId, menuId, undefined, undefined, { id: branch.id, convert: true });
+    try {
+      expect(await prisma.branch.findUnique({ where: { id: branch.id } })).toMatchObject({
+        independentMenuId: converted.id, isActive: false,
+      });
+      expect(await prisma.branch.findFirst({ where: { businessId, key: newBranch.key } })).toMatchObject({
+        independentMenuId: menuCopy.id, directOrderPolicy: { enabled: true }, isActive: false,
+      });
+      for (const menu of [menuCopy, converted]) {
+        expect(await prisma.menuItem.findFirst({ where: { category: { menuId: menu.id }, nameAr: sourceItem.nameAr } }))
+          .toMatchObject({ priceMinor: 4300 });
+      }
+      expect(await prisma.menuItem.findUnique({ where: { id: sourceItem.id } })).toMatchObject({ priceMinor: 3800 });
+    } finally {
+      await prisma.branch.deleteMany({ where: { businessId, key: { in: [branch.key, newBranch.key] } } });
+      await prisma.menu.deleteMany({ where: { businessId, id: { in: [menuCopy.id, converted.id] } } });
+      await prisma.menuItem.delete({ where: { id: sourceItem.id } });
+    }
+  });
+
+  it('closes a branch while preserving previous orders and guarding against reactivation', async () => {
+    const branch = await prisma.branch.create({ data: { businessId, key: 'structure-retired', nameAr: 'فرع سابق' } });
+    const order = await prisma.customerOrder.create({ data: {
+      businessId, branchKey: branch.key, orderType: 'pickup', currency: 'SAR',
+      subtotalMinor: 2500, totalMinor: 2500, itemCount: 1,
+    } });
+    try {
+      await deleteBranch(user, businessId, branch.id);
+      expect(await prisma.branch.findUnique({ where: { id: branch.id } }))
+        .toMatchObject({ deletedAt: expect.any(Date), isActive: false });
+      expect(await getPublicProfile(publicId, { branchKey: branch.key })).toMatchObject({ activeBranchKey: null });
+      expect(await prisma.customerOrder.findUnique({ where: { id: order.id } })).toMatchObject({ branchKey: branch.key, totalMinor: 2500 });
+      await expect(updateBranch(user, businessId, branch.id, {
+        key: branch.key, nameAr: branch.nameAr, isActive: true, sortOrder: 0, nameEn: null,
+        addressAr: null, addressEn: null, phone: null, whatsapp: null, googleMapsUrl: null,
+      })).rejects.toThrow('Branch not found');
+    } finally {
+      await prisma.customerOrder.delete({ where: { id: order.id } });
+      await prisma.branch.delete({ where: { id: branch.id } });
     }
   });
 

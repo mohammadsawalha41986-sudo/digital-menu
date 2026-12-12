@@ -102,12 +102,12 @@ export function BranchEditor({
                       </details>}
                       <a href={`/admin/locations/${businessId}/${branch.id}`}>مساحة الفرع · Branch workspace</a>
                       <a href={`/admin/businesses/${businessId}/qr/download?format=png&branch=${encodeURIComponent(branch.key)}`}>QR</a>
-                      {!branch.independentMenuId && <ActionButton
+                      <ActionButton
                         action={deleteBranch.bind(null, businessId, branch.id, publicId)}
-                        label="Remove"
+                        label="حذف الفرع · Delete branch"
                         variant="danger"
-                        confirm={`Remove branch ${branch.key}? Any printed branch QR will stop resolving to it.`}
-                      />}
+                        confirm={`حذف ${branch.nameAr}؟ سيُغلق رابط الفرع وتبقى الطلبات السابقة محفوظة. · Delete ${branch.nameEn ?? branch.nameAr}? The public link will close and order history will be retained.`}
+                      />
                     </td>
                   </tr>
                 ))}

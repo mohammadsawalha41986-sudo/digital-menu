@@ -577,6 +577,7 @@ model Branch {
   longitude Decimal? @db.Decimal(9, 6)
 
   isActive  Boolean @default(true)
+  deletedAt DateTime?
   sortOrder Int     @default(0)
 
   createdAt DateTime @default(now())

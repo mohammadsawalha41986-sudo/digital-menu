@@ -13,7 +13,7 @@ type CopyOption = (typeof RESTAURANT_COPY_OPTIONS)[number];
 const json = (value: Prisma.JsonValue | null) => value === null ? Prisma.DbNull : value as Prisma.InputJsonValue;
 
 export async function duplicateRestaurant(user: AuthenticatedUser, sourceId: string, input: {
-  slug: string; nameAr: string; nameEn?: string; branchName?: string; options: CopyOption[];
+  slug: string; nameAr: string; nameEn?: string; branchName?: string; copyBranches?: boolean; options: CopyOption[];
 }) {
   if (user.role !== 'SUPER_ADMIN') throw new TenantAccessError('Only platform staff may create a restaurant');
   const scope = await requireTenantContext(user, sourceId, 'MANAGER');
@@ -27,7 +27,8 @@ export async function duplicateRestaurant(user: AuthenticatedUser, sourceId: str
         items: { include: { gallery: true, modifiers: true, channelListings: true } },
       } } } },
       modifierGroups: { include: { options: true } },
-      offers: true,
+      offers: true, heroBanners: true, deliveryZones: true,
+      branches: { where: { deletedAt: null }, include: { overrides: true, channelPrices: true } },
     },
   });
   if (!isFoodBusinessType(source.type)) throw new ValidationError('Choose a food business to copy.');
@@ -35,7 +36,13 @@ export async function duplicateRestaurant(user: AuthenticatedUser, sourceId: str
     throw new ValidationError('A restaurant with this key already exists.');
   }
 
+  const branches = input.copyBranches ? source.branches : [];
+  const branchKeys = new Set(branches.map(({ key }) => key));
   const publicId = generatePublicId();
+  const copyLink = (url: string | null) => {
+    if (!url) return url;
+    return url.replace(new RegExp(`(^|/)(m/${source.publicId})(?=/|[?#]|$)`), `$1m/${publicId}`);
+  };
   const storage = getStorage();
   const written: string[] = [];
   try {
@@ -66,10 +73,20 @@ export async function duplicateRestaurant(user: AuthenticatedUser, sourceId: str
         publicId, slug: input.slug, nameAr: input.nameAr, nameEn: input.nameEn, type: source.type,
         status: 'DRAFT', defaultLocale: source.defaultLocale, currency: source.currency,
         templateKey: source.templateKey, variantKey: source.variantKey, heroIntervalSec: source.heroIntervalSec,
+        descriptionAr: source.descriptionAr, descriptionEn: source.descriptionEn,
+        addressAr: source.addressAr, addressEn: source.addressEn, googleMapsUrl: source.googleMapsUrl,
+        phone: source.phone, whatsapp: source.whatsapp, email: source.email, website: source.website,
+        instagram: source.instagram, tiktok: source.tiktok, facebook: source.facebook, linkedin: source.linkedin, youtube: source.youtube,
+        workingHours: json(source.workingHours), deliveryLat: source.deliveryLat, deliveryLng: source.deliveryLng,
+        offersSignupEnabled: source.offersSignupEnabled, showPlatformFooter: source.showPlatformFooter,
         autoUpsell: source.autoUpsell, offersSort: source.offersSort, discountIncludesOptions: source.discountIncludesOptions,
       } });
       const businessId = business.id;
       await tx.businessMembership.create({ data: { userId: user.id, businessId, role: 'OWNER' } });
+      await tx.deliveryZone.createMany({ data: source.deliveryZones.map(({ maxMeters, feeMinor, nameAr, nameEn }) =>
+        ({ businessId, maxMeters, feeMinor, nameAr, nameEn })) });
+      const menuIds = new Map<string, string>();
+      const itemIds = new Map<string, string>();
       const mediaIds = new Map<string, string>();
       for (const { id, businessId: oldBusiness, createdAt, updatedAt, ...image } of (source.media ?? [])) {
         void oldBusiness; void createdAt; void updatedAt;
@@ -104,6 +121,7 @@ export async function duplicateRestaurant(user: AuthenticatedUser, sourceId: str
         for (const { id: oldId, businessId: oldBusiness, createdAt, updatedAt, status, currentVersionId, categories, design, ...menu } of source.menus) {
           void oldId; void oldBusiness; void createdAt; void updatedAt; void status; void currentVersionId;
           const menuCopy = await tx.menu.create({ data: { ...menu, businessId, status: 'DRAFT', coverMediaId: mediaId(menu.coverMediaId) } });
+          menuIds.set(oldId, menuCopy.id);
           if (design) {
             const { id, menuId, createdAt, updatedAt, ...fields } = design;
             void id; void menuId; void createdAt; void updatedAt;
@@ -120,9 +138,11 @@ export async function duplicateRestaurant(user: AuthenticatedUser, sourceId: str
               void id; void tenant; void categoryId; void createdAt; void updatedAt;
               const itemCopy = await tx.menuItem.create({ data: {
                 ...item, businessId, categoryId: categoryCopy.id, imageMediaId: mediaId(item.imageMediaId),
-                discountBranchKeys: [],
-                ...(flags.has('offers') ? {} : { discountPercent: null, discountStartsAt: null, discountEndsAt: null }),
+                discountBranchKeys: item.discountBranchKeys.filter((key) => branchKeys.has(key)),
+                ...(flags.has('offers') && (!item.discountBranchKeys.length || item.discountBranchKeys.some((key) => branchKeys.has(key)))
+                  ? {} : { discountEnabled: false, discountValue: null, discountStartsAt: null, discountEndsAt: null }),
               } });
+              itemIds.set(id, itemCopy.id);
               for (const link of gallery) {
                 const copiedMedia = mediaId(link.mediaId);
                 if (copiedMedia) await tx.menuItemImage.create({ data: { itemId: itemCopy.id, mediaId: copiedMedia, sortOrder: link.sortOrder } });
@@ -148,14 +168,41 @@ export async function duplicateRestaurant(user: AuthenticatedUser, sourceId: str
       }
       if (flags.has('offers')) for (const { id, businessId: oldBusiness, createdAt, updatedAt, ctaUrl, ...offer } of source.offers) {
         void id; void oldBusiness; void createdAt; void updatedAt; void ctaUrl;
-        await tx.offer.create({ data: { ...offer, businessId, imageMediaId: mediaId(offer.imageMediaId), isActive: false } });
+        await tx.offer.create({ data: { ...offer, businessId, imageMediaId: mediaId(offer.imageMediaId), ctaUrl: copyLink(ctaUrl) } });
       }
-      if (input.branchName) await tx.branch.create({ data: {
+      for (const { id, businessId: oldBusiness, mediaId: oldMedia, createdAt, updatedAt, ctaUrl, ...banner } of source.heroBanners) {
+        void id; void oldBusiness; void createdAt; void updatedAt;
+        const copied = mediaId(oldMedia);
+        if (copied) await tx.heroBanner.create({ data: { ...banner, businessId, mediaId: copied, ctaUrl: copyLink(ctaUrl) } });
+      }
+      for (const { id, businessId: oldBusiness, createdAt, updatedAt, independentMenuId, overrides, channelPrices, workingHours,
+        deliveryOverride, directOrderPolicy, deliveryHours, ...branch } of branches) {
+        void id; void oldBusiness; void createdAt; void updatedAt;
+        const copy = await tx.branch.create({ data: {
+          ...branch, ...(branch.key === 'main' && input.branchName ? { nameAr: input.branchName } : {}),
+          businessId, isActive: false, independentMenuId: independentMenuId ? menuIds.get(independentMenuId) : undefined,
+          workingHours: json(workingHours), deliveryOverride: json(deliveryOverride), directOrderPolicy: json(directOrderPolicy),
+          deliveryHours: json(deliveryHours),
+        } });
+        for (const override of overrides) {
+          const itemId = itemIds.get(override.itemId);
+          if (itemId) await tx.branchItemOverride.create({ data: { branchId: copy.id, itemId,
+            priceMinor: override.priceMinor, availability: override.availability,
+            discountOverride: flags.has('offers') ? json(override.discountOverride) : Prisma.DbNull,
+          } });
+        }
+        if (flags.has('channelPrices')) for (const { branchId, itemId: sourceItemId, updatedAt, ...listing } of channelPrices) {
+          void branchId; void updatedAt;
+          const itemId = itemIds.get(sourceItemId);
+          if (itemId) await tx.branchChannelListing.create({ data: { ...listing, branchId: copy.id, itemId } });
+        }
+      }
+      if (input.branchName && !branchKeys.has('main')) await tx.branch.create({ data: {
         businessId, key: 'main', nameAr: input.branchName, isActive: false,
       } });
       await tx.auditLog.create({ data: {
         action: 'business.duplicated', entity: 'business', entityId: businessId, businessId, userId: user.id,
-        metadata: { sourceId: scope.businessId, options: input.options },
+        metadata: { sourceId: scope.businessId, options: input.options, copyBranches: Boolean(input.copyBranches) },
       } });
       return business;
     }, { timeout: 60_000 });

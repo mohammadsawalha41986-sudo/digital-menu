@@ -274,7 +274,7 @@ export async function updateBranch(
   // `updateMany` with the tenant scope, not `update` by id: a branch id from
   // another tenant then matches nothing instead of being updated.
   const result = await prisma.branch.updateMany({
-    where: { id: branchId, ...tenantScope(context) },
+    where: { id: branchId, ...tenantScope(context), deletedAt: null },
     data: { ...input, key: undefined },
   });
 
@@ -293,24 +293,17 @@ export async function updateBranch(
 export async function deleteBranch(user: AuthenticatedUser, businessId: string, branchId: string) {
   const context = await requireTenantContext(user, businessId, 'MANAGER');
 
-  const linked = await prisma.branch.findFirst({
-    where: { id: branchId, ...tenantScope(context), independentMenuId: { not: null } },
-    select: { id: true },
-  });
-  if (linked) throw new ValidationError('Deactivate this branch to retain its independent menu and QR link.');
+  await prisma.$transaction(async (tx) => {
+    const result = await tx.branch.updateMany({
+      where: { id: branchId, ...tenantScope(context), deletedAt: null },
+      data: { isActive: false, deletedAt: new Date() },
+    });
+    if (result.count === 0) throw new TenantAccessError('Branch not found');
 
-  const result = await prisma.branch.deleteMany({
-    where: { id: branchId, ...tenantScope(context) },
-  });
-
-  if (result.count === 0) throw new TenantAccessError('Branch not found');
-
-  await recordAudit({
-    action: 'branch.deleted',
-    entity: 'branch',
-    entityId: branchId,
-    businessId: context.businessId,
-    userId: user.id,
+    await tx.auditLog.create({ data: {
+      action: 'branch.deleted', entity: 'branch', entityId: branchId,
+      businessId: context.businessId, userId: user.id,
+    } });
   });
 }
 

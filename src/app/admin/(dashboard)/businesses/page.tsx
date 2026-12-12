@@ -1,5 +1,4 @@
-import { ActionButton } from '../components';
-import { archiveRestaurantAction } from '@/server/admin/actions';
+import { RestaurantLifecycle } from './restaurant-lifecycle';
 import { DuplicateRestaurantForm } from './duplicate-form';
 import { duplicateRestaurantAction } from '@/server/admin/duplicate-restaurant-action';
 import { isFoodBusinessType } from '@/server/admin/validation';
@@ -182,10 +181,7 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
                     <Link href={`/admin/businesses/${business.id}/branches`}>الفروع · Branches</Link>
                     <Link href={`/admin/preview/${business.id}`}>معاينة · Preview</Link>
                     <a href={`/admin/businesses/${business.id}/qr/download?format=png`}>QR</a>
-                    {user.role === 'SUPER_ADMIN' && <ActionButton
-                      action={archiveRestaurantAction.bind(null, business.id, business.status !== 'INACTIVE')}
-                      label={business.status === 'INACTIVE' ? 'استعادة · Restore' : 'أرشفة · Archive'}
-                      confirm={business.status === 'ACTIVE' ? 'Archive this restaurant and hide its public menu?' : undefined} />}
+                    {user.role === 'SUPER_ADMIN' && <RestaurantLifecycle business={business} />}
                   </footer>
                   {user.role === 'SUPER_ADMIN' && isFoodBusinessType(business.type) ? <DuplicateRestaurantForm
                     action={duplicateRestaurantAction.bind(null, business.id)}

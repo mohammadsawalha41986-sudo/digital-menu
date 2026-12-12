@@ -19,7 +19,7 @@ export function DuplicateRestaurantForm({ action, categories, items }: {
 }) {
   const [selected, setSelected] = useState<string[]>(options.map(([key]) => key));
   return <details>
-    <summary>نسخ المطعم · Duplicate restaurant</summary>
+    <summary>نسخ المطعم بالكامل · Duplicate restaurant</summary>
     <ActionForm action={action} submitLabel="إنشاء نسخة مسودة · Create draft copy" keepValues>
       <div className="admin__grid">
         <TextField label="اسم المطعم بالعربية · Arabic restaurant name" name="nameAr" required dir="rtl" />
@@ -27,6 +27,7 @@ export function DuplicateRestaurantForm({ action, categories, items }: {
         <TextField label="مفتاح المطعم الجديد · New restaurant key" name="slug" required />
         <TextField label="اسم الفرع الأول (اختياري) · First branch (optional)" name="branchName" />
       </div>
+      <label><input type="checkbox" name="copyBranches" defaultChecked /> نسخ الفروع · Copy branches</label>
       <label><input type="checkbox" checked={selected.length === options.length}
         onChange={(event) => setSelected(event.target.checked ? options.map(([key]) => key) : [])} /> تحديد الكل · Select all</label>
       <div className="admin__grid">

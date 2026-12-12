@@ -105,6 +105,18 @@ export async function recordMenuOrder(
   const now = new Date();
 
   const order = await prisma.$transaction(async (tx) => {
+    const eligible = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM businesses WHERE id = ${business.id} AND status = 'ACTIVE' FOR SHARE
+    `;
+    if (!eligible.length) return null;
+    if (verified?.branchKey) {
+      const branch = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM branches WHERE "businessId" = ${business.id} AND key = ${verified.branchKey}
+          AND "isActive" AND "deletedAt" IS NULL FOR SHARE
+      `;
+      if (!branch.length) return null;
+    }
+
     const customer = phone
       ? await tx.customer.upsert({
           where: { businessId_phone: { businessId: business.id, phone } },
@@ -161,7 +173,7 @@ export async function recordMenuOrder(
     });
   });
 
-  return order.id;
+  return order?.id ?? null;
 }
 
 /**

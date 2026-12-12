@@ -9,12 +9,12 @@ export async function getWorkspaceSelection(user: AuthenticatedUser) {
   const superAdmin = user.role === 'SUPER_ADMIN';
   const [businesses, jar] = await Promise.all([
     prisma.business.findMany({
-      where: superAdmin ? {} : { OR: [{ memberships: membership }, { branches: { some: { memberships: membership } } }] },
+      where: superAdmin ? {} : { OR: [{ memberships: membership }, { branches: { some: { memberships: membership, deletedAt: null } } }] },
       select: {
         id: true, nameAr: true, nameEn: true,
         memberships: { where: { userId: user.id }, select: { role: true } },
         branches: {
-          where: superAdmin ? {} : { OR: [{ memberships: membership }, { business: { memberships: membership } }] },
+          where: { deletedAt: null, ...(superAdmin ? {} : { OR: [{ memberships: membership }, { business: { memberships: membership } }] }) },
           select: { id: true, nameAr: true, nameEn: true },
           orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
         },

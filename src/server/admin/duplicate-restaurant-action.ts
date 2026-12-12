@@ -14,6 +14,7 @@ const schema = z.object({
   nameAr: z.string().trim().min(1).max(200),
   nameEn: z.string().trim().max(200).optional(),
   branchName: z.string().trim().max(200).optional(),
+  copyBranches: z.boolean(),
   options: z.array(z.enum(RESTAURANT_COPY_OPTIONS)),
 });
 
@@ -21,7 +22,7 @@ export async function duplicateRestaurantAction(sourceId: string, _state: Action
   const user = await requireUser();
   const parsed = schema.safeParse({
     slug: data.get('slug'), nameAr: data.get('nameAr'), nameEn: data.get('nameEn'),
-    branchName: data.get('branchName'), options: data.getAll('options'),
+    branchName: data.get('branchName'), copyBranches: data.has('copyBranches'), options: data.getAll('options'),
   });
   if (!parsed.success) return { error: 'أدخل اسماً ومفتاحاً صالحين · Enter a valid name and key' };
 

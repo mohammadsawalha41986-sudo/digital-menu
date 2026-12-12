@@ -1,3 +1,4 @@
+import { copyBranchAction } from '@/server/admin/branch-lifecycle-actions';
 import { saveBranchDeliveryHours, saveDirectOrderPolicy } from '@/server/admin/direct-orders';
 import { readDirectOrderPolicy } from '@/lib/direct-order';
 import { getBranchDashboard } from '@/server/admin/branch-dashboard';
@@ -10,7 +11,7 @@ import { prisma } from '@/server/db/client';
 import { formatMinorAsDecimal } from '@/lib/money';
 import { parseWorkingHours, TIMEZONE_OPTIONS } from '@/server/business/hours';
 import { resolveTenantContext, requireBranchContext, roleAtLeast, TenantAccessError } from '@/server/tenancy/context';
-import { updateWorkingHoursAction, updateBranchAction, publishMenuAction } from '@/server/admin/actions';
+import { updateWorkingHoursAction, updateBranchAction, publishMenuAction, deleteBranchAction } from '@/server/admin/actions';
 import { saveBranchDishOverrideAction, saveBranchDiscountAction } from '@/server/admin/branch-menu-actions';
 import { saveBranchChannelAction } from '@/server/admin/branch-channels';
 import { getDeliverySettings } from '@/server/delivery/service';
@@ -76,6 +77,7 @@ export default async function BranchWorkspace({ params, searchParams }: {
   return <>
     <header className="admin__header">
       <div><h1>{branch.nameAr}{branch.nameEn ? ` · ${branch.nameEn}` : ''}</h1>
+      {branch.deletedAt && <p>فرع محذوف · Deleted branch</p>}
       <p>{branch.business.nameEn ?? branch.business.nameAr} · {branch.independentMenuId ? 'منيو مستقل · Independent menu' : 'منيو مشترك · Shared menu'}</p></div>
       <div className="admin__actions">
         <Link href={`/admin/locations/${businessId}/${branchId}/preview`}>معاينة الفرع · Branch preview</Link>
@@ -84,6 +86,25 @@ export default async function BranchWorkspace({ params, searchParams }: {
         {tenant && <Link href={`/admin/businesses/${businessId}/branches`}>إدارة الفروع · Manage branches</Link>}
       </div>
     </header>
+    {!branch.deletedAt && tenant && roleAtLeast(tenant.role, 'MANAGER') && <section className="admin__panel">
+      <h2>إدارة الفرع · Branch management</h2>
+      <details><summary>نسخ الفرع بالكامل · Duplicate branch</summary>
+        <ActionForm action={copyBranchAction.bind(null, businessId, branchId, false)} submitLabel="إنشاء نسخة مستقلة · Create independent copy">
+          <TextField name="nameAr" label="اسم الفرع بالعربية · Arabic branch name" defaultValue={branch.nameAr} required />
+          <TextField name="nameEn" label="اسم الفرع بالإنجليزية · English branch name" defaultValue={branch.nameEn} />
+          <TextField name="key" label="مفتاح الرابط الجديد · New public URL key" required />
+        </ActionForm>
+      </details>
+      {!branch.independentMenuId && <details><summary>تحويل إلى منيو مستقل · Switch to independent menu</summary>
+        <ActionForm action={copyBranchAction.bind(null, businessId, branchId, true)} submitLabel="تأكيد التحويل · Confirm conversion">
+          <p>سيبقى الرابط محجوبًا حتى نشر المنيو المستقل وإعادة تفعيل الفرع · The link will reopen after publishing the independent menu and reactivating the branch.</p>
+          <TextField name="confirmation" label={`اكتب اسم الفرع · Enter branch name: ${branch.nameAr}`} required />
+        </ActionForm>
+      </details>}
+      {<ActionButton action={deleteBranchAction.bind(null, businessId, branchId, branch.business.publicId)}
+        label="حذف الفرع من المنيو · Remove branch from menu"
+        confirm={`إغلاق رابط ${branch.nameAr} وإيقاف الطلبات الجديدة مع حفظ الطلبات السابقة؟ · Close this branch link and preserve its orders?`} />}
+    </section>}
     <section className="admin__panel">
       <h2>آخر 30 يومًا · Last 30 days</h2>
       <dl className="admin__grid">
@@ -97,7 +118,7 @@ export default async function BranchWorkspace({ params, searchParams }: {
       <Link href={`/admin/locations/${businessId}/${branchId}/orders`}>الطلبات · Orders</Link>
       <a href="#branch-menu">المنيو · Menu</a><a href="#branch-delivery">التوصيل · Delivery</a><a href="#branch-hours">أوقات العمل · Hours</a>
     </nav>
-    {manager && <section className="admin__panel">
+    {manager && !branch.deletedAt && <section className="admin__panel">
       <h2>بيانات الفرع والنشر · Branch contact and publication</h2>
       <ActionForm action={updateBranchAction.bind(null, businessId, branchId, branch.business.publicId)} submitLabel="حفظ الفرع · Save branch">
         <input type="hidden" name="key" value={branch.key} />

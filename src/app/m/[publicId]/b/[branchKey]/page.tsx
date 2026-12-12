@@ -29,7 +29,7 @@ export default async function BranchProfilePage({ params, searchParams }: PagePr
   const { publicId, branchKey } = await params;
 
   const profile = await getPublicProfile(publicId, { branchKey });
-  if (!profile) notFound();
+  if (!profile || profile.activeBranchKey !== branchKey) notFound();
 
   return renderProfile(profile, await searchParams);
 }

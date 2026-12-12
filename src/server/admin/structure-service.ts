@@ -80,8 +80,9 @@ export async function duplicateMenu(
   menuId: string,
   newBranch?: z.infer<typeof branchSchema>,
   branchCopies = { images: true, modifiers: true, channels: true, discounts: true },
+  branchSource?: { id: string; convert: boolean },
 ) {
-  const context = await requireTenantContext(user, businessId, newBranch ? 'MANAGER' : 'EDITOR');
+  const context = await requireTenantContext(user, businessId, newBranch || branchSource ? 'MANAGER' : 'EDITOR');
 
   const source = await prisma.menu.findFirst({
     where: { id: menuId, businessId: context.businessId },
@@ -133,12 +134,18 @@ export async function duplicateMenu(
   };
 
   const codes = new Map(source.categories.flatMap(({ items }) => items.map(({ itemCode }) => [itemCode, nextCode(itemCode)])));
-  const sourceBranch = newBranch ? await prisma.branch.findFirst({
-    where: { independentMenuId: source.id, businessId: context.businessId },
-    select: { key: true, overrides: true, channelPrices: true },
+  const sourceBranch = branchSource || newBranch ? await prisma.branch.findFirst({
+    where: { businessId: context.businessId, deletedAt: null, ...(branchSource ? { id: branchSource.id } : { independentMenuId: source.id }) },
+    include: { overrides: true, channelPrices: true },
   }) : null;
+  if (branchSource && (!sourceBranch ||
+      (branchSource.convert ? sourceBranch.independentMenuId !== null : Boolean(sourceBranch.independentMenuId && sourceBranch.independentMenuId !== source.id)))) {
+    throw new ValidationError('Branch or menu changed. Reload the workspace.');
+  }
+  const forBranch = Boolean(newBranch || branchSource);
+  const itemIds = new Map<string, string>();
   const overrides = new Map(sourceBranch?.overrides.map((entry) => [entry.itemId, entry]));
-  const copy = await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     if (newBranch && await tx.branch.findFirst({ where: { businessId: context.businessId, key: newBranch.key } })) {
       throw new ValidationError('A branch with this key already exists.');
     }
@@ -153,7 +160,7 @@ export async function duplicateMenu(
         descriptionAr: source.descriptionAr,
         descriptionEn: source.descriptionEn,
         currency: source.currency,
-        coverMediaId: !newBranch || branchCopies.images ? source.coverMediaId : null,
+        coverMediaId: !forBranch || branchCopies.images ? source.coverMediaId : null,
         sortOrder: source.sortOrder + 1,
         startsAt: source.startsAt,
         endsAt: source.endsAt,
@@ -177,7 +184,7 @@ export async function duplicateMenu(
     }
 
     const groupIds = new Map<string, string>();
-    if (newBranch && branchCopies.modifiers) {
+    if (forBranch && branchCopies.modifiers) {
       const groupIdsToCopy = [...new Set(source.categories.flatMap(({ items }) => items.flatMap(({ modifiers }) => modifiers.map(({ groupId }) => groupId))))];
       const groups = await tx.modifierGroup.findMany({
         where: { businessId: context.businessId, id: { in: groupIdsToCopy } }, include: { options: true },
@@ -208,7 +215,7 @@ export async function duplicateMenu(
           nameEn: category.nameEn,
           descriptionAr: category.descriptionAr,
           descriptionEn: category.descriptionEn,
-          imageMediaId: !newBranch || branchCopies.images ? category.imageMediaId : null,
+          imageMediaId: !forBranch || branchCopies.images ? category.imageMediaId : null,
           sortOrder: category.sortOrder,
           isFeatured: category.isFeatured,
           isActive: category.isActive,
@@ -236,6 +243,16 @@ export async function duplicateMenu(
             costMinor: item.costMinor,
             currency: item.currency,
             calories: item.calories,
+            caffeineMg: item.caffeineMg,
+            sodiumMg: item.sodiumMg,
+            proteinDeci: item.proteinDeci,
+            carbsDeci: item.carbsDeci,
+            fatDeci: item.fatDeci,
+            fibreDeci: item.fibreDeci,
+            sugarDeci: item.sugarDeci,
+            highSalt: item.highSalt,
+            activityNoteAr: item.activityNoteAr,
+            activityNoteEn: item.activityNoteEn,
             servingSizeAr: item.servingSizeAr,
             servingSizeEn: item.servingSizeEn,
             ingredientsAr: item.ingredientsAr,
@@ -244,11 +261,11 @@ export async function duplicateMenu(
             tags: item.tags,
             isFeatured: item.isFeatured,
             availability: branchItem?.availability ?? item.availability,
-            imageMediaId: !newBranch || branchCopies.images ? item.imageMediaId : null,
+            imageMediaId: !forBranch || branchCopies.images ? item.imageMediaId : null,
             sortOrder: item.sortOrder,
             pairsWith: item.pairsWith.flatMap((code) => codes.get(code) ?? []),
             pairsAuto: item.pairsAuto,
-            ...(newBranch && branchCopies.discounts && discountApplies ? {
+            ...(forBranch && branchCopies.discounts && discountApplies ? {
               discountEnabled: item.discountEnabled, discountMode: item.discountMode, discountValue: item.discountValue,
               discountStartsAt: item.discountStartsAt, discountEndsAt: item.discountEndsAt, discountSortOrder: item.discountSortOrder,
               discountUpdatedAt: item.discountUpdatedAt,
@@ -256,12 +273,13 @@ export async function duplicateMenu(
           },
         });
 
+        itemIds.set(item.id, itemCopy.id);
         const channelListings = new Map(item.channelListings.map((listing) => [listing.channel, listing]));
         for (const { branchId, ...listing } of sourceBranch?.channelPrices.filter(({ itemId }) => itemId === item.id) ?? []) {
           void branchId;
           channelListings.set(listing.channel, listing);
         }
-        if ((!newBranch || branchCopies.channels) && channelListings.size) {
+        if ((!forBranch || branchCopies.channels) && channelListings.size) {
           await tx.channelListing.createMany({
             data: [...channelListings.values()].map(({ itemId, updatedAt, ...listing }) => {
               void itemId;
@@ -270,7 +288,7 @@ export async function duplicateMenu(
             }),
           });
         }
-        if ((!newBranch || branchCopies.images) && item.gallery.length > 0) {
+        if ((!forBranch || branchCopies.images) && item.gallery.length > 0) {
           await tx.menuItemImage.createMany({
             data: item.gallery.map((image: (typeof item.gallery)[number]) => ({
               itemId: itemCopy.id,
@@ -280,10 +298,10 @@ export async function duplicateMenu(
           });
         }
 
-        if (item.modifiers.length && (!newBranch || branchCopies.modifiers)) {
+        if (item.modifiers.length && (!forBranch || branchCopies.modifiers)) {
           await tx.menuItemModifierGroup.createMany({
             data: item.modifiers.flatMap((link) => {
-              const groupId = newBranch ? groupIds.get(link.groupId) : link.groupId;
+              const groupId = forBranch ? groupIds.get(link.groupId) : link.groupId;
               return groupId ? [{ businessId: context.businessId, itemId: itemCopy.id, groupId, sortOrder: link.sortOrder }] : [];
             }),
           });
@@ -297,28 +315,43 @@ export async function duplicateMenu(
       if (id && parentId) await tx.menuCategory.update({ where: { id }, data: { parentId } });
     }
 
-    if (newBranch) {
-      const branch = await tx.branch.create({
-        data: { ...newBranch, businessId: context.businessId, independentMenuId: menu.id, isActive: false },
+    let branchId: string | undefined;
+    if (branchSource?.convert && sourceBranch) {
+      const changed = await tx.branch.updateMany({
+        where: { id: sourceBranch.id, businessId: context.businessId, independentMenuId: null, updatedAt: sourceBranch.updatedAt },
+        data: { independentMenuId: menu.id, isActive: false },
       });
+      if (changed.count !== 1) throw new ValidationError('Branch changed. Reload the workspace.');
+      branchId = sourceBranch.id;
+    } else if (newBranch) {
+      const branch = await tx.branch.create({
+        data: { ...newBranch, businessId: context.businessId, independentMenuId: menu.id, isActive: false,
+          ...(sourceBranch ? { latitude: sourceBranch.latitude, longitude: sourceBranch.longitude,
+            workingHours: sourceBranch.workingHours ?? undefined, deliveryOverride: sourceBranch.deliveryOverride ?? undefined,
+            directOrderPolicy: sourceBranch.directOrderPolicy ?? undefined, deliveryHours: sourceBranch.deliveryHours ?? undefined } : {}),
+        },
+      });
+      branchId = branch.id;
+    }
+    if (branchId) {
+      for (const [sourceItemId, entry] of overrides) {
+        const itemId = itemIds.get(sourceItemId);
+        if (itemId && branchCopies.discounts && entry.discountOverride !== null) await tx.branchItemOverride.create({
+          data: { branchId, itemId, discountOverride: entry.discountOverride },
+        });
+      }
       await tx.auditLog.create({ data: {
-        action: 'branch.created', entity: 'branch', entityId: branch.id, businessId: context.businessId,
-        userId: user.id, metadata: { key: branch.key, sourceMenuId: source.id },
+        action: branchSource?.convert ? 'branch.menu_detached' : 'branch.created', entity: 'branch', entityId: branchId,
+        businessId: context.businessId, userId: user.id, metadata: { sourceMenuId: source.id, sourceBranchId: sourceBranch?.id },
       } });
     }
+    await tx.auditLog.create({ data: {
+      action: 'menu.duplicated', entity: 'menu', entityId: menu.id,
+      businessId: context.businessId, userId: user.id,
+      metadata: { from: source.key, to: menu.key, categories: source.categories.length },
+    } });
     return menu;
   }, { timeout: 30_000 });
-
-  await recordAudit({
-    action: 'menu.duplicated',
-    entity: 'menu',
-    entityId: copy.id,
-    businessId: context.businessId,
-    userId: user.id,
-    metadata: { from: source.key, to: copy.key, categories: source.categories.length },
-  });
-
-  return copy;
 }
 
 /* -------------------------------------------------------------------------- */
