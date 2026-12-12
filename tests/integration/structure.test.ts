@@ -410,7 +410,7 @@ describe.skipIf(!databaseReachable)('restaurant and branch duplication', () => {
     const copies: { id: string; publicId: string }[] = [];
     const aliases: string[] = [];
     try {
-      for (const [key, nameAr] of [['murooj-v4-qa', 'صباح الليل – المروج'], ['qairawan-v4-qa', 'صباح الليل – القيروان']]) {
+      for (const [key, nameAr] of [['murooj-v4-qa', 'صباح الليل – المروج'], ['qairawan-v4-qa', 'صباح الليل – القيروان']] as const) {
         const copy = await duplicateRestaurant(user, source.id, { slug: key, nameAr, options: [], asBranch: { key } });
         copies.push(copy);
         const branch = await prisma.branch.findFirstOrThrow({ where: { workspaceBusinessId: copy.id } });
@@ -427,15 +427,15 @@ describe.skipIf(!databaseReachable)('restaurant and branch duplication', () => {
         await prisma.business.update({ where: { id: copy.id }, data: { status: 'ACTIVE' } });
         expect(await getPublicProfile(copy.publicId)).toMatchObject({ publicId: copy.publicId });
       }
-      expect(copies[0].publicId).not.toBe(copies[1].publicId);
+      expect(copies[0]!.publicId).not.toBe(copies[1]!.publicId);
       expect(await prisma.business.findUnique({ where: { id: source.id } })).toMatchObject({ logoMediaId: source.logoMediaId });
       expect(await prisma.menuItem.findUnique({ where: { id: originalDish.id } })).toMatchObject({
         nameAr: originalDish.nameAr, priceMinor: originalDish.priceMinor,
       });
       expect(await prisma.heroBanner.count({ where: { businessId: source.id, headingAr: { in: ['صباح الليل – المروج', 'صباح الليل – القيروان'] } } })).toBe(0);
-      await deleteBranch(user, source.id, aliases[0]);
-      expect(await getPublicProfile(copies[0].publicId)).toBeNull();
-      expect(await getPublicProfile(copies[1].publicId)).not.toBeNull();
+      await deleteBranch(user, source.id, aliases[0]!);
+      expect(await getPublicProfile(copies[0]!.publicId)).toBeNull();
+      expect(await getPublicProfile(copies[1]!.publicId)).not.toBeNull();
     } finally {
       await prisma.branch.deleteMany({ where: { id: { in: aliases } } });
       await prisma.business.deleteMany({ where: { id: { in: copies.map(({ id }) => id) } } });
