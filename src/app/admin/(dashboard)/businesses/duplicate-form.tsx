@@ -17,16 +17,24 @@ export function DuplicateRestaurantForm({ action, categories, items }: {
   categories: number;
   items: number;
 }) {
+  const [mode, setMode] = useState('restaurant');
   const [selected, setSelected] = useState<string[]>(options.map(([key]) => key));
   return <details>
     <summary>نسخ المطعم بالكامل · Duplicate restaurant</summary>
     <ActionForm action={action} submitLabel="إنشاء نسخة مسودة · Create draft copy" keepValues>
+      <label className="admin__field">نوع النسخة · Copy destination
+        <select className="admin__input" name="mode" value={mode} onChange={(event) => setMode(event.target.value)}>
+          <option value="restaurant">نسخ كمطعم مستقل · Independent restaurant</option>
+          <option value="workspace">نسخ كفرع مستقل · Independent branch</option>
+        </select>
+      </label>
       <div className="admin__grid">
         <TextField label="اسم المطعم بالعربية · Arabic restaurant name" name="nameAr" required dir="rtl" />
         <TextField label="اسم المطعم بالإنجليزية · English restaurant name" name="nameEn" />
         <TextField label="مفتاح المطعم الجديد · New restaurant key" name="slug" required />
-        <TextField label="اسم الفرع الأول (اختياري) · First branch (optional)" name="branchName" />
+        {mode === 'restaurant' && <TextField label="اسم الفرع الأول (اختياري) · First branch (optional)" name="branchName" />}
       </div>
+      {mode === 'restaurant' && <>
       <label><input type="checkbox" name="copyBranches" defaultChecked /> نسخ الفروع · Copy branches</label>
       <label><input type="checkbox" checked={selected.length === options.length}
         onChange={(event) => setSelected(event.target.checked ? options.map(([key]) => key) : [])} /> تحديد الكل · Select all</label>
@@ -37,6 +45,7 @@ export function DuplicateRestaurantForm({ action, categories, items }: {
         </label>)}
       </div>
       <p>{selected.includes('catalogue') ? categories : 0} أقسام · Categories / {selected.includes('catalogue') ? items : 0} أصناف · Dishes</p>
+      </>}
     </ActionForm>
   </details>;
 }

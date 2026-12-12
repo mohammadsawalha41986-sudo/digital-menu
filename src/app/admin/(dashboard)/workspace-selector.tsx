@@ -10,9 +10,14 @@ export function WorkspaceSelector(selection: Awaited<ReturnType<typeof getWorksp
   const pathname = usePathname();
   const [, routeBusiness, routeBranch] = pathname?.match(/^\/admin\/locations\/([^/]+)\/([^/]+)/) ?? [];
   const [, masterBusiness] = pathname?.match(/^\/admin\/(?:businesses|build)\/([^/]+)/) ?? [];
-  const currentId = [routeBusiness, masterBusiness, selection.businessId].find((id) => selection.options.some((option) => option.id === id)) ?? '';
+  const owningRestaurant = masterBusiness && selection.options.find(({ branches }) =>
+    branches.some(({ workspaceBusinessId }) => workspaceBusinessId === masterBusiness));
+  const owningBranch = owningRestaurant ? owningRestaurant.branches.find(({ workspaceBusinessId }) =>
+    workspaceBusinessId === masterBusiness)?.id : undefined;
+  const currentId = [routeBusiness, owningRestaurant ? owningRestaurant.id : masterBusiness, selection.businessId]
+    .find((id) => selection.options.some((option) => option.id === id)) ?? '';
   return <SelectorForm key={`${pathname}:${selection.businessId}:${selection.branchId}`} options={selection.options}
-    currentId={currentId} currentBranch={routeBranch ?? (masterBusiness ? '' : selection.branchId)} />;
+    currentId={currentId} currentBranch={routeBranch ?? owningBranch ?? (masterBusiness ? '' : selection.branchId)} />;
 }
 
 function SelectorForm({ options, currentId, currentBranch }: Pick<Awaited<ReturnType<typeof getWorkspaceSelection>>, 'options'> & {

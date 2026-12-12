@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { cache } from 'react';
+import { prisma } from '@/server/db/client';
+import { notFound, redirect } from 'next/navigation';
 import { getPublicProfile } from '@/server/profile/repository';
 import { renderProfile, type SearchParams } from '@/server/profile/render';
 import { buildProfileMetadata } from '@/server/profile/metadata';
@@ -17,6 +19,11 @@ interface PageProps {
   searchParams: Promise<SearchParams>;
 }
 
+const loadWorkspace = cache((publicId: string, key: string) => prisma.branch.findFirst({
+  where: { key, business: { publicId, status: 'ACTIVE' }, workspaceBusinessId: { not: null } },
+  select: { isActive: true, deletedAt: true, workspaceBusiness: { select: { publicId: true, status: true } } },
+}));
+
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
@@ -28,6 +35,13 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
 export default async function BranchProfilePage({ params, searchParams }: PageProps) {
   const { publicId, branchKey } = await params;
 
+  const workspace = await loadWorkspace(publicId.toUpperCase(), branchKey);
+  if (workspace) {
+    if (!workspace.isActive || workspace.deletedAt || workspace.workspaceBusiness?.status !== 'ACTIVE') notFound();
+    const query = await searchParams;
+    const lang = query.lang === 'ar' || query.lang === 'en' ? `?lang=${query.lang}` : '';
+    redirect(`/m/${workspace.workspaceBusiness.publicId}${lang}`);
+  }
   const profile = await getPublicProfile(publicId, { branchKey });
   if (!profile || profile.activeBranchKey !== branchKey) notFound();
 

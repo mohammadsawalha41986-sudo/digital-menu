@@ -34,12 +34,41 @@ export default async function BranchWorkspace({ params, searchParams }: {
     prisma.branch.findFirstOrThrow({
       where: { id: access.branchId, businessId: access.businessId },
       include: { business: { select: { publicId: true, nameAr: true, nameEn: true, currency: true, workingHours: true } },
+        workspaceBusiness: { select: { id: true, status: true } },
         independentMenu: { select: { id: true, titleAr: true, status: true } },
       },
     }),
     getDeliverySettings(user, businessId, branchId),
     resolveTenantContext(user, businessId),
   ]);
+  if (branch.workspaceBusiness && !branch.deletedAt) {
+    const workspaceAccess = await resolveTenantContext(user, branch.workspaceBusiness.id);
+    return <>
+      <header className="admin__header">
+        <h1>{branch.nameAr}{branch.nameEn ? ` · ${branch.nameEn}` : ''}</h1>
+        <p>مساحة مستقلة · Independent workspace · {branch.workspaceBusiness.status}</p>
+      </header>
+      <div className="admin__actions">
+        {workspaceAccess && <Link href={`/admin/businesses/${branch.workspaceBusiness.id}`}>فتح إدارة الفرع · Open branch administration</Link>}
+        {workspaceAccess && <Link href={`/admin/preview/${branch.workspaceBusiness.id}`}>معاينة · Preview</Link>}
+        <a href={`/admin/businesses/${businessId}/qr/download?format=png&branch=${encodeURIComponent(branch.key)}`}>تنزيل QR · Download QR</a>
+      </div>
+      {tenant && roleAtLeast(tenant.role, 'MANAGER') && <section className="admin__panel">
+        <ActionForm action={updateBranchAction.bind(null, businessId, branchId, branch.business.publicId)} submitLabel="حفظ حالة الرابط · Save link status">
+          <input type="hidden" name="key" value={branch.key} />
+          <input type="hidden" name="nameAr" value={branch.nameAr} />
+          <input type="hidden" name="nameEn" value={branch.nameEn ?? ''} />
+          <input type="hidden" name="sortOrder" value={branch.sortOrder} />
+          <SelectField name="isActive" label="رابط الفرع · Branch link" defaultValue={String(branch.isActive)} options={[
+            { value: 'true', label: 'ظاهر · Active' }, { value: 'false', label: 'مغلق · Closed' },
+          ]} />
+        </ActionForm>
+        <ActionButton action={deleteBranchAction.bind(null, businessId, branchId, branch.business.publicId)}
+          label="حذف الفرع · Delete branch" confirm={`حذف ${branch.nameAr} وإغلاق الرابط مع حفظ الطلبات؟ · Close this branch and keep its order history?`} />
+      </section>}
+    </>;
+  }
+
   const menus = await prisma.menu.findMany({
     where: {
       businessId: access.businessId,

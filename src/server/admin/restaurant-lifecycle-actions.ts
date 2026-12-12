@@ -49,6 +49,10 @@ export async function deleteRestaurantAction(businessId: string, _state: ActionS
       if (Object.values(business._count).some(Boolean) || hasChannelPriceHistory) {
         return { error: 'الحذف محظور لوجود فروع نشطة أو بيانات عملاء أو سجلات مالية أو طلبات · Active branches or protected records prevent deletion' };
       }
+      if (await tx.branch.findFirst({ where: { businessId, workspaceBusinessId: { not: null } }, select: { id: true } })) {
+        return { error: 'أغلق مساحات الفروع المستقلة أولًا · This restaurant still owns independent branch workspaces' };
+      }
+      await tx.branch.updateMany({ where: { workspaceBusinessId: businessId }, data: { isActive: false, deletedAt: new Date() } });
       await tx.branch.updateMany({ where: { businessId }, data: { independentMenuId: null } });
       await tx.business.delete({ where: { id: businessId } });
       await tx.auditLog.create({ data: { userId: user.id, entity: 'business', entityId: businessId,

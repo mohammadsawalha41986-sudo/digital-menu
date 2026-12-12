@@ -182,6 +182,7 @@ model Business {
   linkChecks          LinkCheck[]
   menus               Menu[]
   branches            Branch[]
+  workspaceForBranch Branch? @relation("BranchWorkspace")
   categories          MenuCategory[]
   items               MenuItem[]
   media               Media[]
@@ -558,6 +559,9 @@ model Branch {
   directOrderPolicy Json?
   deliveryHours Json?
   channelPrices BranchChannelListing[]
+
+  workspaceBusinessId String? @unique
+  workspaceBusiness Business? @relation("BranchWorkspace", fields: [workspaceBusinessId], references: [id], onDelete: SetNull)
 
   independentMenuId String? @unique
   independentMenu Menu? @relation("BranchIndependentMenu", fields: [independentMenuId], references: [id], onDelete: Restrict)

@@ -369,6 +369,79 @@ describe.skipIf(!databaseReachable)('restaurant and branch duplication', () => {
     }
   });
 
+  it('copies every master menu into a linked branch workspace with its own assets and item prices', async () => {
+    const slug = 'structure-branch-workspace';
+    const second = await prisma.menu.create({ data: { businessId, key: 'evening-workspace', titleAr: 'المساء',
+      categories: { create: { businessId, key: 'evening', nameAr: 'وجبات المساء',
+        items: { create: { businessId, itemCode: 'EVENING-WORKSPACE', nameAr: 'وجبة المساء', priceMinor: 5400 } },
+      } },
+    } });
+    const copy = await duplicateRestaurant(user, businessId, { slug, nameAr: 'فرع مستقل كامل',
+      options: [], asBranch: { key: slug },
+    });
+    try {
+      const originalKeys = await prisma.menu.findMany({ where: { businessId, independentBranch: null }, select: { key: true },
+        orderBy: { key: 'asc' } });
+      const copiedMenus = await prisma.menu.findMany({ where: { businessId: copy.id }, orderBy: { key: 'asc' } });
+      expect(copiedMenus.map(({ key }) => ({ key }))).toEqual(originalKeys);
+      expect(copiedMenus.every(({ status }) => status === 'DRAFT')).toBe(true);
+      expect(await prisma.branch.findFirst({ where: { businessId, key: slug } })).toMatchObject({
+        workspaceBusinessId: copy.id, isActive: false,
+      });
+      const copiedDish = await prisma.menuItem.findFirstOrThrow({ where: { businessId: copy.id, itemCode: 'EVENING-WORKSPACE' } });
+      await prisma.menuItem.update({ where: { id: copiedDish.id }, data: { priceMinor: 8800 } });
+      expect(await prisma.menuItem.findFirst({ where: { businessId, itemCode: 'EVENING-WORKSPACE' } }))
+        .toMatchObject({ priceMinor: 5400 });
+      const parentBranch = await prisma.branch.findFirstOrThrow({ where: { workspaceBusinessId: copy.id } });
+      await deleteBranch(user, businessId, parentBranch.id);
+      expect(await prisma.business.findUnique({ where: { id: copy.id } })).toMatchObject({ status: 'INACTIVE' });
+    } finally {
+      await prisma.branch.deleteMany({ where: { workspaceBusinessId: copy.id } });
+      await prisma.business.delete({ where: { id: copy.id } });
+      await prisma.menu.delete({ where: { id: second.id } });
+    }
+  });
+
+  it('rehearses the Murooj and Qairawan branches using the isolated Sabah El Lail seed', async () => {
+    const source = await prisma.business.findUniqueOrThrow({ where: { publicId: 'SBH001' }, include: {
+      _count: { select: { items: true, categories: true, menus: true, media: true } },
+    } });
+    const originalDish = await prisma.menuItem.findFirstOrThrow({ where: { businessId: source.id, priceMinor: { not: null } } });
+    const copies: { id: string; publicId: string }[] = [];
+    const aliases: string[] = [];
+    try {
+      for (const [key, nameAr] of [['murooj-v4-qa', 'صباح الليل – المروج'], ['qairawan-v4-qa', 'صباح الليل – القيروان']]) {
+        const copy = await duplicateRestaurant(user, source.id, { slug: key, nameAr, options: [], asBranch: { key } });
+        copies.push(copy);
+        const branch = await prisma.branch.findFirstOrThrow({ where: { workspaceBusinessId: copy.id } });
+        aliases.push(branch.id);
+        expect(await prisma.business.findUnique({ where: { id: copy.id }, include: {
+          _count: { select: { items: true, categories: true, menus: true, media: true } },
+        } })).toMatchObject({ _count: source._count });
+        const media = await prisma.media.findFirstOrThrow({ where: { businessId: copy.id } });
+        await prisma.business.update({ where: { id: copy.id }, data: { logoMediaId: media.id } });
+        await prisma.heroBanner.create({ data: { businessId: copy.id, mediaId: media.id, headingAr: nameAr } });
+        await prisma.menuItem.update({ where: { businessId_itemCode: { businessId: copy.id, itemCode: originalDish.itemCode } },
+          data: { nameAr, priceMinor: originalDish.priceMinor! + 100 } });
+        for (const menu of await prisma.menu.findMany({ where: { businessId: copy.id } })) await publishMenu(user, copy.id, menu.id);
+        await prisma.business.update({ where: { id: copy.id }, data: { status: 'ACTIVE' } });
+        expect(await getPublicProfile(copy.publicId)).toMatchObject({ publicId: copy.publicId });
+      }
+      expect(copies[0].publicId).not.toBe(copies[1].publicId);
+      expect(await prisma.business.findUnique({ where: { id: source.id } })).toMatchObject({ logoMediaId: source.logoMediaId });
+      expect(await prisma.menuItem.findUnique({ where: { id: originalDish.id } })).toMatchObject({
+        nameAr: originalDish.nameAr, priceMinor: originalDish.priceMinor,
+      });
+      expect(await prisma.heroBanner.count({ where: { businessId: source.id, headingAr: { in: ['صباح الليل – المروج', 'صباح الليل – القيروان'] } } })).toBe(0);
+      await deleteBranch(user, source.id, aliases[0]);
+      expect(await getPublicProfile(copies[0].publicId)).toBeNull();
+      expect(await getPublicProfile(copies[1].publicId)).not.toBeNull();
+    } finally {
+      await prisma.branch.deleteMany({ where: { id: { in: aliases } } });
+      await prisma.business.deleteMany({ where: { id: { in: copies.map(({ id }) => id) } } });
+    }
+  });
+
   it('copies and converts a shared branch with its own price and delivery configuration', async () => {
     const sourceItem = await prisma.menuItem.create({ data: {
       businessId, categoryId, itemCode: 'SF-BRANCH-PRICE', nameAr: 'طبق اختبار مستقل', priceMinor: 3800,
@@ -440,7 +513,8 @@ describe.skipIf(!databaseReachable)('restaurant and branch duplication', () => {
       expect(linked).toMatchObject({ independentMenuId: copy.id, isActive: false });
       expect(copy.status).toBe('DRAFT');
       const item = await prisma.menuItem.findFirstOrThrow({
-        where: { category: { menuId: copy.id }, nameAr: sourceItem.nameAr },
+        where: { category: { menuId: copy.id, key: 'mains' }, nameAr: sourceItem.nameAr,
+          modifiers: { some: { group: { key: { startsWith: 'branch-copy-size-copy' } } } } },
         include: { modifiers: { include: { group: { include: { options: true } } } } },
       });
       const copiedGroup = item.modifiers.find(({ group }) => group.key.startsWith('branch-copy-size-copy'))?.group;

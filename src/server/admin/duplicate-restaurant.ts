@@ -14,14 +14,18 @@ const json = (value: Prisma.JsonValue | null) => value === null ? Prisma.DbNull 
 
 export async function duplicateRestaurant(user: AuthenticatedUser, sourceId: string, input: {
   slug: string; nameAr: string; nameEn?: string; branchName?: string; copyBranches?: boolean; options: CopyOption[];
+  asBranch?: { key: string };
 }) {
   if (user.role !== 'SUPER_ADMIN') throw new TenantAccessError('Only platform staff may create a restaurant');
   const scope = await requireTenantContext(user, sourceId, 'MANAGER');
-  const flags = new Set(input.options);
+  const flags = new Set(input.asBranch ? RESTAURANT_COPY_OPTIONS : input.options);
+  const branchDestination = input.asBranch;
+  if (branchDestination && input.copyBranches) throw new ValidationError('Choose a restaurant copy or a branch copy.');
   const source = await prisma.business.findUniqueOrThrow({
     where: { id: scope.businessId },
     include: {
       brandTheme: true,
+      workspaceForBranch: { select: { businessId: true, deletedAt: true } },
       media: flags.has('images'),
       menus: { include: { design: true, categories: { include: {
         items: { include: { gallery: true, modifiers: true, channelListings: true } },
@@ -36,7 +40,13 @@ export async function duplicateRestaurant(user: AuthenticatedUser, sourceId: str
     throw new ValidationError('A restaurant with this key already exists.');
   }
 
-  const branches = input.copyBranches ? source.branches : [];
+  const copyLocations = input.copyBranches || Boolean(branchDestination && source.workspaceForBranch);
+  if (copyLocations && source.branches.some((branch) => branch.workspaceBusinessId)) {
+    throw new ValidationError('Copy the restaurant without its independently managed branch workspaces. Those workspaces can be copied separately.');
+  }
+  const branches = copyLocations ? source.branches : [];
+  const parentBusinessId = branchDestination && source.workspaceForBranch && !source.workspaceForBranch.deletedAt
+    ? source.workspaceForBranch.businessId : scope.businessId;
   const branchKeys = new Set(branches.map(({ key }) => key));
   const publicId = generatePublicId();
   const copyLink = (url: string | null) => {
@@ -119,7 +129,8 @@ export async function duplicateRestaurant(user: AuthenticatedUser, sourceId: str
           }
         }
         for (const { id: oldId, businessId: oldBusiness, createdAt, updatedAt, status, currentVersionId, categories, design, ...menu } of source.menus) {
-          void oldId; void oldBusiness; void createdAt; void updatedAt; void status; void currentVersionId;
+          void oldBusiness; void createdAt; void updatedAt; void status; void currentVersionId;
+          if (branchDestination && !copyLocations && source.branches.some((branch) => branch.independentMenuId === oldId)) continue;
           const menuCopy = await tx.menu.create({ data: { ...menu, businessId, status: 'DRAFT', coverMediaId: mediaId(menu.coverMediaId) } });
           menuIds.set(oldId, menuCopy.id);
           if (design) {
@@ -175,9 +186,9 @@ export async function duplicateRestaurant(user: AuthenticatedUser, sourceId: str
         const copied = mediaId(oldMedia);
         if (copied) await tx.heroBanner.create({ data: { ...banner, businessId, mediaId: copied, ctaUrl: copyLink(ctaUrl) } });
       }
-      for (const { id, businessId: oldBusiness, createdAt, updatedAt, independentMenuId, overrides, channelPrices, workingHours,
+      for (const { id, businessId: oldBusiness, createdAt, updatedAt, independentMenuId, workspaceBusinessId, overrides, channelPrices, workingHours,
         deliveryOverride, directOrderPolicy, deliveryHours, ...branch } of branches) {
-        void id; void oldBusiness; void createdAt; void updatedAt;
+        void id; void oldBusiness; void createdAt; void updatedAt; void workspaceBusinessId;
         const copy = await tx.branch.create({ data: {
           ...branch, ...(branch.key === 'main' && input.branchName ? { nameAr: input.branchName } : {}),
           businessId, isActive: false, independentMenuId: independentMenuId ? menuIds.get(independentMenuId) : undefined,
@@ -197,7 +208,18 @@ export async function duplicateRestaurant(user: AuthenticatedUser, sourceId: str
           if (itemId) await tx.branchChannelListing.create({ data: { ...listing, branchId: copy.id, itemId } });
         }
       }
-      if (input.branchName && !branchKeys.has('main')) await tx.branch.create({ data: {
+      if (branchDestination) {
+        if (menuIds.size === 0) throw new ValidationError('The source must have at least one master menu.');
+        const branch = await tx.branch.create({ data: {
+          businessId: parentBusinessId, key: branchDestination.key, nameAr: input.nameAr,
+          nameEn: input.nameEn, isActive: false, workspaceBusinessId: businessId,
+        } });
+        await tx.auditLog.create({ data: {
+          businessId: parentBusinessId, userId: user.id, action: 'branch.workspace_created',
+          entity: 'branch', entityId: branch.id, metadata: { workspaceBusinessId: businessId },
+        } });
+      }
+      if (!branchDestination && input.branchName && !branchKeys.has('main')) await tx.branch.create({ data: {
         businessId, key: 'main', nameAr: input.branchName, isActive: false,
       } });
       await tx.auditLog.create({ data: {

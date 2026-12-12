@@ -294,11 +294,17 @@ export async function deleteBranch(user: AuthenticatedUser, businessId: string, 
   const context = await requireTenantContext(user, businessId, 'MANAGER');
 
   await prisma.$transaction(async (tx) => {
+    const branch = await tx.branch.findFirst({
+      where: { id: branchId, ...tenantScope(context), deletedAt: null }, select: { workspaceBusinessId: true },
+    });
     const result = await tx.branch.updateMany({
       where: { id: branchId, ...tenantScope(context), deletedAt: null },
       data: { isActive: false, deletedAt: new Date() },
     });
     if (result.count === 0) throw new TenantAccessError('Branch not found');
+    if (branch?.workspaceBusinessId) await tx.business.update({
+      where: { id: branch.workspaceBusinessId }, data: { status: 'INACTIVE' },
+    });
 
     await tx.auditLog.create({ data: {
       action: 'branch.deleted', entity: 'branch', entityId: branchId,
@@ -910,6 +916,12 @@ export async function listBusinessesForUser(user: AuthenticatedUser) {
           altAr: true,
           altEn: true,
         },
+      },
+      workspaceForBranch: { select: { id: true, businessId: true } },
+      branches: {
+        where: { deletedAt: null },
+        select: { id: true, key: true, nameAr: true, nameEn: true, isActive: true },
+        orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }],
       },
       _count: { select: { menus: true, branches: true, items: true, categories: true } },
     },

@@ -119,3 +119,33 @@ test('publishes an independent branch to its own URL without adding its menu to 
   expect((await request.get(`/m/DEM001/b/${key}`)).status()).toBe(404);
   expect((await request.get('/m/DEM001')).ok()).toBeTruthy();
 });
+
+test('opens a full branch copy in its own administration scope through the selector', async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page);
+  await page.goto('/admin/businesses');
+  const restaurant = page.locator('article').filter({ has: page.getByRole('link', { name: '/m/SBH001', exact: true }) });
+  const parentPath = await restaurant.getByRole('link', { name: 'Manage' }).getAttribute('href');
+  const parentId = parentPath?.split('/').at(-1);
+  const slug = `full-branch-${Date.now()}`;
+  await restaurant.getByText('نسخ المطعم بالكامل · Duplicate restaurant', { exact: true }).click();
+  const form = restaurant.locator('form').filter({ has: page.getByRole('button', { name: /Create draft copy/ }) });
+  await form.getByLabel(/Copy destination/).selectOption('workspace');
+  await form.locator('[name="nameAr"]').fill('صباح الليل – المروج');
+  await form.locator('[name="nameEn"]').fill(slug);
+  await form.locator('[name="slug"]').fill(slug);
+  await form.getByRole('button', { name: /Create draft copy/ }).click();
+  await expect(page.getByRole('heading', { name: new RegExp(slug) }).first()).toBeVisible({ timeout: 60_000 });
+  const workspacePath = new URL(page.url()).pathname;
+  expect(workspacePath).not.toBe(parentPath);
+  const selector = page.getByRole('navigation', { name: /Admin workspace/ });
+  await expect(selector.locator('[name="businessId"]')).toHaveValue(parentId!);
+  const selectedBranch = await selector.locator('[name="branchId"]').inputValue();
+  expect(selectedBranch).not.toBe('');
+  await selector.getByRole('button', { name: /Open/ }).click();
+  await expect(page).toHaveURL(new RegExp(`${workspacePath}$`));
+  await page.goto(`${workspacePath}/design`);
+  await page.reload();
+  await expect(selector.locator('[name="businessId"]')).toHaveValue(parentId!);
+  await expect(selector.locator('[name="branchId"]')).toHaveValue(selectedBranch);
+});

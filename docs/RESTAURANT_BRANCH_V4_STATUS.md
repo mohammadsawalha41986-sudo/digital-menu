@@ -14,3 +14,15 @@
 - Verified that the remote development branch is at 8155db2 and its Railway production deployment is 8469166173. A push to that branch can start a production deployment. V4 stays local while acceptance is incomplete.
 - Prisma validation, TypeScript, ESLint and the production build passed. Vitest passed 1,064 tests in 103 files on a freshly migrated and seeded local database.
 - Seven focused Playwright checks passed on the production build using mobile Chromium and a 1440 × 900 desktop viewport. They covered persistent selection, branch QR download, draft duplication, archive and restore, eligible restaurant deletion, branch publication and closure, and the direct delivery flow.
+
+## Linked independent workspaces
+
+- The copy dialog now offers a full independent restaurant copy or an independent branch linked to its parent restaurant. A new branch workspace copies every master menu into a separate business scope, including catalogue, branding, banners, media, offers, modifiers and channel listings. Existing shared and single-menu branches keep their original routes.
+- The branch selector resolves a linked workspace into its own business administration after checking both scopes. Covered legacy pages use their existing business-scoped queries with the workspace ID. Users with only a parent branch grant still require workspace access before opening it.
+- The branch alias routes to its own public workspace after the workspace and alias are published. Removing the branch closes the alias and archives its workspace while retaining orders. The Restaurants page also lists branch statuses, workspace links and QR actions.
+- Remaining acceptance includes upgrading existing shared and single-menu branches in place, recursively copying already linked workspaces with their parent, and one-menu-per-branch legacy administration and lifecycle compatibility. A parent copy with nested workspace copying enabled returns a validation error.
+- The production backup could not be verified. The configured PostgreSQL instance is local, there is no configured Railway production credential or database connection, and the GitHub integration denied access to repository secret metadata. Production remains on the separately verified release 8155db2.
+
+### Rollback
+
+Before release, record the live Railway deployment and take a restorable production PostgreSQL backup. If the new release fails its checks, use Railway to redeploy the previous verified release. Before returning traffic to code that predates linked workspaces, close the linked public aliases in the production database so they cannot fall back to the parent's catalogue. The schema change is additive. Keep the migration and tenant data in place to preserve any orders recorded after deployment. Recheck health, the parent menus, public URLs and admin access.

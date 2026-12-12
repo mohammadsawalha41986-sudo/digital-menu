@@ -183,6 +183,22 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
                     <a href={`/admin/businesses/${business.id}/qr/download?format=png`}>QR</a>
                     {user.role === 'SUPER_ADMIN' && <RestaurantLifecycle business={business} />}
                   </footer>
+                  {business.workspaceForBranch && <Link href={`/admin/locations/${business.workspaceForBranch.businessId}/${business.workspaceForBranch.id}`}>
+                    رابط إدارة الفرع · Branch link settings
+                  </Link>}
+                  {business.branches.length > 0 && <details>
+                    <summary>إدارة الفروع · Branch actions ({business.branches.length})</summary>
+                    <ul>{business.branches.map((branch) => <li key={branch.id}>
+                      <strong>{branch.nameEn ?? branch.nameAr}</strong>
+                      {' · '}{branch.isActive ? 'مفعّل · Active' : 'مغلق · Closed'}
+                      <div className="admin__actions">
+                        <Link href={`/admin/locations/${business.id}/${branch.id}`}>فتح وتعديل · Open and edit</Link>
+                        {branch.isActive && <Link href={`/m/${business.publicId}/b/${encodeURIComponent(branch.key)}`}>الرابط العام · Public link</Link>}
+                        <a href={`/admin/businesses/${business.id}/qr/download?format=png&branch=${encodeURIComponent(branch.key)}`}>تنزيل QR · Download QR</a>
+                      </div>
+                    </li>)}</ul>
+                  </details>}
+
                   {user.role === 'SUPER_ADMIN' && isFoodBusinessType(business.type) ? <DuplicateRestaurantForm
                     action={duplicateRestaurantAction.bind(null, business.id)}
                     categories={business._count.categories} items={business._count.items}

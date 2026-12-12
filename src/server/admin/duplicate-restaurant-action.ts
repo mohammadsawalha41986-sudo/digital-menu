@@ -15,6 +15,7 @@ const schema = z.object({
   nameEn: z.string().trim().max(200).optional(),
   branchName: z.string().trim().max(200).optional(),
   copyBranches: z.boolean(),
+  mode: z.enum(['restaurant', 'workspace']),
   options: z.array(z.enum(RESTAURANT_COPY_OPTIONS)),
 });
 
@@ -22,13 +23,15 @@ export async function duplicateRestaurantAction(sourceId: string, _state: Action
   const user = await requireUser();
   const parsed = schema.safeParse({
     slug: data.get('slug'), nameAr: data.get('nameAr'), nameEn: data.get('nameEn'),
-    branchName: data.get('branchName'), copyBranches: data.has('copyBranches'), options: data.getAll('options'),
+    branchName: data.get('branchName') ?? undefined, copyBranches: data.get('mode') !== 'workspace' && data.has('copyBranches'), mode: data.get('mode') ?? 'restaurant', options: data.getAll('options'),
   });
   if (!parsed.success) return { error: 'أدخل اسماً ومفتاحاً صالحين · Enter a valid name and key' };
 
   let id: string;
   try {
-    id = (await duplicateRestaurant(user, sourceId, parsed.data)).id;
+    id = (await duplicateRestaurant(user, sourceId, {
+      ...parsed.data, asBranch: parsed.data.mode === 'workspace' ? { key: parsed.data.slug } : undefined,
+    })).id;
   } catch (error) {
     if (error instanceof ValidationError || error instanceof TenantAccessError) return { error: error.message };
     throw error;
