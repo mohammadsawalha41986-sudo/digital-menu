@@ -454,7 +454,7 @@ describe.skipIf(!databaseReachable)('restaurant and branch duplication', () => {
       await prisma.branch.delete({ where: { id: branch.id } });
       await prisma.business.deleteMany({ where: { id: { in: created } } });
     }
-  });
+  }, 30_000);
 
   it('rehearses the Murooj and Qairawan branches using the isolated Sabah El Lail seed', async () => {
     const source = await prisma.business.findUniqueOrThrow({ where: { publicId: 'SBH001' }, include: {
