@@ -1,6 +1,10 @@
+import { CopyPublicLink } from './copy-public-link';
+import { restoreBranchAction, setBranchPublicationAction } from '@/server/admin/branch-lifecycle-actions';
+import { ActionButton } from '../components';
+import { deleteBranchAction } from '@/server/admin/actions';
 import { RestaurantLifecycle } from './restaurant-lifecycle';
 import { DuplicateRestaurantForm } from './duplicate-form';
-import { duplicateRestaurantAction } from '@/server/admin/duplicate-restaurant-action';
+import { duplicateLegacyBranchAction, duplicateRestaurantAction, upgradeLegacyBranchAction } from '@/server/admin/duplicate-restaurant-action';
 import { isFoodBusinessType } from '@/server/admin/validation';
 import Link from 'next/link';
 import { requireUser } from '@/server/auth/current-user';
@@ -17,13 +21,17 @@ export const dynamic = 'force-dynamic';
  * palette) at a glance; the table-of-rows pattern made every restaurant
  * look the same.
  */
-export default async function BusinessesPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+export default async function BusinessesPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; branchStatus?: string }> }) {
   const user = await requireUser();
   const businesses = await listBusinessesForUser(user);
-  const { q, status } = await searchParams;
+  const { q, status, branchStatus } = await searchParams;
   const query = (typeof q === 'string' ? q : '').trim().toLowerCase();
   const visible = businesses.filter((business) => (!status || business.status === status) &&
-    [business.nameAr, business.nameEn, business.slug, business.publicId].join(' ').toLowerCase().includes(query));
+    [business.nameAr, business.nameEn, business.slug, business.publicId, ...business.branches.flatMap(({ key, nameAr, nameEn }) => [key, nameAr, nameEn])].join(' ').toLowerCase().includes(query));
+
+  const branchMatches = (branch: { isActive: boolean; deletedAt: Date | null }) => !branchStatus ||
+    (branch.deletedAt ? 'archived' : branch.isActive ? 'active' : 'closed') === branchStatus;
+  const filteredBusinesses = branchStatus ? visible.filter(({ branches }) => branches.some(branchMatches)) : visible;
 
   const totals = {
     all: businesses.length,
@@ -67,9 +75,13 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
           <option value="">الكل · All</option><option value="ACTIVE">منشور · Live</option>
           <option value="DRAFT">مسودة · Draft</option><option value="INACTIVE">مؤرشف · Archived</option>
         </select></label>
+        <label>حالة الفرع · Branch status <select className="admin__select" name="branchStatus" defaultValue={branchStatus ?? ''}>
+          <option value="">الكل · All</option><option value="active">مفعّل · Active</option>
+          <option value="closed">مغلق · Closed</option><option value="archived">مؤرشف · Archived</option>
+        </select></label>
         <button type="submit" className="admin__button">بحث · Search</button>
       </form>
-      {visible.length === 0 ? (
+      {filteredBusinesses.length === 0 ? (
         <section className="admin__panel">
           <p className="admin__empty">
             لا توجد مطاعم مطابقة · No matching restaurants.
@@ -77,7 +89,7 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
         </section>
       ) : (
         <section className="business-grid" aria-label="Restaurants">
-          {visible.map((business) => {
+          {filteredBusinesses.map((business) => {
             const logoUrl = business.logo
               ? resolveMediaUrl(business.logo, (key) => getStorage().publicUrl(key))
               : null;
@@ -180,6 +192,7 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
                     </Link>
                     <Link href={`/admin/businesses/${business.id}/branches`}>الفروع · Branches</Link>
                     <Link href={`/admin/preview/${business.id}`}>معاينة · Preview</Link>
+                    <CopyPublicLink path={`/m/${business.publicId}`} />
                     <a href={`/admin/businesses/${business.id}/qr/download?format=png`}>QR</a>
                     {user.role === 'SUPER_ADMIN' && <RestaurantLifecycle business={business} />}
                   </footer>
@@ -188,20 +201,39 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
                   </Link>}
                   {business.branches.length > 0 && <details>
                     <summary>إدارة الفروع · Branch actions ({business.branches.length})</summary>
-                    <ul>{business.branches.map((branch) => <li key={branch.id}>
+                    <ul>{business.branches.filter(branchMatches).map((branch) => <li key={branch.id}>
                       <strong>{branch.nameEn ?? branch.nameAr}</strong>
-                      {' · '}{branch.isActive ? 'مفعّل · Active' : 'مغلق · Closed'}
-                      <div className="admin__actions">
+                      {' · '}{branch.deletedAt ? 'مؤرشف · Archived' : branch.isActive ? 'مفعّل · Active' : 'مغلق · Closed'}
+                      {branch.deletedAt && user.role === 'SUPER_ADMIN' && <ActionButton
+                        action={restoreBranchAction.bind(null, business.id, branch.id)} label="استعادة الفرع · Restore branch" />}
+                      {!branch.deletedAt && <><div className="admin__actions">
                         <Link href={`/admin/locations/${business.id}/${branch.id}`}>فتح وتعديل · Open and edit</Link>
                         {branch.isActive && <Link href={`/m/${business.publicId}/b/${encodeURIComponent(branch.key)}`}>الرابط العام · Public link</Link>}
+                        <Link href={branch.workspaceBusinessId ? `/admin/preview/${branch.workspaceBusinessId}` : `/admin/locations/${business.id}/${branch.id}/preview`}>معاينة الفرع · Preview branch</Link>
+                        <CopyPublicLink path={`/m/${business.publicId}/b/${encodeURIComponent(branch.key)}`} />
                         <a href={`/admin/businesses/${business.id}/qr/download?format=png&branch=${encodeURIComponent(branch.key)}`}>تنزيل QR · Download QR</a>
                       </div>
+                      {user.role === 'SUPER_ADMIN' && <>
+                        <ActionButton action={setBranchPublicationAction.bind(null, business.id, branch.id, !branch.isActive)}
+                          label={branch.isActive ? 'إلغاء نشر الفرع · Unpublish branch' : 'نشر الفرع · Publish branch'} />
+                        <DuplicateRestaurantForm
+                          action={branch.workspaceBusinessId
+                            ? duplicateRestaurantAction.bind(null, branch.workspaceBusinessId)
+                            : duplicateLegacyBranchAction.bind(null, business.id, branch.id)}
+                          categories={0} items={0} fromBranch summary="نسخ الفرع · Duplicate branch" />
+                        {!branch.workspaceBusinessId && <ActionButton action={upgradeLegacyBranchAction.bind(null, business.id, branch.id)}
+                          label="تحويل إلى مساحة مستقلة · Convert to independent workspace"
+                          confirm="تحويل الفرع مع إبقاء المنيو الحالي متاحًا حتى نشر النسخة؟ · Keep the current menu live until the workspace is published?" />}
+                        <ActionButton action={deleteBranchAction.bind(null, business.id, branch.id, business.publicId)}
+                          label="حذف الفرع · Delete branch" confirm={`إغلاق رابط ${branch.nameAr} مع حفظ الطلبات؟ · Close the link and retain orders?`} />
+                      </>}
+                      </>}
                     </li>)}</ul>
                   </details>}
 
                   {user.role === 'SUPER_ADMIN' && isFoodBusinessType(business.type) ? <DuplicateRestaurantForm
                     action={duplicateRestaurantAction.bind(null, business.id)}
-                    categories={business._count.categories} items={business._count.items}
+                    categories={business._count.categories} items={business._count.items} branches={business.branches.filter(({ deletedAt }) => !deletedAt)}
                   /> : null}
                 </div>
               </article>

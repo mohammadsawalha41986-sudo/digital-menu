@@ -561,6 +561,7 @@ model Branch {
   channelPrices BranchChannelListing[]
 
   workspaceBusinessId String? @unique
+  legacyMenuFallback Boolean @default(false)
   workspaceBusiness Business? @relation("BranchWorkspace", fields: [workspaceBusinessId], references: [id], onDelete: SetNull)
 
   independentMenuId String? @unique

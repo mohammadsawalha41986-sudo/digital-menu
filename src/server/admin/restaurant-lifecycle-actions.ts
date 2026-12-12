@@ -71,3 +71,29 @@ export async function deleteRestaurantAction(businessId: string, _state: ActionS
   revalidatePath('/admin', 'layout');
   redirect('/admin/businesses');
 }
+
+export async function publishRestaurantAction(businessId: string): Promise<ActionState> {
+  const user = await requireUser();
+  if (user.role !== 'SUPER_ADMIN') return { error: 'هذه العملية للمسؤول · Administrator access required' };
+  const result = await prisma.$transaction(async (tx) => {
+    const business = await tx.business.findFirst({
+      where: { id: businessId, status: 'DRAFT', menus: { some: {
+        status: 'ACTIVE', currentVersionId: { not: null }, independentBranch: null,
+      } } },
+      select: { publicId: true },
+    });
+    if (!business) return null;
+    const changed = await tx.business.updateMany({ where: { id: businessId, status: 'DRAFT' }, data: { status: 'ACTIVE' } });
+    if (!changed.count) return null;
+    await tx.branch.updateMany({ where: { workspaceBusinessId: businessId, legacyMenuFallback: true }, data: { legacyMenuFallback: false } });
+    await tx.auditLog.create({ data: {
+      userId: user.id, businessId, entity: 'business', entityId: businessId, action: 'business.published',
+    } });
+    return business;
+  });
+  if (!result) return { error: 'انشر قائمة رئيسية أولًا أو استعد المطعم من الأرشيف · Publish a master menu first or restore the restaurant' };
+  invalidateProfile(result.publicId);
+  revalidatePath(`/m/${result.publicId}`, 'layout');
+  revalidatePath('/admin', 'layout');
+  return { ok: true, message: 'تم نشر المطعم · Restaurant published' };
+}

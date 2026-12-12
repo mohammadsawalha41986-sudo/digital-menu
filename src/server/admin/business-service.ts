@@ -163,9 +163,12 @@ export async function updateBusiness(
   }
 
   // The public id is never in the update payload — it is the printed QR.
-  const updated = await prisma.business.update({
-    where: { id: context.businessId },
-    data: input,
+  const updated = await prisma.$transaction(async (tx) => {
+    const result = await tx.business.update({ where: { id: context.businessId }, data: input });
+    if (result.status === 'ACTIVE') await tx.branch.updateMany({
+      where: { workspaceBusinessId: result.id, legacyMenuFallback: true }, data: { legacyMenuFallback: false },
+    });
+    return result;
   });
 
   await recordAudit({
@@ -919,8 +922,7 @@ export async function listBusinessesForUser(user: AuthenticatedUser) {
       },
       workspaceForBranch: { select: { id: true, businessId: true } },
       branches: {
-        where: { deletedAt: null },
-        select: { id: true, key: true, nameAr: true, nameEn: true, isActive: true },
+        select: { id: true, key: true, nameAr: true, nameEn: true, isActive: true, workspaceBusinessId: true, deletedAt: true },
         orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }],
       },
       _count: { select: { menus: true, branches: true, items: true, categories: true } },

@@ -197,6 +197,8 @@ async function loadProfile(
         select: {
           independentMenuId: true,
           workspaceBusinessId: true,
+          legacyMenuFallback: true,
+          workspaceBusiness: { select: { status: true } },
           deliveryOverride: true,
           directOrderPolicy: true,
           deliveryHours: true,
@@ -383,7 +385,7 @@ async function loadProfile(
   // 404: a visitor scanning a branch QR after that branch was renamed should
   // still see the business.
   const activeBranch = options.branchKey
-    ? (business.branches.find((branch) => branch.key === options.branchKey && !branch.workspaceBusinessId) ?? null)
+    ? (business.branches.find((branch) => branch.key === options.branchKey && (!branch.workspaceBusinessId || (branch.legacyMenuFallback && branch.workspaceBusiness?.status === 'DRAFT'))) ?? null)
     : null;
 
   const overrides = activeBranch ? await loadBranchOverrides(business.id, activeBranch.key) : null;

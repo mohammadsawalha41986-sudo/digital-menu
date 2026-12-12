@@ -112,7 +112,8 @@ export async function recordMenuOrder(
     if (verified?.branchKey) {
       const branch = await tx.$queryRaw<{ id: string }[]>`
         SELECT id FROM branches WHERE "businessId" = ${business.id} AND key = ${verified.branchKey}
-          AND "isActive" AND "deletedAt" IS NULL FOR SHARE
+          AND "isActive" AND "deletedAt" IS NULL
+          AND ("workspaceBusinessId" IS NULL OR "legacyMenuFallback") FOR SHARE
       `;
       if (!branch.length) return null;
     }

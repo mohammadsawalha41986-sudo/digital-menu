@@ -12,15 +12,19 @@ const options = [
   ['channelPrices', 'أسعار قنوات البيع · Channel prices'],
 ] as const;
 
-export function DuplicateRestaurantForm({ action, categories, items }: {
+export function DuplicateRestaurantForm({ action, categories, items, branches = [], fromBranch = false, summary }: {
   action: (state: ActionState, data: FormData) => Promise<ActionState>;
   categories: number;
   items: number;
+  branches?: { id: string; nameAr: string; nameEn: string | null }[];
+  fromBranch?: boolean;
+  summary?: string;
 }) {
   const [mode, setMode] = useState('restaurant');
+  const [branchMode, setBranchMode] = useState('all');
   const [selected, setSelected] = useState<string[]>(options.map(([key]) => key));
   return <details>
-    <summary>نسخ المطعم بالكامل · Duplicate restaurant</summary>
+    <summary>{summary ?? 'نسخ المطعم بالكامل · Duplicate restaurant'}</summary>
     <ActionForm action={action} submitLabel="إنشاء نسخة مسودة · Create draft copy" keepValues>
       <label className="admin__field">نوع النسخة · Copy destination
         <select className="admin__input" name="mode" value={mode} onChange={(event) => setMode(event.target.value)}>
@@ -32,10 +36,19 @@ export function DuplicateRestaurantForm({ action, categories, items }: {
         <TextField label="اسم المطعم بالعربية · Arabic restaurant name" name="nameAr" required dir="rtl" />
         <TextField label="اسم المطعم بالإنجليزية · English restaurant name" name="nameEn" />
         <TextField label="مفتاح المطعم الجديد · New restaurant key" name="slug" required />
-        {mode === 'restaurant' && <TextField label="اسم الفرع الأول (اختياري) · First branch (optional)" name="branchName" />}
+        {mode === 'restaurant' && !fromBranch && <TextField label="اسم الفرع الأول (اختياري) · First branch (optional)" name="branchName" />}
       </div>
-      {mode === 'restaurant' && <>
-      <label><input type="checkbox" name="copyBranches" defaultChecked /> نسخ الفروع · Copy branches</label>
+      {mode === 'restaurant' && !fromBranch && <>
+      <label className="admin__field">الفروع · Branches to copy
+        <select className="admin__input" name="branches" value={branchMode} onChange={(event) => setBranchMode(event.target.value)}>
+          <option value="all">كل الفروع · All branches</option>
+          <option value="none">المطعم فقط · Restaurant only</option>
+          {branches.length > 0 && <option value="selected">فروع محددة · Selected branches</option>}
+        </select>
+      </label>
+      {branchMode === 'selected' && branches.map((branch) => <label key={branch.id}>
+        <input type="checkbox" name="branchIds" value={branch.id} /> {branch.nameAr}{branch.nameEn ? ` · ${branch.nameEn}` : ''}
+      </label>)}
       <label><input type="checkbox" checked={selected.length === options.length}
         onChange={(event) => setSelected(event.target.checked ? options.map(([key]) => key) : [])} /> تحديد الكل · Select all</label>
       <div className="admin__grid">

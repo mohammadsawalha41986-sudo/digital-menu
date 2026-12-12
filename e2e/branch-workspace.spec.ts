@@ -1,3 +1,4 @@
+import { Client } from 'pg';
 import { expect, test } from '@playwright/test';
 import { signIn } from './support/admin';
 
@@ -148,4 +149,55 @@ test('opens a full branch copy in its own administration scope through the selec
   await page.reload();
   await expect(selector.locator('[name="businessId"]')).toHaveValue(parentId!);
   await expect(selector.locator('[name="branchId"]')).toHaveValue(selectedBranch);
+});
+
+test('upgrades and archives a legacy branch directly from Restaurants while retaining its QR address', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const db = new Client({ connectionString: process.env.DATABASE_URL });
+  await db.connect();
+  const key = `legacy-release-${Date.now()}`;
+  try {
+    await db.query(`INSERT INTO branches (id, "businessId", key, "nameAr", "nameEn", "isActive", "updatedAt")
+      SELECT $1, id, $1, 'فرع الصحافة للاختبار', $1, true, now() FROM businesses WHERE "publicId" = 'SBH001'`, [key]);
+    const alias = `/m/SBH001/b/${key}`;
+    expect((await request.get(alias)).ok()).toBe(true);
+    await signIn(page);
+    const openBranch = async () => {
+      await page.goto('/admin/businesses');
+      const restaurant = page.locator('article').filter({ has: page.getByRole('link', { name: '/m/SBH001', exact: true }) });
+      await restaurant.getByText(/Branch actions/).click();
+      return restaurant.locator('li').filter({ has: page.getByText(key, { exact: true }) });
+    };
+    let row = await openBranch();
+    page.once('dialog', (dialog) => dialog.accept());
+    await row.getByRole('button', { name: /Convert to independent workspace/ }).click();
+    await expect(page.getByRole('heading', { name: key, exact: true }).first()).toBeVisible({ timeout: 60_000 });
+    expect((await request.get(alias)).ok()).toBe(true);
+    const branch = (await db.query('SELECT "workspaceBusinessId" FROM branches WHERE id = $1', [key])).rows[0];
+    expect(branch.workspaceBusinessId).toBeTruthy();
+    const workspacePath = new URL(page.url()).pathname;
+    await page.goto(`${workspacePath}/menus`);
+    await page.getByRole('button', { name: 'Publish', exact: true }).first().click();
+    await expect(page.getByRole('status').filter({ hasText: 'Published version' })).toBeVisible();
+    await page.goto(workspacePath);
+    await page.getByText(/Publication and deletion/).click();
+    await page.getByRole('button', { name: 'نشر · Publish', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'إلغاء النشر · Unpublish', exact: true })).toBeVisible();
+    const linked = await request.get(alias);
+    expect(linked.ok()).toBe(true);
+    expect(new URL(linked.url()).pathname).not.toBe(alias);
+    expect(new URL(linked.url()).pathname).toMatch(new RegExp(`/b/${key}$`));
+    row = await openBranch();
+    page.once('dialog', (dialog) => dialog.accept());
+    await row.getByRole('button', { name: /Delete branch/ }).click();
+    await expect(row.getByRole('button', { name: /Restore branch/ })).toBeVisible();
+    expect((await request.get(alias)).status()).toBe(404);
+    await row.getByRole('button', { name: /Restore branch/ }).click();
+    await expect(row.getByRole('button', { name: /Publish branch/ })).toBeVisible();
+  } finally {
+    const result = await db.query('DELETE FROM branches WHERE id = $1 RETURNING "workspaceBusinessId"', [key]);
+    const workspace = result.rows[0]?.workspaceBusinessId;
+    if (workspace) await db.query('DELETE FROM businesses WHERE id = $1', [workspace]);
+    await db.end();
+  }
 });

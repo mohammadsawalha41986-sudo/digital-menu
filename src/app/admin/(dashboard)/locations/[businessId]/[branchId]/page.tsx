@@ -1,3 +1,4 @@
+import { upgradeLegacyBranchAction } from '@/server/admin/duplicate-restaurant-action';
 import { copyBranchAction } from '@/server/admin/branch-lifecycle-actions';
 import { saveBranchDeliveryHours, saveDirectOrderPolicy } from '@/server/admin/direct-orders';
 import { readDirectOrderPolicy } from '@/lib/direct-order';
@@ -50,6 +51,7 @@ export default async function BranchWorkspace({ params, searchParams }: {
       </header>
       <div className="admin__actions">
         {workspaceAccess && <Link href={`/admin/businesses/${branch.workspaceBusiness.id}`}>فتح إدارة الفرع · Open branch administration</Link>}
+        <Link href={`/admin/locations/${businessId}/${branchId}/orders`}>الطلبات السابقة · Previous branch orders</Link>
         {workspaceAccess && <Link href={`/admin/preview/${branch.workspaceBusiness.id}`}>معاينة · Preview</Link>}
         <a href={`/admin/businesses/${businessId}/qr/download?format=png&branch=${encodeURIComponent(branch.key)}`}>تنزيل QR · Download QR</a>
       </div>
@@ -124,12 +126,9 @@ export default async function BranchWorkspace({ params, searchParams }: {
           <TextField name="key" label="مفتاح الرابط الجديد · New public URL key" required />
         </ActionForm>
       </details>
-      {!branch.independentMenuId && <details><summary>تحويل إلى منيو مستقل · Switch to independent menu</summary>
-        <ActionForm action={copyBranchAction.bind(null, businessId, branchId, true)} submitLabel="تأكيد التحويل · Confirm conversion">
-          <p>سيبقى الرابط محجوبًا حتى نشر المنيو المستقل وإعادة تفعيل الفرع · The link will reopen after publishing the independent menu and reactivating the branch.</p>
-          <TextField name="confirmation" label={`اكتب اسم الفرع · Enter branch name: ${branch.nameAr}`} required />
-        </ActionForm>
-      </details>}
+      {user.role === 'SUPER_ADMIN' && <ActionButton action={upgradeLegacyBranchAction.bind(null, businessId, branchId)}
+        label="تحويل الفرع إلى مساحة مستقلة · Convert to an independent workspace"
+        confirm="إنشاء مساحة مستقلة مع إبقاء المنيو الحالي متاحًا حتى نشر النسخة؟ · Keep the existing menu live until the independent workspace is published?" />}
       {<ActionButton action={deleteBranchAction.bind(null, businessId, branchId, branch.business.publicId)}
         label="حذف الفرع من المنيو · Remove branch from menu"
         confirm={`إغلاق رابط ${branch.nameAr} وإيقاف الطلبات الجديدة مع حفظ الطلبات السابقة؟ · Close this branch link and preserve its orders?`} />}

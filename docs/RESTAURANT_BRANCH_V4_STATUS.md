@@ -29,3 +29,10 @@ Before release, record the live Railway deployment and take a restorable product
 - Verified the linked workspace migration on an independently restored fixture. Before and after counts matched for businesses, branches, menus, dishes, media and orders.
 - TypeScript, ESLint, Prisma validation and the production build passed for the linked workspace code. Full Vitest passed 1,066 tests in 103 files including the seeded Sabah El Lail Murooj and Qairawan rehearsals and a multi-menu copy. The focused Playwright test verified the linked workspace selector and persistence on the child design page.
 - Full Playwright completed on the final application build. Of 248 scheduled cases across mobile, desktop and dependent projects, 247 passed and one was skipped by the suite. Production remained unchanged.
+
+## Final release order follow-up
+
+- A restaurant copy now supports all, selected or no branches. Linked workspaces are staged with new media keys and inserted recursively in the same database transaction as their new parent. The transaction preserves the selected branch hierarchy and applies new public identifiers. Failed staging or transaction attempts remove the newly written media.
+- Existing legacy branches can be upgraded in place from Restaurants. The original branch ID, public alias, QR and historical orders remain attached to their original records. The old menu continues during draft preparation; after the workspace is published the original alias goes to the copied location. The published workspace receives new orders separately from the historical branch. Shared branches can remain shared.
+- Restaurants now exposes branch search and status filters, copy, preview, link copy, publication controls, archive and restore, and links to edit detailed contact information. Restaurant permanent deletion retains its existing protection for active branches and operating records. Archived branches retain their identifiers for recovery and link safety.
+- The release still requires an authorized, verified production database backup. The separate release runbook records the exact operational steps, recovery safeguards and production baseline.

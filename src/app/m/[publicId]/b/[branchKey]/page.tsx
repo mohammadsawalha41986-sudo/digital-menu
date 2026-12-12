@@ -21,7 +21,9 @@ interface PageProps {
 
 const loadWorkspace = cache((publicId: string, key: string) => prisma.branch.findFirst({
   where: { key, business: { publicId, status: 'ACTIVE' }, workspaceBusinessId: { not: null } },
-  select: { isActive: true, deletedAt: true, workspaceBusiness: { select: { publicId: true, status: true } } },
+  select: { isActive: true, deletedAt: true, legacyMenuFallback: true, workspaceBusiness: { select: {
+    publicId: true, status: true, branches: { where: { key, isActive: true, deletedAt: null }, select: { key: true }, take: 1 },
+  } } },
 }));
 
 export const dynamic = 'force-dynamic';
@@ -36,11 +38,13 @@ export default async function BranchProfilePage({ params, searchParams }: PagePr
   const { publicId, branchKey } = await params;
 
   const workspace = await loadWorkspace(publicId.toUpperCase(), branchKey);
-  if (workspace) {
+  if (workspace && !(workspace.legacyMenuFallback && workspace.workspaceBusiness?.status === 'DRAFT')) {
     if (!workspace.isActive || workspace.deletedAt || workspace.workspaceBusiness?.status !== 'ACTIVE') notFound();
     const query = await searchParams;
     const lang = query.lang === 'ar' || query.lang === 'en' ? `?lang=${query.lang}` : '';
-    redirect(`/m/${workspace.workspaceBusiness.publicId}${lang}`);
+    const location = workspace.workspaceBusiness.branches[0];
+    const path = location ? `/b/${encodeURIComponent(location.key)}` : '';
+    redirect(`/m/${workspace.workspaceBusiness.publicId}${path}${lang}`);
   }
   const profile = await getPublicProfile(publicId, { branchKey });
   if (!profile || profile.activeBranchKey !== branchKey) notFound();

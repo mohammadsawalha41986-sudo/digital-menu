@@ -1,10 +1,11 @@
 import { archiveRestaurantAction } from '@/server/admin/actions';
-import { deleteRestaurantAction, unpublishRestaurantAction } from '@/server/admin/restaurant-lifecycle-actions';
+import { deleteRestaurantAction, publishRestaurantAction, unpublishRestaurantAction } from '@/server/admin/restaurant-lifecycle-actions';
 import { ActionButton, ActionForm, TextField } from '../components';
 
 export function RestaurantLifecycle({ business }: { business: { id: string; nameAr: string; status: string } }) {
   return <details>
     <summary>إدارة النشر والحذف · Publication and deletion</summary>
+    {business.status === 'DRAFT' && <ActionButton action={publishRestaurantAction.bind(null, business.id)} label="نشر · Publish" />}
     {business.status === 'ACTIVE' && <ActionButton action={unpublishRestaurantAction.bind(null, business.id)}
       label="إلغاء النشر · Unpublish" confirm="إخفاء المنيو العام؟ · Hide the public menu?" />}
     <ActionButton action={archiveRestaurantAction.bind(null, business.id, business.status !== 'INACTIVE')}

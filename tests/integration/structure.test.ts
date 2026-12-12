@@ -402,6 +402,60 @@ describe.skipIf(!databaseReachable)('restaurant and branch duplication', () => {
     }
   });
 
+  it('upgrades a legacy Sabah branch in place and clones its linked workspace with the restaurant', async () => {
+    const source = await prisma.business.findUniqueOrThrow({ where: { publicId: 'SBH001' } });
+    const dish = await prisma.menuItem.findFirstOrThrow({ where: { businessId: source.id, priceMinor: { not: null } } });
+    const branch = await prisma.branch.create({ data: {
+      businessId: source.id, key: 'sahafa-release-qa', nameAr: 'الصحافة', isActive: true, phone: '+966555010222',
+      overrides: { create: { itemId: dish.id, priceMinor: 4500 } },
+    } });
+    const order = await prisma.customerOrder.create({ data: {
+      businessId: source.id, branchKey: branch.key, orderType: 'pickup', currency: 'SAR', subtotalMinor: 4500,
+      totalMinor: 4500, itemCount: 1,
+    } });
+    const created: string[] = [];
+    const opts = ['catalogue', 'images', 'branding', 'offers', 'channelPrices'] as const;
+    try {
+      const detached = await duplicateRestaurant(user, source.id, {
+        slug: 'sahafa-release-standalone-qa', nameAr: 'الصحافة مطعم مستقل', options: [...opts], sourceBranchId: branch.id,
+      });
+      created.push(detached.id);
+      expect(await prisma.branch.findFirst({ where: { businessId: detached.id, key: branch.key } })).toMatchObject({ isActive: true });
+      const workspace = await duplicateRestaurant(user, source.id, {
+        slug: 'sahafa-release-upgrade-qa', nameAr: branch.nameAr, options: [...opts],
+        sourceBranchId: branch.id, upgradeExisting: true,
+      });
+      created.push(workspace.id);
+      expect(await prisma.branch.findUnique({ where: { id: branch.id } })).toMatchObject({
+        key: branch.key, workspaceBusinessId: workspace.id, legacyMenuFallback: true, isActive: true,
+      });
+      expect(await getPublicProfile(source.publicId, { branchKey: branch.key })).toMatchObject({ activeBranchKey: branch.key });
+      expect(await prisma.customerOrder.findUnique({ where: { id: order.id } })).toMatchObject({ businessId: source.id, branchKey: branch.key });
+      const location = await prisma.branch.findFirstOrThrow({ where: { businessId: workspace.id, key: branch.key },
+        include: { overrides: { include: { item: true } } } });
+      expect(location.overrides).toEqual(expect.arrayContaining([expect.objectContaining({
+        priceMinor: 4500, item: expect.objectContaining({ businessId: workspace.id, itemCode: dish.itemCode }),
+      })]));
+      const copy = await duplicateRestaurant(user, source.id, {
+        slug: 'sahafa-release-parent-qa', nameAr: 'صباح الليل نسخة', options: [...opts],
+        copyBranches: true, selectedBranchIds: [branch.id],
+      });
+      created.push(copy.id);
+      const clonedBranch = await prisma.branch.findFirstOrThrow({ where: { businessId: copy.id, key: branch.key } });
+      expect(await prisma.branch.count({ where: { businessId: copy.id } })).toBe(1);
+      expect(clonedBranch.workspaceBusinessId).toBeTruthy();
+      expect(clonedBranch.workspaceBusinessId).not.toBe(workspace.id);
+      created.push(clonedBranch.workspaceBusinessId!);
+      expect(await prisma.menuItem.count({ where: { businessId: clonedBranch.workspaceBusinessId! } }))
+        .toBe(await prisma.menuItem.count({ where: { businessId: workspace.id } }));
+      expect(await prisma.customerOrder.count({ where: { businessId: { in: created } } })).toBe(0);
+    } finally {
+      await prisma.customerOrder.delete({ where: { id: order.id } });
+      await prisma.branch.delete({ where: { id: branch.id } });
+      await prisma.business.deleteMany({ where: { id: { in: created } } });
+    }
+  });
+
   it('rehearses the Murooj and Qairawan branches using the isolated Sabah El Lail seed', async () => {
     const source = await prisma.business.findUniqueOrThrow({ where: { publicId: 'SBH001' }, include: {
       _count: { select: { items: true, categories: true, menus: true, media: true } },
