@@ -78,6 +78,23 @@ const SABAH_CSP = CSP.replace(
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
 ).replace("font-src 'self' data:", "font-src 'self' data: https://fonts.gstatic.com");
 
+const PUBLIC_MENU_CSP = CSP.replace(
+  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' https://tracker.metricool.com https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://analytics.tiktok.com https://sc-static.net https://www.clarity.ms https://scripts.clarity.ms",
+)
+  .replace(
+    "connect-src 'self'",
+    "connect-src 'self' https://tracker.metricool.com https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com https://tr.snapchat.com https://www.clarity.ms https://*.clarity.ms",
+  )
+  .replace(
+    "img-src 'self' data: blob:",
+    "img-src 'self' data: blob: https://tracker.metricool.com https://www.google-analytics.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.facebook.com https://analytics.tiktok.com https://tr.snapchat.com https://c.clarity.ms",
+  )
+  .replace(
+    "frame-src 'self' https://maps.google.com https://www.google.com",
+    "frame-src 'self' https://maps.google.com https://www.google.com https://www.googletagmanager.com",
+  );
+
 const SECURITY_HEADERS = [
   { key: 'Content-Security-Policy', value: CSP },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -130,11 +147,21 @@ const config: NextConfig = {
   async headers() {
     return [
       {
-        // Everything except `/embed` and `/sabah`. Next *appends* the headers
+        // Everything except `/m`, `/embed` and `/sabah`. Next *appends* the headers
         // of every matching rule rather than letting a later rule win, so
         // every exception has to be carved out of the catch-all.
-        source: '/((?!embed/|embed$|sabah/|sabah$).*)',
+        source: '/((?!m/|m$|embed/|embed$|sabah/|sabah$).*)',
         headers: [...SECURITY_HEADERS, ...PRODUCTION_HEADERS],
+      },
+      {
+        source: '/m/:path*',
+        headers: [
+          ...SECURITY_HEADERS.filter(
+            (header) => header.key !== 'Content-Security-Policy',
+          ),
+          { key: 'Content-Security-Policy', value: PUBLIC_MENU_CSP },
+          ...PRODUCTION_HEADERS,
+        ],
       },
       {
         source: '/embed/:path*',

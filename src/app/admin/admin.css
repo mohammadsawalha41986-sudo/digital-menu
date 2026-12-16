@@ -3894,3 +3894,97 @@
   .admin__shell { display: block; }
   .branch-order-receipt { border: 0; }
 }
+
+/* Global Marketing Integrations & Delivery Platforms UI utilities (WCAG AA >= 7:1 contrast) */
+.v2-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.85rem;
+}
+
+.v2-kpi {
+  background: #ffffff;
+  border: 1px solid #d5dbe3;
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.v2-kpi__label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.v2-kpi__value {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0b203d;
+  font-variant-numeric: tabular-nums;
+}
+
+.v2-kpi__sub {
+  font-size: 0.78rem;
+  color: #4b5563;
+}
+
+.v2-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 1rem;
+}
+
+.v2-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+}
+
+.v2-badge--ok {
+  background: #dcfce7;
+  color: #14532d;
+  border-color: #86efac;
+}
+
+.v2-badge--warn {
+  background: #fef3c7;
+  color: #78350f;
+  border-color: #fcd34d;
+}
+
+.v2-badge--danger {
+  background: #fee2e2;
+  color: #7f1d1d;
+  border-color: #fca5a5;
+}
+
+.v2-alert {
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #1e293b;
+}
+
+.v2-alert--info {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1e3a8a;
+}
+
+.v2-alert--warn {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #78350f;
+}

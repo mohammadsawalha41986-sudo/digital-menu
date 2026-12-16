@@ -43,6 +43,7 @@ export const EVENT_TYPES = [
   'install_declined',
   'install_dismissed',
   'app_installed',
+  'channel_click',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -57,12 +58,29 @@ export interface RecordEventInput {
   branchKey?: string | null;
   targetKey?: string | null;
   locale?: string | null;
+  utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaign?: string | null;
   headers: Headers;
+}
+
+function safeReferrerHost(referer: string | null): string | null {
+  if (!referer) return null;
+  try {
+    const host = new URL(referer).hostname.trim().toLowerCase();
+    return host ? host.slice(0, 120) : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function recordEvent(input: RecordEventInput): Promise<void> {
   try {
     const userAgent = input.headers.get('user-agent');
+    const cleanTag = (v: string | null | undefined) => {
+      const t = v?.trim();
+      return t ? t.slice(0, 80) : null;
+    };
 
     await prisma.analyticsEvent.create({
       data: {
@@ -78,6 +96,10 @@ export async function recordEvent(input: RecordEventInput): Promise<void> {
           userAgent,
           businessId: input.businessId,
         }),
+        utmSource: cleanTag(input.utmSource),
+        utmMedium: cleanTag(input.utmMedium),
+        utmCampaign: cleanTag(input.utmCampaign),
+        referrerHost: safeReferrerHost(input.headers.get('referer')),
       },
     });
   } catch (error) {

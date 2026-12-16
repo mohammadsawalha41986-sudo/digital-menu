@@ -11,6 +11,8 @@ const LINKS = [
   { href: '/admin', label: 'Dashboard', exact: true, superAdminOnly: false },
   { href: '/admin/businesses', label: 'Restaurants', exact: false, superAdminOnly: false },
   { href: '/admin/locations', label: 'Branch hours', exact: false, superAdminOnly: false },
+  { href: '/admin/delivery-platforms', label: 'Delivery Platforms', exact: false, superAdminOnly: false },
+  { href: '/admin/marketing', label: 'Marketing & Integrations', exact: false, superAdminOnly: false },
   { href: '/admin/search', label: 'Search', exact: false, superAdminOnly: false },
   { href: '/admin/staff', label: 'Staff', exact: false, superAdminOnly: true },
   { href: '/admin/api-keys', label: 'API keys', exact: false, superAdminOnly: true },

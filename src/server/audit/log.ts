@@ -98,6 +98,11 @@ export type AuditAction =
   | 'ai.generated'
   | 'hero_banner.changed'
   | 'channel_listing.updated'
+  | 'channel_agreement.updated'
+  | 'marketing.integration.saved'
+  | 'marketing.integration.verified'
+  | 'marketing.adspend.created'
+  | 'marketing.adspend.deleted'
   | 'user.signed_in';
 
 export interface AuditEntry {

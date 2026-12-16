@@ -3,6 +3,7 @@ import type { DesignRowLike } from '@/menu-studio/resolve';
 import type { Locale } from '@/i18n/config';
 import type { BrandTokens } from '@/design/brand';
 import type { WorkingHours } from '@/server/business/hours';
+import type { PublicMarketingTracker } from '@/lib/marketing-integrations';
 
 /**
  * HERO    — one offer, given the top of the page, inside or beside the hero.
@@ -277,6 +278,10 @@ export interface PublicProfile {
   /** The next instant a discount starts or ends (ISO), so an open page can refresh. */
   offersRefreshAt?: string | null;
   heroRefreshAt?: string | null;
+  /** Enabled marketing/tracking integrations scoped strictly to this business/branch. */
+  marketingTrackers?: PublicMarketingTracker[];
+  /** Optional Google Search Console verification meta tag content when enabled. */
+  googleSiteVerification?: string | null;
   downloads: PublicDownload[];
 }
 

@@ -78,6 +78,9 @@ export async function buildProfileMetadata(
     robots: profile.seo.indexProfile
       ? { index: true, follow: true }
       : { index: false, follow: false },
+    ...(profile.googleSiteVerification
+      ? { verification: { google: profile.googleSiteVerification } }
+      : {}),
     openGraph: {
       title: pageTitle,
       description: pageDescription,

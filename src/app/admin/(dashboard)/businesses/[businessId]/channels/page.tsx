@@ -1,0 +1,267 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { requireUser } from '@/server/auth/current-user';
+import { getDeliveryPlatformsWorkspace } from '@/server/channels/platforms';
+import { TenantAccessError } from '@/server/tenancy/context';
+import { SALES_CHANNELS } from '@/lib/channel-pricing';
+import { formatMinorAsDecimal } from '@/lib/money';
+import { BranchItemChannelOverrideForm, CustomPlatformCreateForm, PlatformConfigCard } from './channels-client';
+
+export const dynamic = 'force-dynamic';
+
+export default async function OnlineSalesChannelsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ businessId: string }>;
+  searchParams: Promise<{ branchId?: string }>;
+}) {
+  const { businessId } = await params;
+  const { branchId } = await searchParams;
+  const user = await requireUser();
+
+  const workspace = await getDeliveryPlatformsWorkspace(user, businessId, branchId).catch((error) => {
+    if (error instanceof TenantAccessError) notFound();
+    throw error;
+  });
+
+  const base = `/admin/businesses/${businessId}/channels`;
+  const currency = workspace.business.currency;
+  const money = (minor: number | null) =>
+    minor === null ? '—' : `${formatMinorAsDecimal(minor, currency)} ${currency}`;
+
+  const totalOutboundClicks = workspace.platforms.reduce((s, p) => s + p.metrics30d.outboundClicks, 0);
+  const totalConfirmedOrders = workspace.platforms.reduce((s, p) => s + p.metrics30d.confirmedOrders, 0);
+  const totalActualRevenue = workspace.platforms.reduce((s, p) => s + p.metrics30d.actualRevenueMinor, 0);
+  const enabledCount = workspace.platforms.filter((p) => p.isEnabled).length;
+
+  return (
+    <div lang="ar" dir="rtl" className="rws__content">
+      <header className="admin__header">
+        <div>
+          <h1 className="admin__title">منصات التوصيل وقنوات البيع · Delivery Platforms & Sales Channels</h1>
+          <p className="admin__subtitle">
+            إعداد مستقل لكل مطعم ولكل فرع عبر 14 منصة وقناة بيع (هنقرستيشن، جاهز، كيتا، نينجا، ذا شيفز، نون فود، تويو، كريم، مرسول، Deliverect، الموقع، واتساب، التوصيل المباشر، الاستلام من الفرع).
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <Link href={`/admin/businesses/${businessId}/channel-pricing`} className="admin__button">
+            كتالوج تسعير القنوات والربحية
+          </Link>
+          <Link href="/admin/delivery-platforms" className="admin__button admin__button--secondary">
+            اللوحة المركزية لكل المطاعم
+          </Link>
+        </div>
+      </header>
+
+      {/* Branch Scope Selector */}
+      <section className="admin__panel">
+        <h2 className="admin__panel-title">نطاق الإعداد · Restaurant / Branch Scope</h2>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <Link
+            href={base}
+            className={`admin__button ${!workspace.activeBranch ? '' : 'admin__button--secondary'}`}
+          >
+            الإعداد العام للمطعم ({workspace.business.nameAr})
+          </Link>
+          {workspace.branches.map((branch) => (
+            <Link
+              key={branch.id}
+              href={`${base}?branchId=${encodeURIComponent(branch.id)}`}
+              className={`admin__button ${workspace.activeBranch?.id === branch.id ? '' : 'admin__button--secondary'}`}
+            >
+              فرع: {branch.nameAr}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* KPI Strip separating Clicks from Confirmed Orders & Revenue */}
+      <section className="admin__cards" aria-label="ملخص أداء القنوات">
+        <div className="admin__card">
+          <span className="admin__metric">{enabledCount} / {SALES_CHANNELS.length}</span>
+          <span className="admin__metric-label">القنوات المفعّلة · Enabled Platforms</span>
+        </div>
+        <div className="admin__card">
+          <span className="admin__metric">{totalOutboundClicks}</span>
+          <span className="admin__metric-label">نقرات صادرة (30 يوم) · Outbound Clicks</span>
+        </div>
+        <div className="admin__card">
+          <span className="admin__metric">{totalConfirmedOrders}</span>
+          <span className="admin__metric-label">طلبات مؤكدة فعلياً (30 يوم) · Confirmed Orders</span>
+        </div>
+        <div className="admin__card">
+          <span className="admin__metric">{formatMinorAsDecimal(totalActualRevenue, currency)}</span>
+          <span className="admin__metric-label">إيراد فعلي مؤكد ({currency}) · Actual Revenue</span>
+        </div>
+      </section>
+
+      {/* Performance Comparison Table */}
+      <section className="admin__panel">
+        <h2 className="admin__panel-title">مقارنة أداء قنوات البيع (آخر 30 يوماً) · Channel Performance Comparison</h2>
+        <p className="admin__subtitle">
+          تُعرض النقرات الصادرة (Outbound Clicks) في عمود مستقل عن الطلبات المؤكدة والإيرادات الفعلية (Confirmed Orders & Actual Revenue).
+        </p>
+        <div className="admin__table-scroll">
+          <table className="admin__table">
+            <thead>
+              <tr>
+                <th>القناة</th>
+                <th>الحالة</th>
+                <th>العمولة %</th>
+                <th>صافي تحويل لكل 100 {currency}</th>
+                <th>الأصناف المسعّرة</th>
+                <th>النقرات الصادرة</th>
+                <th>زوار فريدون (نقرات)</th>
+                <th>الطلبات المؤكدة</th>
+                <th>الإيراد الفعلي المؤكد</th>
+                <th>حالة API</th>
+              </tr>
+            </thead>
+            <tbody>
+              {workspace.platforms.map((p) => (
+                <tr key={p.channel}>
+                  <td>
+                    <strong>{p.meta.nameAr}</strong> <span style={{ color: '#4b5563' }}>({p.channel})</span>
+                  </td>
+                  <td>
+                    <span className={`v2-badge ${p.isEnabled ? 'v2-badge--ok' : ''}`}>
+                      {p.isEnabled ? 'مفعّل' : 'معطّل'}
+                    </span>
+                  </td>
+                  <td className="admin__numeric">{(p.commissionBps / 100).toFixed(1)}%</td>
+                  <td className="admin__numeric">
+                    {p.unitEconomics100 ? money(p.unitEconomics100.settlementMinor) : '—'}
+                  </td>
+                  <td className="admin__numeric">
+                    {p.metrics30d.availableItems} / {p.metrics30d.listedItems}
+                  </td>
+                  <td className="admin__numeric">{p.metrics30d.outboundClicks}</td>
+                  <td className="admin__numeric">{p.metrics30d.uniqueClickVisitors}</td>
+                  <td className="admin__numeric">{p.metrics30d.confirmedOrders}</td>
+                  <td className="admin__numeric">{money(p.metrics30d.actualRevenueMinor)}</td>
+                  <td>
+                    <span className={`v2-badge ${p.apiDiag.credentialsConfigured ? 'v2-badge--ok' : 'v2-badge--warn'}`}>
+                      {p.apiDiag.credentialsConfigured ? 'جاهز / مباشر' : 'CSV + روابط'}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Branch-Specific Item Price & Availability Override */}
+      {workspace.activeBranch ? (
+        <BranchItemChannelOverrideForm
+          businessId={businessId}
+          branchId={workspace.activeBranch.id}
+          branchName={workspace.activeBranch.nameAr}
+          items={workspace.items}
+          channels={SALES_CHANNELS}
+        />
+      ) : null}
+
+      {/* Per-Platform Independent Settings Cards */}
+      <section style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <h2 className="admin__panel-title">
+          إعدادات المنصات المستقلة ({workspace.activeBranch ? `فرع: ${workspace.activeBranch.nameAr}` : 'الإعداد العام للمطعم'})
+        </h2>
+        {workspace.platforms.map((platform) => (
+          <PlatformConfigCard
+            key={`${workspace.scopeKey}-${platform.channel}`}
+            businessId={businessId}
+            branchId={workspace.activeBranch?.id ?? null}
+            currency={currency}
+            platform={platform}
+          />
+        ))}
+        <CustomPlatformCreateForm
+          businessId={businessId}
+          branchId={workspace.activeBranch?.id ?? null}
+        />
+      </section>
+
+      {/* UTM Campaign Attribution Table */}
+      <section className="admin__panel">
+        <h2 className="admin__panel-title">تتبع حملات UTM للروابط الصادرة · UTM Campaign Attribution (30d)</h2>
+        {workspace.utmCampaigns.length === 0 ? (
+          <p className="admin__subtitle">لا توجد نقرات مسجلة بوسوم UTM خلال آخر 30 يوماً بعد.</p>
+        ) : (
+          <div className="admin__table-scroll">
+            <table className="admin__table">
+              <thead>
+                <tr>
+                  <th>القناة</th>
+                  <th>utm_source</th>
+                  <th>utm_medium</th>
+                  <th>utm_campaign</th>
+                  <th>النقرات الصادرة</th>
+                </tr>
+              </thead>
+              <tbody>
+                {workspace.utmCampaigns.map((row, idx) => (
+                  <tr key={`${row.channel}-${row.campaign}-${idx}`}>
+                    <td>{row.channel}</td>
+                    <td dir="ltr">{row.source}</td>
+                    <td dir="ltr">{row.medium}</td>
+                    <td dir="ltr">{row.campaign}</td>
+                    <td className="admin__numeric">{row.clicks}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Sync Runs Audit Ledger */}
+      <section className="admin__panel">
+        <h2 className="admin__panel-title">سجل عمليات المزامنة والمطابقة · Official API Sync Audit Log</h2>
+        {workspace.syncRuns.length === 0 ? (
+          <p className="admin__subtitle">لم تُنفَّذ عمليات مزامنة بعد.</p>
+        ) : (
+          <div className="admin__table-scroll">
+            <table className="admin__table">
+              <thead>
+                <tr>
+                  <th>التاريخ</th>
+                  <th>القناة</th>
+                  <th>العملية</th>
+                  <th>الحالة</th>
+                  <th>التفاصيل</th>
+                  <th>السجلات</th>
+                </tr>
+              </thead>
+              <tbody>
+                {workspace.syncRuns.map((run) => (
+                  <tr key={run.id}>
+                    <td dir="ltr">{run.createdAt.toISOString().slice(0, 16).replace('T', ' ')}</td>
+                    <td>{run.channel}</td>
+                    <td dir="ltr">{run.operation}</td>
+                    <td>
+                      <span
+                        className={`v2-badge ${
+                          run.status === 'SUCCEEDED'
+                            ? 'v2-badge--ok'
+                            : run.status === 'FAILED'
+                              ? 'v2-badge--danger'
+                              : 'v2-badge--warn'
+                        }`}
+                      >
+                        {run.status}
+                      </span>
+                    </td>
+                    <td style={{ whiteSpace: 'normal', minWidth: '18rem' }}>{run.summary}</td>
+                    <td className="admin__numeric">{run.recordsCount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

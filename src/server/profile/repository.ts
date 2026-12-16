@@ -14,6 +14,11 @@ import { parseWorkingHours } from '@/server/business/hours';
 import { isMenuLive } from '@/server/menus/scheduling';
 import { buildSrcSet, objectPosition } from '@/server/media/derivatives';
 import { resolveMediaUrl } from '@/server/media/url';
+import {
+  isMarketingProvider,
+  MARKETING_PROVIDERS,
+  type PublicMarketingTracker,
+} from '@/lib/marketing-integrations';
 import type {
   PublicCategory,
   PublicDownload,
@@ -195,6 +200,7 @@ async function loadProfile(
           : { isActive: true },
         orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }],
         select: {
+          id: true,
           independentMenuId: true,
           workspaceBusinessId: true,
           legacyMenuFallback: true,
@@ -211,6 +217,19 @@ async function loadProfile(
           whatsapp: true,
           googleMapsUrl: true,
           workingHours: true,
+        },
+      },
+      marketingIntegrations: {
+        where: { isEnabled: true },
+        select: {
+          scopeKey: true,
+          provider: true,
+          brandId: true,
+          trackingId: true,
+          secondaryId: true,
+          scriptUrl: true,
+          consentRequired: true,
+          respectDnt: true,
         },
       },
       offers: {
@@ -592,6 +611,34 @@ async function loadProfile(
         },
       ];
     }),
+    ...(() => {
+      const resolvedTrackers: PublicMarketingTracker[] = [];
+      let googleSiteVerification: string | null = null;
+      for (const prov of MARKETING_PROVIDERS) {
+        const branchRow = activeBranch
+          ? business.marketingIntegrations.find((m) => m.scopeKey === activeBranch.id && m.provider === prov)
+          : undefined;
+        const bizRow = business.marketingIntegrations.find((m) => m.scopeKey === '__business__' && m.provider === prov);
+        const row = branchRow ?? bizRow;
+        if (!row || !row.trackingId || !isMarketingProvider(row.provider)) continue;
+        if (row.provider === 'gsc') {
+          googleSiteVerification = row.trackingId;
+        }
+        resolvedTrackers.push({
+          provider: row.provider,
+          brandId: row.brandId ?? null,
+          trackingId: row.trackingId,
+          secondaryId: row.secondaryId ?? null,
+          scriptUrl: row.scriptUrl ?? null,
+          consentRequired: row.consentRequired,
+          respectDnt: row.respectDnt,
+        });
+      }
+      return {
+        ...(resolvedTrackers.length > 0 ? { marketingTrackers: resolvedTrackers } : {}),
+        ...(googleSiteVerification ? { googleSiteVerification } : {}),
+      };
+    })(),
   };
 }
 

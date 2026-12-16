@@ -44,6 +44,9 @@ const PAGE_LABELS: Record<string, string> = {
   customers: 'العملاء والطلبات · Customers',
   orders: 'الطلبات · Orders',
   loyalty: 'الولاء · Loyalty',
+  channels: 'منصات التوصيل · Channels',
+  'channel-pricing': 'تسعير القنوات · Channel Pricing',
+  marketing: 'التسويق والتتبع · Marketing',
 };
 
 interface Tab {
@@ -72,6 +75,8 @@ function tabsFor(id: string): Tab[] {
     { key: 'options', label: 'الخيارات · Options', href: `${base}/options`, active: (p) => within(p, `${base}/options`) },
     { key: 'upsell', label: 'الاقتراحات · Upsell', href: `${base}/upsell`, active: (p) => within(p, `${base}/upsell`) },
     { key: 'delivery', label: 'التوصيل · Delivery', href: `${base}/delivery`, active: (p) => within(p, `${base}/delivery`) },
+    { key: 'channels', label: 'منصات التوصيل · Channels', href: `${base}/channels`, active: (p) => within(p, `${base}/channels`) },
+    { key: 'marketing', label: 'التسويق والتتبع · Marketing', href: `${base}/marketing`, active: (p) => within(p, `${base}/marketing`) },
     { key: 'sections', label: 'الأقسام · Sections', href: `${base}/sections`, active: (p) => within(p, `${base}/sections`) },
     { key: 'design', label: 'التصميم · Design', href: `${base}/design`, active: (p) => within(p, `${base}/design`) },
     { key: 'banners', label: 'البنرات · Banners', href: `${base}/banners`, active: (p) => within(p, `${base}/banners`) },

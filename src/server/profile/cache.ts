@@ -67,5 +67,12 @@ export function getCachedPublicProfile(
 export function invalidateProfile(publicId: string): void {
   // Next 16 takes an explicit cache-profile argument; `max` evicts every
   // cached entry carrying the tag rather than only the freshest.
-  revalidateTag(profileTag(publicId), 'max');
+  try {
+    revalidateTag(profileTag(publicId), 'max');
+  } catch (error) {
+    if (error instanceof Error && /static generation store missing/i.test(error.message)) {
+      return;
+    }
+    throw error;
+  }
 }

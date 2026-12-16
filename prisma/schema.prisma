@@ -89,6 +89,7 @@ model User {
   staffLinks        StaffLink[]          @relation("StaffLinkCreator")
   deletedRecords    DeletedRecord[]      @relation("DeletedRecordDeleter")
   completedRequests ChangeRequest[]      @relation("ChangeRequestCompleter")
+  channelSyncRuns   ChannelSyncRun[]
 
   @@index([role])
   @@map("users")
@@ -212,8 +213,13 @@ model Business {
   /// Shows "get our offers" on the public menu and the opt-in box in the cart.
   /// Off until the restaurant turns it on: it is a visible change to its menu.
   offersSignupEnabled Boolean              @default(false)
-  customers           Customer[]
-  customerOrders      CustomerOrder[]
+  customers             Customer[]
+  customerOrders        CustomerOrder[]
+  branchChannelConfigs  BranchChannelConfig[]
+  channelClickEvents    ChannelClickEvent[]
+  channelSyncRuns       ChannelSyncRun[]
+  marketingIntegrations MarketingIntegration[]
+  marketingAdSpends     MarketingAdSpend[]
 
   @@index([status])
   @@index([createdAt])
@@ -588,10 +594,15 @@ model Branch {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  business  Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  overrides BranchItemOverride[]
-  memberships BranchMembership[]
-  qrCodes   QrCode[]
+  business              Business               @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  overrides             BranchItemOverride[]
+  memberships           BranchMembership[]
+  qrCodes               QrCode[]
+  channelConfigs        BranchChannelConfig[]
+  channelClicks         ChannelClickEvent[]
+  channelSyncs          ChannelSyncRun[]
+  marketingIntegrations MarketingIntegration[]
+  marketingAdSpends     MarketingAdSpend[]
 
   @@unique([businessId, key])
   @@index([businessId, isActive])
@@ -1194,12 +1205,19 @@ model AnalyticsEvent {
   /// Salted, rotating hash used only to count unique visitors within a day.
   visitorHash String?
 
+  /// Campaign & traffic source attribution (domain-only referrer host, never query PII).
+  utmSource    String?
+  utmMedium    String?
+  utmCampaign  String?
+  referrerHost String?
+
   createdAt DateTime @default(now())
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
   @@index([businessId, createdAt])
   @@index([businessId, eventType, createdAt])
+  @@index([businessId, createdAt, utmSource])
   @@map("analytics_events")
 }
 
@@ -1764,3 +1782,172 @@ model LoyaltyEntry {
   @@index([customerId])
   @@map("loyalty_entries")
 }
+
+// ---------------------------------------------------------------------------
+// Global Delivery Platforms & Sales Channel Integrations
+// ---------------------------------------------------------------------------
+
+model BranchChannelConfig {
+  id         String  @id @default(cuid())
+  businessId String
+  branchId   String?
+  /// "__business__" for restaurant-wide default, or `branchId` for branch-specific config.
+  scopeKey   String  @default("__business__")
+  channel    String
+
+  isEnabled        Boolean @default(false)
+  showOnStorefront Boolean @default(true)
+
+  displayNameAr    String?
+  displayNameEn    String?
+  isCustomPlatform Boolean @default(false)
+
+  platformRestaurantId String?
+  platformBranchId     String?
+  storeUrl             String?
+  orderingUrl          String?
+  logoUrl              String?
+
+  commissionBps        Int @default(0)
+  paymentBps           Int @default(0)
+  fixedPaymentMinor    Int @default(0)
+  feeTaxBps            Int @default(1500)
+  deliveryChargeMinor  Int @default(0)
+  promoContributionBps Int @default(0)
+  targetMarginBps      Int @default(2500)
+  lowMarginAlertBps    Int @default(1000)
+
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  utmContent  String?
+
+  apiEndpoint            String?
+  apiEnvPrefix           String?
+  apiConnectionVerified  Boolean   @default(false)
+  apiVerifiedAt          DateTime?
+  apiVerificationMessage String?
+  menuSyncEnabled        Boolean   @default(false)
+  orderSyncEnabled       Boolean   @default(false)
+  settlementSyncEnabled  Boolean   @default(false)
+  lastSyncStatus         String    @default("NOT_CONFIGURED")
+  lastSyncAt             DateTime?
+  lastSyncMessage        String?
+
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch   Branch?  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, scopeKey, channel])
+  @@index([businessId, isEnabled])
+  @@index([branchId, channel])
+  @@map("branch_channel_configs")
+}
+
+model ChannelClickEvent {
+  id             String   @id @default(cuid())
+  businessId     String
+  branchId       String?
+  channel        String
+  destinationUrl String?
+  utmSource      String?
+  utmMedium      String?
+  utmCampaign    String?
+  utmContent     String?
+  referrer       String?
+  device         String   @default("other")
+  visitorHash    String?
+  createdAt      DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch   Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, channel, createdAt])
+  @@index([businessId, branchId, createdAt])
+  @@index([businessId, utmCampaign])
+  @@map("channel_click_events")
+}
+
+model ChannelSyncRun {
+  id           String   @id @default(cuid())
+  businessId   String
+  branchId     String?
+  channel      String
+  operation    String
+  status       String
+  summary      String
+  recordsCount Int      @default(0)
+  triggeredBy  String?
+  createdAt    DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch   Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  user     User?    @relation(fields: [triggeredBy], references: [id], onDelete: SetNull)
+
+  @@index([businessId, channel, createdAt])
+  @@map("channel_sync_runs")
+}
+
+// ---------------------------------------------------------------------------
+// Global Marketing & Tracking Integrations Center (10 Providers)
+// ---------------------------------------------------------------------------
+
+model MarketingIntegration {
+  id         String  @id @default(cuid())
+  businessId String
+  branchId   String?
+  scopeKey   String  @default("__business__")
+  provider   String
+
+  isEnabled   Boolean @default(false)
+  brandId     String?
+  trackingId  String?
+  secondaryId String?
+  scriptUrl   String?
+
+  consentRequired Boolean @default(true)
+  respectDnt      Boolean @default(true)
+
+  verificationStatus   String    @default("UNCONFIGURED")
+  verifiedAt           DateTime?
+  verificationEvidence Json?
+  lastCheckedAt        DateTime?
+
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch   Branch?  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, scopeKey, provider])
+  @@index([businessId, isEnabled])
+  @@map("marketing_integrations")
+}
+
+model MarketingAdSpend {
+  id           String   @id @default(cuid())
+  businessId   String
+  branchId     String?
+  provider     String
+  campaignName String
+  utmCampaign  String?
+  periodStart  DateTime
+  periodEnd    DateTime
+  spendMinor   Int
+  currency     String   @default("SAR")
+  source       String   @default("MANUAL_VERIFIED")
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch   Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, periodStart, periodEnd])
+  @@map("marketing_ad_spends")
+}
+

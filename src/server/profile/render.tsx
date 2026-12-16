@@ -14,7 +14,14 @@ import { preloadFontsFor } from '@/menu-studio/typography';
 import { looksLikeQrScan, recordEventByPublicId } from '@/server/analytics/record';
 import { AnalyticsScript } from './analytics-script';
 import { EmbedHeightScript } from './embed-script';
+import { MarketingTrackers } from '@/components/marketing/MarketingTrackers';
 import type { PublicProfile } from './types';
+
+function firstParam(val: string | string[] | undefined): string | null {
+  if (typeof val === 'string') return val.trim() || null;
+  if (Array.isArray(val) && typeof val[0] === 'string') return val[0].trim() || null;
+  return null;
+}
 
 /**
  * Shared render path for every public profile URL — the business profile and
@@ -79,6 +86,10 @@ export async function renderProfile(
     locale === 'ar' ? 'arabic' : 'latin',
   );
 
+  const utmSource = firstParam(searchParams.utm_source);
+  const utmMedium = firstParam(searchParams.utm_medium);
+  const utmCampaign = firstParam(searchParams.utm_campaign);
+
   // Recorded after the response is sent, so counting never delays the menu
   // and never turns a failed write into an error page (master spec §112).
   if (!options.preview) after(async () => {
@@ -90,6 +101,9 @@ export async function renderProfile(
         targetKey: detailKey,
         branchKey: profile.activeBranchKey,
         locale,
+        utmSource,
+        utmMedium,
+        utmCampaign,
         headers: headerStore,
       });
       return;
@@ -100,6 +114,9 @@ export async function renderProfile(
       eventType: profile.activeBranchKey ? 'branch_view' : 'profile_view',
       branchKey: profile.activeBranchKey,
       locale,
+      utmSource,
+      utmMedium,
+      utmCampaign,
       headers: headerStore,
     });
 
@@ -111,6 +128,9 @@ export async function renderProfile(
         eventType: 'qr_scan',
         branchKey: profile.activeBranchKey,
         locale,
+        utmSource: utmSource ?? 'qr',
+        utmMedium,
+        utmCampaign,
         headers: headerStore,
       });
     }
@@ -148,6 +168,13 @@ export async function renderProfile(
       {options.preview ? null : (
         <AnalyticsScript publicId={profile.publicId} branchKey={profile.activeBranchKey} locale={locale} />
       )}
+      {!options.preview && !options.embed && profile.marketingTrackers && profile.marketingTrackers.length > 0 ? (
+        <MarketingTrackers
+          publicId={profile.publicId}
+          locale={locale}
+          trackers={profile.marketingTrackers}
+        />
+      ) : null}
       {/* Search and the order basket belong to the menu design itself. */}
       {options.embed ? <EmbedHeightScript /> : null}
     </div>
