@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { activateAsadTikTok, ASAD_TIKTOK_PUBLIC_ID, ASAD_TIKTOK_PIXEL_ID } from '@/lib/asad-tiktok';
 import type { PublicMarketingTracker } from '@/lib/marketing-integrations';
 import type { Locale } from '@/i18n/config';
 
@@ -201,13 +203,17 @@ export function MarketingTrackers({
 }) {
   // Only browser-script providers participate in client-side loading & consent UI.
   const scriptTrackers = useMemo(
-    () => trackers.filter((t) => t.provider !== 'gsc' && t.provider !== 'whatsapp_business'),
-    [trackers],
+    () => trackers.filter((t) => t.provider !== 'gsc' && t.provider !== 'whatsapp_business' &&
+      !(publicId === ASAD_TIKTOK_PUBLIC_ID && t.provider === 'tiktok_pixel')),
+    [trackers, publicId],
   );
 
+  const asadPixelConfigured = publicId === ASAD_TIKTOK_PUBLIC_ID && trackers.some(
+    (t) => t.provider === 'tiktok_pixel' && t.trackingId === ASAD_TIKTOK_PIXEL_ID,
+  );
   const needsConsentPrompt = useMemo(
-    () => scriptTrackers.some((t) => t.consentRequired),
-    [scriptTrackers],
+    () => asadPixelConfigured || scriptTrackers.some((t) => t.consentRequired),
+    [scriptTrackers, asadPixelConfigured],
   );
 
   const [consent, setConsent] = useState<ConsentState>('pending');
@@ -251,7 +257,7 @@ export function MarketingTrackers({
     }
   }, [hydrated, consent, scriptTrackers, publicId]);
 
-  if (scriptTrackers.length === 0) return null;
+  if (scriptTrackers.length === 0 && !asadPixelConfigured) return null;
 
   const isAr = locale === 'ar';
   const showBanner = hydrated && needsConsentPrompt && consent === 'pending';
@@ -272,6 +278,11 @@ export function MarketingTrackers({
       data-consent-state={consent}
       data-trackers-active={loadedProviders.join(',')}
     >
+      {asadPixelConfigured && hydrated && consent === 'granted' ? (
+        <Suspense fallback={null}>
+          <AsadAdvertisingConsent locale={locale} />
+        </Suspense>
+      ) : null}
       {showBanner ? (
         <aside
           role="region"
@@ -343,3 +354,78 @@ export function MarketingTrackers({
     </div>
   );
 }
+
+/** Separate consent cannot be inferred from historical analytics decisions. */
+function AsadAdvertisingConsent({ locale }: { locale: Locale }) {
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const [decision, setDecision] = useState<ConsentState>('pending');
+  const [ready, setReady] = useState(false);
+  const key = 'noriva_tiktok_ads_consent_DG9PP1_v1';
+  const controller = useRef<ReturnType<typeof activateAsadTikTok>>(null);
+  const isAr = locale === 'ar';
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const stored = localStorage.getItem(key);
+        if (stored === 'granted' || stored === 'denied') setDecision(stored);
+      } catch { /* Keep pending when storage is unavailable. */ }
+      setReady(true);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!ready || decision !== 'granted' || isDntActive()) return;
+    const pixel = activateAsadTikTok(window, document, ASAD_TIKTOK_PUBLIC_ID, ASAD_TIKTOK_PIXEL_ID, true, true);
+    if (!pixel) return;
+    controller.current = pixel;
+    const handleContact = (event: MouseEvent) => {
+      const element = event.target instanceof Element ? event.target.closest('[data-event]') : null;
+      const name = element?.getAttribute('data-event');
+      if (name === 'contact_phone' || name === 'contact_whatsapp') pixel.contact();
+    };
+    const revoke = () => pixel.revoke();
+    document.addEventListener('click', handleContact, { capture: true, passive: true });
+    window.addEventListener('pagehide', revoke);
+    return () => {
+      pixel.revoke();
+      controller.current = null;
+      document.removeEventListener('click', handleContact, true);
+      window.removeEventListener('pagehide', revoke);
+    };
+  }, [decision, ready, pathname, search]);
+
+  const choose = (next: 'granted' | 'denied') => {
+    if (next === 'denied') controller.current?.revoke();
+    try { localStorage.setItem(key, next); } catch { /* The decision still applies to this visit. */ }
+    setDecision(next);
+  };
+
+  if (!ready) return null;
+  return (
+    <aside data-asad-tiktok-consent={decision} aria-label={isAr ? 'تفضيلات إعلانات تيك توك' : 'TikTok advertising preferences'}
+      style={{ maxWidth: '34rem', margin: '1rem auto', padding: '0.75rem', border: '1px solid #d5aa55', borderRadius: '12px', fontSize: '0.82rem', background: '#0b203d', color: '#f8fafc', ...(decision === 'pending' ? { position: 'fixed', bottom: '4.75rem', insetInline: '1rem', zIndex: 61, boxShadow: '0 12px 32px #0005' } : {}) }}>
+      <p>
+        {isAr
+          ? 'قياس اختياري لإعلانات تيك توك: مشاركة زيارات المنيو ومشاهدة الأصناف والنقر على الاتصال أو واتساب مع تيك توك. لا نرسل بيانات الطلب أو نص الرسائل. يمكنك الرفض أو سحب الموافقة.'
+          : 'Optional TikTok ad measurement shares menu visits, product views and call or WhatsApp button clicks with TikTok. Order data and message text are not sent. You can decline or withdraw.'}
+      </p>
+      <a href="https://www.tiktok.com/legal/page/row/privacy-policy/en" target="_blank" rel="noopener noreferrer">
+        {isAr ? 'خصوصية تيك توك' : 'TikTok privacy policy'}
+      </a>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
+        <button type="button" data-asad-tiktok-deny="" onClick={() => choose('denied')}
+          aria-pressed={decision === 'denied'} style={{ padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}>
+          {isAr ? 'رفض / إلغاء الموافقة' : 'Decline / withdraw'}
+        </button>
+        <button type="button" data-asad-tiktok-allow="" onClick={() => choose('granted')}
+          aria-pressed={decision === 'granted'} style={{ padding: '0.5rem', background: '#d5aa55', color: '#0b203d', borderRadius: '6px' }}>
+          {isAr ? 'السماح بالتتبع الإعلاني' : 'Allow ad tracking'}
+        </button>
+      </div>
+    </aside>
+  );
+}
+
