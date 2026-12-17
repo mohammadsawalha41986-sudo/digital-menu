@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { marketingReportRoas } from '@/lib/asad-marketing-report';
+import { isNonFinancialMarketing, marketingReportRoas } from '@/lib/asad-marketing-report';
 
-describe('Asad campaign attribution guard', () => {
+describe('Asad non-financial marketing policy', () => {
+  it('excludes Asad only, preserving other business functionality', () => {
+    expect(isNonFinancialMarketing('DG9PP1')).toBe(true);
+    expect(isNonFinancialMarketing('OTHER1')).toBe(false);
+  });
   it('does not label unattributed Asad menu revenue as ROAS', () => {
     expect(marketingReportRoas('DG9PP1', 15320, 5000)).toBeNull();
   });
