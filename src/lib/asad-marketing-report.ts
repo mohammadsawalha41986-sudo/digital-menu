@@ -1,8 +1,8 @@
 import { ASAD_METRICOOL_DEFAULTS } from '@/lib/marketing-integrations';
 
-/** Asad's marketing scope excludes all order and revenue data. */
+/** Asad and Sabah Al Lail Al Sahafa exclude all order and revenue data from marketing. */
 export function isNonFinancialMarketing(publicId: string): boolean {
-  return publicId === ASAD_METRICOOL_DEFAULTS.publicId;
+  return publicId === ASAD_METRICOOL_DEFAULTS.publicId || publicId === 'SBH001';
 }
 
 /** Never calculate financial attribution for an excluded restaurant. */

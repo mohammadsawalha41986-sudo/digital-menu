@@ -57,7 +57,7 @@ export default async function CentralizedMarketingHubPage({
 
       <div className="v2-alert v2-alert--info">
         <strong>مبدأ الشفافية التحليلية:</strong> يتم عزل بيانات وتكاملات كل مطعم وفرع بالكامل. لا تُحتسب النقرات الصادرة كطلبات مؤكدة،
-        بيانات الطلبات والإيرادات الخاصة بأسد مستبعدة من تقارير التسويق. تبقى السجلات التشغيلية دون تغيير.
+        بيانات الطلبات والإيرادات للمطاعم ذات سياسة التسويق غير المالي مستبعدة من تقارير التسويق. تبقى السجلات التشغيلية دون تغيير.
       </div>
 
       {/* Global Aggregated KPIs */}
@@ -80,7 +80,7 @@ export default async function CentralizedMarketingHubPage({
           <div className="v2-kpi__sub">نقرات واتساب: {hub.totals.whatsappClicks}</div>
         </div>
         {hasFinancialRows && <div className="v2-kpi">
-          <div className="v2-kpi__label">الطلبات المباشرة المؤكدة {hasNonFinancialRows ? '(باستثناء أسد)' : ''}</div>
+          <div className="v2-kpi__label">الطلبات المباشرة المؤكدة {hasNonFinancialRows ? '(باستثناء المطاعم ذات التسويق غير المالي)' : ''}</div>
           <div className="v2-kpi__value">{hub.totals.confirmedOrders}</div>
           <div className="v2-kpi__sub">الإيراد الفعلي: {money(hub.totals.actualRevenueMinor)}</div>
         </div>}

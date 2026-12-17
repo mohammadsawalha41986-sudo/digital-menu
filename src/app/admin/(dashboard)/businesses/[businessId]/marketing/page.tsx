@@ -210,7 +210,7 @@ export default async function BusinessMarketingIntegrationsPage({
         </section>
       </div>
 
-      {/* Channel financial analytics are not part of Asad marketing. */}
+      {/* Channel financial analytics are excluded by the restaurant marketing policy. */}
       {!report.nonFinancialMarketing && <section className="admin__panel">
         <h2 className="admin__panel-title">
           عمولات القنوات وصافي التسويات وهامش المساهمة · Channel Economics vs Confirmed Transactions
