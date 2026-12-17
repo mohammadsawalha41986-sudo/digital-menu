@@ -18,6 +18,8 @@ import {
   type VerificationStatus,
 } from '@/lib/marketing-integrations';
 import { estimateChannelPricing } from '@/lib/channel-pricing';
+import { CONFIRMED_ORDER_STATUSES } from '@/lib/order-status';
+import { marketingReportRoas } from '@/lib/asad-marketing-report';
 import { Prisma } from '@/generated/prisma/client';
 
 const BUSINESS_SCOPE = '__business__';
@@ -627,8 +629,10 @@ export async function getRestaurantMarketingReport(
     }
   }
 
-  const confirmedOrders = orders.filter((o) => o.status !== 'CANCELLED');
-  const cancelledOrdersCount = orders.length - confirmedOrders.length;
+  const isAsad = business.publicId === ASAD_METRICOOL_DEFAULTS.publicId;
+  // Asad's staged orders are not confirmed simply because they were sent.
+  const confirmedOrders = orders.filter((o) => isAsad ? CONFIRMED_ORDER_STATUSES.includes(o.status) : o.status !== 'CANCELLED');
+  const cancelledOrdersCount = orders.filter((o) => o.status === 'CANCELLED').length;
   const actualRevenueMinor = confirmedOrders.reduce((s, o) => s + o.totalMinor, 0);
   const averageOrderValueMinor =
     confirmedOrders.length > 0 ? Math.round(actualRevenueMinor / confirmedOrders.length) : null;
@@ -636,10 +640,7 @@ export async function getRestaurantMarketingReport(
     menuVisits > 0 ? Math.round((confirmedOrders.length / menuVisits) * 10000) / 100 : null;
 
   const totalAdSpendMinor = adSpends.reduce((s, a) => s + a.spendMinor, 0);
-  const roas =
-    totalAdSpendMinor > 0 && actualRevenueMinor > 0
-      ? Math.round((actualRevenueMinor / totalAdSpendMinor) * 100) / 100
-      : null;
+  const roas = marketingReportRoas(business.publicId, actualRevenueMinor, totalAdSpendMinor);
 
   const channelUnitEconomicsMap = new Map<
     string,
@@ -804,6 +805,8 @@ export async function getCentralizedMarketingHub(user: AuthenticatedUser, window
         ).map((m) => m.business);
 
   const businessIds = businesses.map((b) => b.id);
+  const asadIds = businesses.filter((b) => b.publicId === ASAD_METRICOOL_DEFAULTS.publicId).map((b) => b.id);
+  const otherIds = businessIds.filter((id) => !asadIds.includes(id));
   if (businessIds.length === 0) {
     return {
       windowDays,
@@ -840,7 +843,10 @@ export async function getCentralizedMarketingHub(user: AuthenticatedUser, window
     }),
     prisma.customerOrder.groupBy({
       by: ['businessId'],
-      where: { businessId: { in: businessIds }, createdAt: { gte: since }, status: { not: 'CANCELLED' } },
+      where: { createdAt: { gte: since }, OR: [
+        { businessId: { in: asadIds }, status: { in: CONFIRMED_ORDER_STATUSES } },
+        { businessId: { in: otherIds }, status: { not: 'CANCELLED' } },
+      ] },
       _count: { id: true },
       _sum: { totalMinor: true },
     }),
@@ -871,10 +877,7 @@ export async function getCentralizedMarketingHub(user: AuthenticatedUser, window
     const deliveryClicks = clicksMap.get(b.id) ?? 0;
     const ord = ordersMap.get(b.id) ?? { count: 0, revenueMinor: 0 };
     const adSpendMinor = spendMap.get(b.id) ?? 0;
-    const roas =
-      adSpendMinor > 0 && ord.revenueMinor > 0
-        ? Math.round((ord.revenueMinor / adSpendMinor) * 100) / 100
-        : null;
+    const roas = marketingReportRoas(b.publicId, ord.revenueMinor, adSpendMinor);
 
     return {
       businessId: b.id,
@@ -917,7 +920,8 @@ export async function getCentralizedMarketingHub(user: AuthenticatedUser, window
       confirmedOrders: rows.reduce((s, r) => s + r.confirmedOrders, 0),
       actualRevenueMinor: totalRevenue,
       adSpendMinor: totalSpend,
-      roas: totalSpend > 0 && totalRevenue > 0 ? Math.round((totalRevenue / totalSpend) * 100) / 100 : null,
+      // Aggregate ROAS is not defensible while Asad has no campaign-attributed order revenue.
+      roas: asadIds.length === 0 && totalSpend > 0 && totalRevenue > 0 ? Math.round((totalRevenue / totalSpend) * 100) / 100 : null,
     },
     rows,
   };

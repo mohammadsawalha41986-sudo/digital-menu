@@ -88,7 +88,7 @@ export default async function CentralizedMarketingHubPage({
             {hub.totals.adSpendMinor > 0 ? money(hub.totals.adSpendMinor) : 'غير متوفر'}
           </div>
           <div className="v2-kpi__sub">
-            ROAS: {hub.totals.roas !== null ? `${hub.totals.roas}x` : 'يتطلب إنفاقاً وإيراداً فعلياً'}
+            ROAS: {hub.totals.roas !== null ? `${hub.totals.roas}x` : hub.rows.some((row) => row.publicId === 'DG9PP1') ? 'بانتظار إسناد إيرادات أسد للحملات' : 'يتطلب إنفاقاً وإيراداً فعلياً'}
           </div>
         </div>
       </section>
