@@ -37,6 +37,11 @@ describe('Asad TikTok advertising pixel', () => {
     }
     expect(isAsadTikTokPage(new URL('https://other.example/m/DG9PP1'))).toBe(false);
   });
+  it('accepts only the official test ID for the configured Asad pixel', () => {
+    const f = fixture('/m/DG9PP1?tt_test_id=DCHGJ8BC77U0R1DMSIE0_1797515517');
+    expect(f.activate()).not.toBeNull();
+    expect(fixture('/m/DG9PP1?tt_test_id=OTHER_1797515517').activate()).toBeNull();
+  });
   it('honors Do Not Track', () => {
     const f = fixture();
     f.win.navigator.doNotTrack = '1';
