@@ -142,7 +142,7 @@ export default async function BusinessMarketingIntegrationsPage({
             {report.metrics.hasAdSpendData ? money(report.metrics.totalAdSpendMinor) : 'غير مُدخل'}
           </div>
           <div className="v2-kpi__sub">
-            ROAS: {report.metrics.roas !== null ? `${report.metrics.roas}x` : 'يتطلب إنفاقاً وإيراداً فعلياً'}
+            ROAS: {report.metrics.roas !== null ? `${report.metrics.roas}x` : workspace.business.publicId === 'DG9PP1' ? 'بانتظار إسناد إيرادات الطلبات للحملات' : 'يتطلب إنفاقاً وإيراداً فعلياً'}
           </div>
         </div>
       </section>
