@@ -23,6 +23,35 @@ export function isAsadTikTokPage(url: URL): boolean {
   if (!/^\/m\/DG9PP1(?:\/(?:item|category)\/[A-Za-z0-9_-]+)?\/?$/.test(url.pathname)) return false;
   const allowed = /^(lang|branch|menu|utm_source|utm_medium|utm_campaign|utm_content|utm_term|utm_id|ttclid)$/;
   for (const [key, value] of url.searchParams) {
+    if (key === 'tt_test_id') {
+      if (!new RegExp(`^${ASAD_TIKTOK_PIXEL_ID}_[0-9]{10,13}/** Asad-only browser integration. No Events API, user matching, or purchase events. */
+export const ASAD_TIKTOK_PUBLIC_ID = 'DG9PP1';
+export const ASAD_TIKTOK_PIXEL_ID = 'DCHGJ8BC77U0R1DMSIE0';
+const SDK = 'https://analytics.tiktok.com/i18n/pixel/events.js';
+const methods = ['page', 'track', 'identify', 'instances', 'debug', 'on', 'off', 'once',
+  'ready', 'alias', 'group', 'enableCookie', 'disableCookie', 'holdConsent',
+  'revokeConsent', 'grantConsent'] as const;
+type Method = typeof methods[number];
+type PixelQueue = unknown[][] & Record<Method, (...args: unknown[]) => void> & {
+  methods: readonly Method[];
+  setAndDefer: (target: unknown[][], method: Method) => void;
+  instance: (id: string) => unknown[][];
+  load: (id: string, options?: Record<string, unknown>) => void;
+  _i?: Record<string, unknown[][] & { _u?: string }>;
+  _t?: Record<string, number>;
+  _o?: Record<string, Record<string, unknown>>;
+};
+type Controller = { activate: () => boolean; contact: () => void; revoke: () => void };
+type PixelWindow = Window & { __norivaAsadTikTok?: Controller; TiktokAnalyticsObject?: string; ttq?: PixelQueue };
+
+export function isAsadTikTokPage(url: URL): boolean {
+  if (url.origin !== 'https://menu.norivaglobal.com') return false;
+  if (!/^\/m\/DG9PP1(?:\/(?:item|category)\/[A-Za-z0-9_-]+)?\/?$/.test(url.pathname)) return false;
+  const allowed = /^(lang|branch|menu|utm_source|utm_medium|utm_campaign|utm_content|utm_term|utm_id|ttclid)$/;
+  for (const [key, value] of url.searchParams) {
+).test(value)) return false;
+      continue;
+    }
     if (!allowed.test(key) || !/^[A-Za-z0-9._~-]{1,256}$/.test(value)) return false;
   }
   return !url.hash || /^#[A-Za-z][A-Za-z0-9_-]{0,64}$/.test(url.hash);
