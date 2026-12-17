@@ -29,7 +29,7 @@ export default defineConfig({
   projects: [
     {
       name: 'mobile-chromium',
-      testIgnore: [/menu-manage\.spec\.ts/, /customers\.spec\.ts/],
+      testIgnore: [/menu-manage\.spec\.ts/, /customers\.spec\.ts/, /section-view\.spec\.ts/],
       use: { ...devices['Pixel 7'] },
     },
     {
@@ -39,6 +39,14 @@ export default defineConfig({
       name: 'customers-mobile',
       testMatch: /customers\.spec\.ts/,
       dependencies: ['mobile-chromium'],
+      use: { ...devices['Pixel 7'] },
+    },
+    {
+      // Section settings submit all category IDs. Do not run them alongside
+      // tests that create/remove categories on the same seeded restaurant.
+      name: 'section-settings-mobile',
+      testMatch: /section-view\.spec\.ts/,
+      dependencies: ['mobile-chromium', 'manage-desktop', 'customers-mobile'],
       use: { ...devices['Pixel 7'] },
     },
     {

@@ -607,7 +607,7 @@ export default function App({
                 >
                   {/* Category Header with Scroll Reveal */}
                   {/* The title takes the room it needs and wraps; the switch keeps its own size beside it. */}
-                  <div className="flex items-end justify-between gap-x-3 gap-y-2 pb-2.5 sm:pb-3.5 border-b border-emerald-950/80">
+                  <div className="sf-category-heading flex items-end justify-between gap-x-3 gap-y-2 pb-2.5 sm:pb-3.5 border-b border-emerald-950/80">
                     <div className="min-w-0 flex-1">
                       {!categoryPage && <div className="flex items-baseline gap-2">
                         <span aria-hidden="true" className="w-2.5 h-2.5 shrink-0 self-center rounded-full bg-emerald-500 shadow-md shadow-emerald-500/50" />
@@ -709,6 +709,7 @@ export default function App({
       data-category-directory={hasStorefront ? '' : undefined}
       data-menu-tone={isAsad && !customColors.page ? 'light' : tone}
       data-image-shape={imageShape}
+      data-storefront-preset={storefrontConfig.preset}
       data-dish-effect={dishEffect}
       data-background={backgroundStyle}
       data-custom-page={customColors.page ? '' : undefined}

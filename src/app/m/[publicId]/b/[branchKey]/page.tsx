@@ -31,7 +31,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { publicId, branchKey } = await params;
   const profile = await getPublicProfile(publicId, { branchKey });
-  return buildProfileMetadata(profile, await searchParams);
+  return buildProfileMetadata(profile?.activeBranchKey === branchKey ? profile : null, await searchParams, { branchKey });
 }
 
 export default async function BranchProfilePage({ params, searchParams }: PageProps) {

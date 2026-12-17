@@ -1,3 +1,5 @@
+import { resolveStorefrontPreset, type StorefrontPreset } from './storefront-presets';
+
 export const STOREFRONT_CONTROLS = [
   { key: 'onlyAvailableCategories', label: 'إخفاء الأقسام دون أصناف متاحة · Hide categories without available dishes' },
   { key: 'categoryDirectory', label: 'دليل الأقسام · Category directory' },
@@ -9,13 +11,15 @@ export const STOREFRONT_CONTROLS = [
   { key: 'mobileNavigation', label: 'تنقل الجوال · Mobile navigation dock' },
 ] as const;
 
-export type StorefrontConfig = Record<(typeof STOREFRONT_CONTROLS)[number]['key'], boolean>;
+export type StorefrontConfig = Record<(typeof STOREFRONT_CONTROLS)[number]['key'], boolean> & { preset: StorefrontPreset; usePresetLayout: boolean };
 
 export function readStorefrontConfig(value: unknown): StorefrontConfig {
   const fields = value && typeof value === 'object' && !Array.isArray(value)
     ? value as Record<string, unknown>
     : {};
   return {
+    preset: resolveStorefrontPreset(fields.preset).key,
+    usePresetLayout: fields.usePresetLayout === true,
     onlyAvailableCategories: fields.onlyAvailableCategories !== false,
     categoryDirectory: fields.categoryDirectory !== false,
     newItemsSection: fields.newItemsSection !== false,

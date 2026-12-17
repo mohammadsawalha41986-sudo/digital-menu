@@ -1,4 +1,5 @@
 import SabahApp from './sabah/SabahApp';
+import { resolveStorefrontPreset } from './sabah/storefront-presets';
 import { readStorefrontConfig } from './sabah/storefront-config';
 import { profileToSabah } from './profile-to-sabah';
 import { renderQr } from '@/server/qr/service';
@@ -38,6 +39,8 @@ async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; l
     .then((qr) => `data:image/svg+xml;utf8,${encodeURIComponent(qr.svg)}`)
     .catch(() => null);
 
+  const storefrontConfig = readStorefrontConfig(profile.brand.storefrontConfig);
+  const preset = resolveStorefrontPreset(storefrontConfig.preset);
   return (
     <SabahApp
       restaurantInfo={restaurantInfo}
@@ -47,7 +50,7 @@ async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; l
       welcome={welcome}
       slides={slides}
       qrDataUri={qrDataUri}
-      imageLayout={IMAGE_LAYOUTS[profile.variantKey] ?? 'grid'}
+      imageLayout={storefrontConfig.usePresetLayout && preset.key !== 'classic' ? preset.layout : IMAGE_LAYOUTS[profile.variantKey] ?? 'grid'}
       initialLang={locale}
       publicId={profile.publicId}
       branchKey={profile.activeBranchKey ?? undefined}
@@ -58,7 +61,7 @@ async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; l
       offers={offers}
       sectionOrder={profile.brand.sectionOrder}
       offersInsideMenu={profile.brand.offersInsideMenu ?? true}
-      storefrontConfig={readStorefrontConfig(profile.brand.storefrontConfig)}
+      storefrontConfig={storefrontConfig}
       heroEffect={profile.brand.heroEffect}
       heroIntervalMs={heroIntervalMs}
       offersSort={offersSort}

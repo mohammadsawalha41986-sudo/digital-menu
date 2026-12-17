@@ -139,3 +139,32 @@ test('after saving, the form keeps what was chosen, and saving again does not un
   await page.getByRole('button', { name: 'Save design' }).click();
   await expect(page.getByRole('status').first()).toContainText('Brand saved');
 });
+
+test('restaurant presets reach the real menu without changing dish content', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/m/DEM006?lang=ar');
+  const items = () => page.locator('[data-item]').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-item')).sort());
+  const before = await items();
+  expect(before.length).toBeGreaterThan(0);
+  await designPage(page);
+  const panel = page.locator('section[aria-labelledby="storefront-settings"]');
+  const preset = panel.getByLabel('Menu template', { exact: false });
+  const original = await preset.inputValue();
+  try {
+    await preset.selectOption('premium-restaurant');
+    await panel.getByRole('button', { name: 'Save homepage settings' }).click();
+    await expect(panel.getByRole('status')).toContainText('Homepage settings saved');
+    await page.goto('/m/DEM006?lang=ar');
+    await expect(page.locator('.sf-root')).toHaveAttribute('data-storefront-preset', 'premium-restaurant');
+    expect(await items()).toEqual(before);
+    await page.goto('/m/DEM006?lang=en');
+    await expect(page.locator('.sf-root')).toHaveAttribute('data-storefront-preset', 'premium-restaurant');
+    await expect(page.locator('[data-profile-root]')).toHaveAttribute('dir', 'ltr');
+    expect(await items()).toEqual(before);
+  } finally {
+    await designPage(page);
+    await preset.selectOption(original);
+    await panel.getByRole('button', { name: 'Save homepage settings' }).click();
+    await expect(panel.getByRole('status')).toContainText('Homepage settings saved');
+  }
+});

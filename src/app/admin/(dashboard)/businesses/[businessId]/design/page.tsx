@@ -12,6 +12,7 @@ import { ActionForm } from '../../../components';
 import { requireTenantContext, roleAtLeast, TenantAccessError } from '@/server/tenancy/context';
 import { isFoodBusinessType } from '@/server/admin/validation';
 import { readStorefrontConfig, STOREFRONT_CONTROLS } from '@/templates/street-food/sabah/storefront-config';
+import { STOREFRONT_PRESETS } from '@/templates/street-food/sabah/storefront-presets';
 import { saveStorefrontAction } from '@/server/admin/storefront-actions';
 
 export const dynamic = 'force-dynamic';
@@ -58,6 +59,15 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
             <section className="admin__panel" aria-labelledby="storefront-settings">
               <h2 id="storefront-settings" className="admin__panel-title">واجهة المنيو · Homepage</h2>
               <ActionForm action={saveStorefrontAction.bind(null, business.id)} submitLabel="Save homepage settings" keepValues>
+                <label className="admin__field">القالب · Menu template
+                  <select name="preset" className="admin__select" defaultValue={storefrontConfig.preset}>
+                    {STOREFRONT_PRESETS.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+                  </select>
+                </label>
+                <label className="admin__field">
+                  <span><input type="checkbox" name="usePresetLayout" defaultChecked={storefrontConfig.usePresetLayout} /> استخدام تخطيط القالب · Use template recommended photo layout</span>
+                </label>
+                <p className="admin__hint">Templates preserve your logo, colours, fonts, dishes and permanent QR. Uncheck the layout option to use your custom photo layout below.</p>
                 {STOREFRONT_CONTROLS.map(({ key, label }) => (
                   <label className="admin__field" key={key}>
                     <span><input type="checkbox" name={key} defaultChecked={storefrontConfig[key]} /> {label}</span>

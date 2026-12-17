@@ -806,3 +806,31 @@
     }
   }
 }
+
+/* V4 opt-in restaurant presets. Use the existing brand's colours and fonts;
+   never set colours, hide dishes, change prices, or alter QR destinations. */
+[data-storefront-preset='premium-restaurant'] .sf-card {
+  border-radius: 1.5rem;
+  box-shadow: none;
+}
+[data-storefront-preset='premium-restaurant'] .sf-card__body { padding: 1.25rem; gap: .75rem; }
+[data-storefront-preset='premium-restaurant'] .sf-category-heading { padding-block: 1rem; }
+[data-storefront-preset='fast-food'] .sf-card { border-radius: .75rem; }
+[data-storefront-preset='fast-food'] .sf-card__body { gap: .35rem; }
+[data-storefront-preset='fast-food'] .sf-card__action { border-radius: .5rem; }
+[data-storefront-preset='traditional-arabic'] .sf-category-heading {
+  border-inline-start: .25rem solid var(--color-amber-500);
+  padding-inline-start: .75rem;
+}
+[data-storefront-preset='traditional-arabic'] .sf-card { border-radius: 1.25rem 1.25rem .5rem .5rem; }
+[data-storefront-preset='cafe-lounge'] .sf-card { border-radius: 1.5rem; box-shadow: none; }
+[data-storefront-preset='cafe-lounge'] .sf-category-heading { border-bottom-style: dashed; }
+[data-storefront-preset='cloud-kitchen'] .sf-card { border-radius: .5rem; box-shadow: none; }
+[data-storefront-preset='cloud-kitchen'] .sf-category-heading { padding-block: .4rem; }
+[data-storefront-preset='cloud-kitchen'] .sf-card__body { gap: .25rem; }
+[data-storefront-preset='modern-minimal'] .sf-card { border-radius: .4rem; box-shadow: none; }
+[data-storefront-preset='modern-minimal'] .sf-card__stripe { display: none; }
+[data-storefront-preset='modern-minimal'] .sf-category-heading { border-bottom-width: 1px; }
+[data-storefront-preset='image-first'] .sf-card { border-radius: 1rem; box-shadow: none; }
+[data-storefront-preset='image-first'] .sf-card-media { aspect-ratio: 4 / 3; }
+[data-storefront-preset='image-first'] .sf-card__body { gap: .5rem; }

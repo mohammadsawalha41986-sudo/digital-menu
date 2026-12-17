@@ -13,6 +13,14 @@ import type { PublicProfile } from './types';
  * permanent path, never at a locale-specific one, so a shared link and a
  * scanned QR resolve to the same canonical URL (GOALS I1).
  */
+/** Resolve both local media and externally hosted approved URLs. */
+export function absoluteProfileImage(base: string, url: string): string | undefined {
+  try {
+    const resolved = new URL(url, base);
+    return resolved.protocol === 'https:' || resolved.protocol === 'http:' ? resolved.href : undefined;
+  } catch { return undefined; }
+}
+
 export async function buildProfileMetadata(
   profile: PublicProfile | null,
   searchParams: SearchParams,
@@ -66,6 +74,8 @@ export async function buildProfileMetadata(
        description)
     : description;
 
+  const image = menu?.cover?.url ?? profile.seo.ogImage?.url ?? profile.logo?.url;
+  const imageUrl = image ? absoluteProfileImage(base, image) : undefined;
   return {
     title: pageTitle,
     description: pageDescription,
@@ -87,13 +97,7 @@ export async function buildProfileMetadata(
       url: canonical,
       type: 'website',
       locale: bcp47Of(locale),
-      images: menu?.cover?.url
-        ? [{ url: `${base}${menu.cover.url}` }]
-        : profile.seo.ogImage?.url
-        ? [{ url: `${base}${profile.seo.ogImage.url}` }]
-        : profile.logo?.url
-          ? [{ url: `${base}${profile.logo.url}` }]
-          : undefined,
+      images: imageUrl ? [{ url: imageUrl }] : undefined,
     },
   };
 }
