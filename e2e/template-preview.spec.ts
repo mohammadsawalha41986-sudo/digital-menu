@@ -173,3 +173,55 @@ test.describe('the template preview', () => {
     expect(anonymous.headers()['location'] ?? '').toContain('/admin/login');
   });
 });
+
+test('seven storefront presets preview in Arabic and English without writing settings', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  await signIn(page);
+  const businessId = await businessIdFor(page, 'DEM005');
+  await page.goto(`/admin/businesses/${businessId}/design`);
+  const preview = page.frameLocator('iframe[title="Menu preview"]');
+  const initial = await page.locator('select[name="preset"]').inputValue();
+  await page.getByLabel('Preview template', { exact: false }).selectOption('premium-restaurant');
+  await page.getByLabel('Preview recommended layout').check();
+  await expect(preview.locator('.sf-root')).toHaveAttribute('data-storefront-preset', 'premium-restaurant');
+  await expect(page.locator('select[name="preset"]')).toHaveValue(initial);
+  const base = `/admin/preview/${businessId}`;
+  let items: string[] | undefined;
+  for (const preset of ['premium-restaurant','fast-food','traditional-arabic','cafe-lounge','cloud-kitchen','modern-minimal','image-first']) {
+    for (const [lang,width] of [['ar',390],['en',1440]] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${base}?preset=${preset}&recommended=1&lang=${lang}`);
+      await expect(page.locator('.sf-root')).toHaveAttribute('data-storefront-preset', preset);
+      await expect(page.locator('[data-profile-root]')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+      const dishCards = page.locator('#menu-items-container [data-item]');
+      await expect(dishCards.first()).toBeAttached();
+      const codes = await dishCards.evaluateAll(nodes => nodes.map(n => n.getAttribute('data-item') ?? '').sort());
+      items ??= codes;
+      expect(codes).toEqual(items);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+      await dishCards.first().scrollIntoViewIfNeeded();
+      await page.screenshot({ path: testInfo.outputPath(`${preset}-${lang}-${width}.png`), animations: 'disabled' });
+    }
+  }
+  await page.goto(`/admin/businesses/${businessId}/design`);
+  await expect(page.locator('select[name="preset"]')).toHaveValue(initial);
+});
+
+test('staff preview can inspect a cart but cannot send orders or change visitor storage', async ({ page }) => {
+  await signIn(page);
+  const businessId = await businessIdFor(page, 'SBH001');
+  const outgoing: string[] = [];
+  page.on('request', request => {
+    if (/\/api\/(orders|events|offers|checkout\/quote)$/.test(new URL(request.url()).pathname) && request.method() === 'POST') outgoing.push(request.url());
+  });
+  await page.goto(`/admin/preview/${businessId}?lang=ar&preset=image-first&recommended=1`);
+  const before = await page.evaluate(() => localStorage.getItem('menu-cart:SBH001'));
+  const card = page.locator('#menu-items-container [data-item]').first();
+  await card.scrollIntoViewIfNeeded();
+  await card.getByRole('button').last().click();
+  await page.getByRole('button', { name: /إضافة إلى الطلب/ }).click();
+  await expect(page.getByText('معاينة فقط — لن يُرسل أي طلب.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /إرسال الطلب عبر واتساب/ })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('menu-cart:SBH001'))).toBe(before);
+  expect(outgoing).toEqual([]);
+});

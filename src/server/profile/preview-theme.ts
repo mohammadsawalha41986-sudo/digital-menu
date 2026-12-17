@@ -1,6 +1,8 @@
 import { resolveDesign } from '@/menu-studio/resolve';
 import { isKnownTheme } from '@/menu-studio/themes';
 import type { PublicProfile } from './types';
+import { STOREFRONT_PRESETS } from '@/templates/street-food/sabah/storefront-presets';
+import { readStorefrontConfig } from '@/templates/street-food/sabah/storefront-config';
 
 /**
  * Apply a presentation-only override to a staff preview.
@@ -34,5 +36,18 @@ export function withPreviewTheme(
         layoutKey: layoutKey ?? 'a',
       }),
     })),
+  };
+}
+
+/** A storefront recommendation is a rendering override, not a draft write. */
+export function withPreviewStorefront(profile: PublicProfile, preset: string | null, recommended: string | null): PublicProfile {
+  if (!STOREFRONT_PRESETS.some((entry) => entry.key === preset)) return profile;
+  const current = readStorefrontConfig(profile.brand.storefrontConfig);
+  return {
+    ...profile,
+    brand: {
+      ...profile.brand,
+      storefrontConfig: { ...current, preset, usePresetLayout: recommended === null ? current.usePresetLayout : recommended === '1' },
+    },
   };
 }

@@ -164,6 +164,7 @@ export async function renderProfile(
         locale,
         direction,
         dictionary,
+        preview: options.preview,
       })}
       {options.preview ? null : (
         <AnalyticsScript publicId={profile.publicId} branchKey={profile.activeBranchKey} locale={locale} />

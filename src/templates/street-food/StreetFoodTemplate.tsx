@@ -24,11 +24,11 @@ const IMAGE_LAYOUTS: Record<string, 'grid' | 'list' | 'large'> = { a: 'grid', b:
  * address, dishes, hero slides, QR code) comes from the profile through
  * `profileToSabah`; none is read from the reference fixture.
  */
-export function StreetFoodTemplate({ profile, locale }: TemplateRenderProps) {
-  return <StreetFoodWithQr profile={profile} locale={locale} />;
+export function StreetFoodTemplate({ profile, locale, preview }: TemplateRenderProps) {
+  return <StreetFoodWithQr profile={profile} locale={locale} preview={preview} />;
 }
 
-async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; locale: Locale }) {
+async function StreetFoodWithQr({ profile, locale, preview }: { profile: PublicProfile; locale: Locale; preview?: boolean }) {
   const { restaurantInfo, menuCategories, menuItems, logoUrl, welcome, slides, offers, heroIntervalMs, offersSort, offersRefreshAt } =
     profileToSabah(profile);
 
@@ -53,6 +53,7 @@ async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; l
       imageLayout={storefrontConfig.usePresetLayout && preset.key !== 'classic' ? preset.layout : IMAGE_LAYOUTS[profile.variantKey] ?? 'grid'}
       initialLang={locale}
       publicId={profile.publicId}
+      preview={preview}
       branchKey={profile.activeBranchKey ?? undefined}
       branches={profile.branches.map(({ key, nameAr, nameEn, directOrdering }) => ({ key, nameAr, nameEn, directOrdering }))}
       menuKey={profile.activeMenuKey ?? undefined}
