@@ -36,6 +36,8 @@ jobs:
           cache: npm
 
       - run: npm ci
+      - name: Audit dependency security
+        run: npm audit --audit-level=moderate
 
       - name: Create shadow database
         run: PGPASSWORD=dpos createdb -h localhost -U dpos digital_profile_os_shadow
