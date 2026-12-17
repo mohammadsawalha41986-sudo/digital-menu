@@ -211,10 +211,7 @@
    3 to 1150px, 4 above. Each card sits in its own cell, in the order the
    restaurant set.
 
-   No section ends on a lone card beside an empty space: the last cell, when
-   it starts a row by itself, spans that row (2 columns) or two columns
-   (3 and 4 columns) and draws its card horizontally. A last row of two or
-   three cards keeps normal cards. Nothing is reordered. */
+   Incomplete rows retain the same regular card size and layout. */
 .sf-grid-wrap {
   container: sfgrid / inline-size;
 }
@@ -246,10 +243,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .sf-grid__cell:last-child:nth-child(2n + 1) {
-    grid-column: 1 / -1;
-    container: sfrow / inline-size;
-  }
 }
 
 @container sfgrid (900px <= width < 1150px) {
@@ -257,10 +250,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .sf-grid__cell:last-child:nth-child(3n + 1) {
-    grid-column: span 2;
-    container: sfrow / inline-size;
-  }
 }
 
 @container sfgrid (width >= 1150px) {
@@ -268,10 +257,6 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .sf-grid__cell:last-child:nth-child(4n + 1) {
-    grid-column: span 2;
-    container: sfrow / inline-size;
-  }
 }
 
 @container sfgrid (600px <= width < 900px) {

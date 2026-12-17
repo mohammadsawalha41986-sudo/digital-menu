@@ -9,7 +9,7 @@ const publicId = 'NRMK01';
 const screenshotDir = process.env.QA_SCREENSHOT_DIR || '';
 let fixtureCreated = false;
 
-test.describe('Global Marketing Integrations (Metricool), Delivery Platforms & Visual QA', () => {
+test.describe('Global Marketing Integrations (direct providers), Delivery Platforms & Visual QA', () => {
   test.beforeAll(async () => {
     await db.connect();
     await db.query('BEGIN');
@@ -61,6 +61,7 @@ test.describe('Global Marketing Integrations (Metricool), Delivery Platforms & V
           (id, "businessId", "branchId", "scopeKey", provider, "isEnabled", "brandId", "trackingId", "scriptUrl", "consentRequired", "respectDnt", "verificationStatus", "updatedAt")
           VALUES
             ('glob-e2e-metricool', $1, NULL, '__business__', 'metricool', true, '8966832', '6be60e01c37b4473e7937042a3031a2c', 'https://tracker.metricool.com/resources/be.js', true, true, 'CONFIGURED', now()),
+            ('glob-e2e-ga4', $1, NULL, '__business__', 'ga4', true, NULL, 'G-TESTNORIVA', NULL, true, true, 'CONFIGURED', now()),
             ('glob-e2e-gsc', $1, NULL, '__business__', 'gsc', true, NULL, 'noriva_global_gsc_token_2026', NULL, false, true, 'VERIFIED', now())`,
         [slug],
       );
@@ -82,7 +83,7 @@ test.describe('Global Marketing Integrations (Metricool), Delivery Platforms & V
     }
   });
 
-  test('enforces consent-gated Metricool tracking, cross-restaurant isolation, /go click tracking, and renders Marketing & Delivery dashboards', async ({
+  test('blocks historical Metricool tracking and enforces consent-gated GA4, cross-restaurant isolation, /go click tracking, and renders Marketing & Delivery dashboards', async ({
     page,
   }) => {
     const metricoolRequests: string[] = [];
@@ -95,7 +96,8 @@ test.describe('Global Marketing Integrations (Metricool), Delivery Platforms & V
       });
     });
 
-    // 1. Mobile Arabic RTL + Privacy Consent + Official Metricool initialization
+    await page.route('https://www.googletagmanager.com/gtag/js?**', route => route.fulfill({status: 200, contentType: 'application/javascript', body: ''}));
+    // 1. Mobile Arabic RTL + Privacy Consent; legacy Metricool stays inactive.
     await page.goto(`/m/${publicId}?lang=ar&utm_source=instagram&utm_medium=social&utm_campaign=global_launch`);
     await expect(page.locator('[data-profile-root]')).toHaveAttribute('dir', 'rtl');
     await expect(page.locator('meta[name="google-site-verification"]')).toHaveAttribute(
@@ -109,13 +111,8 @@ test.describe('Global Marketing Integrations (Metricool), Delivery Platforms & V
 
     await page.locator('[data-consent-accept]').click();
     await expect(consentBanner).toBeHidden();
-    await expect(page.locator('[data-marketing-trackers]')).toHaveAttribute('data-trackers-active', /metricool/);
-    expect(metricoolRequests).toEqual(['https://tracker.metricool.com/resources/be.js']);
-    const hashes = await page.evaluate(
-      () => (window as unknown as { __metricoolHashes?: string[] }).__metricoolHashes ?? [],
-    );
-    expect(hashes).toEqual(['6be60e01c37b4473e7937042a3031a2c']);
-
+    await expect(page.locator('[data-marketing-trackers]')).toHaveAttribute('data-trackers-active', /ga4/);
+    expect(metricoolRequests).toHaveLength(0);
     if (screenshotDir) {
       await page.screenshot({ path: path.join(screenshotDir, 'qa-storefront-mobile.png'), fullPage: false });
     }
@@ -182,7 +179,7 @@ test.describe('Global Marketing Integrations (Metricool), Delivery Platforms & V
     }
 
     await page.goto(`/admin/businesses/${slug}/marketing`);
-    await expect(page.getByText('Metricool').first()).toBeVisible();
+    await expect(page.getByText('Metricool', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Google Analytics 4').first()).toBeVisible();
     await expect(page.getByText('Microsoft Clarity').first()).toBeVisible();
     await expect(page.getByText('WhatsApp Business').first()).toBeVisible();

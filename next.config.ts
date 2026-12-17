@@ -80,15 +80,15 @@ const SABAH_CSP = CSP.replace(
 
 const PUBLIC_MENU_CSP = CSP.replace(
   "script-src 'self' 'unsafe-inline'",
-  "script-src 'self' 'unsafe-inline' https://tracker.metricool.com https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://analytics.tiktok.com https://sc-static.net https://www.clarity.ms https://scripts.clarity.ms",
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://analytics.tiktok.com https://sc-static.net https://www.clarity.ms https://scripts.clarity.ms",
 )
   .replace(
     "connect-src 'self'",
-    "connect-src 'self' https://tracker.metricool.com https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com https://tr.snapchat.com https://www.clarity.ms https://*.clarity.ms",
+    "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com https://tr.snapchat.com https://www.clarity.ms https://*.clarity.ms",
   )
   .replace(
     "img-src 'self' data: blob:",
-    "img-src 'self' data: blob: https://tracker.metricool.com https://www.google-analytics.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.facebook.com https://analytics.tiktok.com https://tr.snapchat.com https://c.clarity.ms",
+    "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.facebook.com https://analytics.tiktok.com https://tr.snapchat.com https://c.clarity.ms",
   )
   .replace(
     "frame-src 'self' https://maps.google.com https://www.google.com",

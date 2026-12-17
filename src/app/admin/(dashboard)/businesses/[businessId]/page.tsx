@@ -100,7 +100,7 @@ export default async function BusinessPage({
   // the menu design does not yet show restaurant-level offers.
   const advanced: HubLink[] = [
     { href: `${base}/channels`, label: 'منصات التوصيل والقنوات', sub: 'Delivery platforms, links, QR & API status' },
-    { href: `${base}/marketing`, label: 'التسويق والتتبع', sub: 'Metricool, GA4, Pixels, Ad Spend & ROAS' },
+    { href: `${base}/marketing`, label: 'التسويق والتتبع', sub: 'GA4, GTM, Pixels & Menu Visits' },
     ...(isFoodBusinessType(business.type)
       ? [{ href: `${base}/channel-pricing`, label: 'تسعير قنوات البيع', sub: 'Channel settlement calculator' }]
       : []),

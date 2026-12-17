@@ -52,7 +52,7 @@ export default async function BusinessMarketingIntegrationsPage({
             مركز التسويق والتكاملات · Marketing Integrations &amp; Attribution
           </h1>
           <p className="admin__subtitle">
-            {workspace.business.nameAr} ({workspace.business.publicId}) — إعداد مستقل لـ 10 مزودي تتبع وتسويق (Metricool, GA4, GTM, Google Ads, GSC, Meta, TikTok, Snapchat, Clarity, WhatsApp Business) {report.nonFinancialMarketing ? 'وتقارير الزيارات والتفاعل والإنفاق الإعلاني فقط.' : 'وتقارير أداء الحملات والعائد الفعلي.'}
+            {workspace.business.nameAr} ({workspace.business.publicId}) — إعداد مستقل لخدمات التتبع والتسويق المباشرة ( GA4, GTM, Google Ads, GSC, Meta, TikTok, Snapchat, Clarity, WhatsApp Business) {report.nonFinancialMarketing ? 'وتقارير الزيارات والتفاعل والإنفاق الإعلاني فقط.' : 'وتقارير أداء الحملات والعائد الفعلي.'}
           </p>
         </div>
         <div className="admin__actions">
@@ -257,14 +257,13 @@ export default async function BusinessMarketingIntegrationsPage({
       {/* All 10 Marketing & Tracking Provider Cards */}
       <section style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
         <h2 className="admin__panel-title">
-          مزودو التتبع والتسويق (10 مزودين مستقلين) · Marketing &amp; Tracking Providers
+          مزودو التتبع والتسويق المباشر · Marketing &amp; Tracking Providers
         </h2>
         {workspace.providers.map((item) => (
           <MarketingProviderCard
             key={`${workspace.selectedBranchId ?? '__business__'}-${item.provider}`}
             businessId={businessId}
             branchId={workspace.selectedBranchId}
-            publicId={workspace.business.publicId}
             item={item}
           />
         ))}

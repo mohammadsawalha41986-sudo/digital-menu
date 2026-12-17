@@ -15,7 +15,7 @@ describe('section layout', () => {
     }
   });
 
-  it('auto: a lone dish is a grid of one, whose last-card rule draws it as one compact horizontal card', () => {
+  it('auto: a lone dish is a regular grid card', () => {
     expect(resolveSectionLayout('auto', 'grid', 1)).toEqual(grid);
     expect(resolveSectionLayout('auto', 'large', 1)).toEqual(grid);
     expect(resolveSectionLayout('auto', 'list', 1)).toEqual(grid);

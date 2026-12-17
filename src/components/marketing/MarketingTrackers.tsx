@@ -10,7 +10,6 @@ type ConsentState = 'pending' | 'granted' | 'denied';
 
 declare global {
   interface Window {
-    beTracker?: { t: (opts: { hash: string }) => void };
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
     fbq?: (...args: unknown[]) => void;
@@ -64,23 +63,8 @@ function initializeTracker(tracker: PublicMarketingTracker, publicId: string) {
   if (window.__norivaLoadedTrackers[loadKey]) return;
 
   switch (tracker.provider) {
-    case 'metricool': {
-      // Official Metricool JS tracking mechanism:
-      // loadScript(function(){ beTracker.t({ hash: "<trackingHash>" }) })
-      const scriptSrc = tracker.scriptUrl || 'https://tracker.metricool.com/resources/be.js';
-      const hash = tracker.trackingId;
-      let fired = false;
-      const fireBeacon = () => {
-        if (fired) return;
-        if (window.beTracker && typeof window.beTracker.t === 'function') {
-          fired = true;
-          window.beTracker.t({ hash });
-        }
-      };
-      appendExternalScript(`noriva-metricool-${publicId}`, scriptSrc, fireBeacon);
-      window.__norivaLoadedTrackers[loadKey] = true;
-      break;
-    }
+    case 'metricool':
+      return; // Legacy records must never initialize this tracker.
 
     case 'ga4': {
       const id = tracker.trackingId;
@@ -203,7 +187,7 @@ export function MarketingTrackers({
 }) {
   // Only browser-script providers participate in client-side loading & consent UI.
   const scriptTrackers = useMemo(
-    () => trackers.filter((t) => t.provider !== 'gsc' && t.provider !== 'whatsapp_business' &&
+    () => trackers.filter((t) => t.provider !== 'metricool' && t.provider !== 'gsc' && t.provider !== 'whatsapp_business' &&
       !(publicId === ASAD_TIKTOK_PUBLIC_ID && t.provider === 'tiktok_pixel')),
     [trackers, publicId],
   );
