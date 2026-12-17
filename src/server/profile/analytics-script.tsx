@@ -31,7 +31,30 @@ export function AnalyticsScript({
   const script = `
 (function(){
   var c = ${config};
+  // Only approved public interactions, never customer data, order value, or purchase.
+  var marketingEvents = {
+    contact_phone: 'noriva_contact_phone',
+    contact_whatsapp: 'noriva_contact_whatsapp',
+    contact_maps: 'noriva_contact_maps',
+    channel_click: 'noriva_channel_click',
+    item_view: 'noriva_item_view',
+    category_view: 'noriva_category_view',
+    offer_view: 'noriva_offer_view',
+    offer_cta: 'noriva_offer_cta'
+  };
+  function sendMarketing(event){
+    try {
+      if (!Object.prototype.hasOwnProperty.call(marketingEvents, event)) return;
+      var marker = document.querySelector('[data-marketing-trackers]');
+      if (!marker || marker.getAttribute('data-public-id') !== c.publicId) return;
+      if (marker.getAttribute('data-consent-state') !== 'granted') return;
+      if ((marker.getAttribute('data-trackers-active') || '').split(',').indexOf('gtm') < 0) return;
+      if (!Array.isArray(window.dataLayer)) return;
+      window.dataLayer.push({event: marketingEvents[event], noriva_public_id: c.publicId});
+    } catch (e) {}
+  }
   function send(event, target){
+    sendMarketing(event);
     try {
       var body = JSON.stringify({
         publicId: c.publicId, branch: c.branch, locale: c.locale,
