@@ -94,7 +94,12 @@ export function activateAsadTikTok(
       if (lastPage !== path) {
         lastPage = path;
         queue.page();
-        if (/\/item\//.test(path)) queue.track('ViewContent');
+        const itemId = path.match(/^\/m\/DG9PP1\/item\/([A-Za-z0-9_-]+)\/?$/)?.[1];
+        if (itemId) queue.track('ViewContent', {
+          content_type: 'product',
+          content_ids: [itemId],
+          contents: [{ content_id: itemId, content_type: 'product' }],
+        });
       }
       return true;
     },
