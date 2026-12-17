@@ -105,7 +105,9 @@ test.describe('the command palette', () => {
     await page.keyboard.press('ControlOrMeta+k');
     // A dish on the burger demo. Finding it from the dashboard is the whole
     // point: nothing on screen mentions Station Burger.
+    const response = page.waitForResponse((r) => r.url().includes('/api/admin/palette?q=Double%20Stack'));
     await field(page).fill('Double Stack');
+    expect((await response).ok()).toBeTruthy();
 
     const hit = page.getByRole('option', { name: /Double Stack/ });
     await expect(hit).toBeVisible();
