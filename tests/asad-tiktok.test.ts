@@ -62,7 +62,10 @@ describe('Asad TikTok advertising pixel', () => {
     const f = fixture('/m/DG9PP1/item/BEVERAGES-AO1H1L?lang=en');
     const p = f.activate();
     p?.contact();
-    expect(f.events().filter((e) => e[0] === 'track')).toEqual([['track', 'ViewContent'], ['track', 'Contact']]);
+    expect(f.events().filter((e) => e[0] === 'track')).toEqual([
+      ['track', 'ViewContent', { content_type: 'product', content_ids: ['BEVERAGES-AO1H1L'], contents: [{ content_id: 'BEVERAGES-AO1H1L', content_type: 'product' }] }],
+      ['track', 'Contact'],
+    ]);
     p?.revoke();
     p?.contact();
     expect(f.events().filter((e) => e[0] === 'track')).toHaveLength(2);
