@@ -86,3 +86,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the release container (no deploy)
         run: docker build --tag noriva-release-check .
+      - name: Check the standalone Excel runtime and migration dependencies
+        run: |
+          docker run --rm --entrypoint node noriva-release-check -e 'const Excel=require("exceljs"); (async()=>{const w=new Excel.Workbook();w.addWorksheet("menu").addRow(["دجاج",37]);const r=new Excel.Workbook();await r.xlsx.load(await w.xlsx.writeBuffer());if(r.worksheets[0].getCell("B1").value!==37)process.exit(1)})().catch(e=>{console.error(e);process.exit(1)})'
+          docker run --rm --entrypoint node noriva-release-check -e 'const version=require("./migrator/node_modules/effect/package.json").version;if(version!=="3.22.1")throw Error("Unpatched migrator effect: "+version)'

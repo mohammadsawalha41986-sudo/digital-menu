@@ -12,6 +12,9 @@
 FROM node:22-bookworm-slim AS base
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
+# Prisma schema engine needs the distro OpenSSL runtime.
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 
 # --- Dependencies ----------------------------------------------------------
 FROM base AS deps
@@ -30,9 +33,11 @@ RUN npm ci --ignore-scripts
 # never shadow the runtime's own @prisma/* packages. The version is read from
 # package.json so it cannot drift from the client.
 FROM base AS migrator
-COPY package.json ./
-RUN VERSION="$(node -p "require('./package.json').devDependencies.prisma")" \
- && npm install --prefix /migrator --no-audit --no-fund --omit=dev "prisma@$VERSION"
+COPY package.json package-lock.json ./
+RUN mkdir -p /migrator \
+ && node -e 'const fs=require("fs"); const pkg=require("./package.json"); const lock=require("./package-lock.json"); fs.writeFileSync("/migrator/package.json", JSON.stringify({private:true, dependencies:{prisma:lock.packages["node_modules/prisma"].version}, overrides:{"@prisma/config":pkg.overrides["@prisma/config"]}}))' \
+ && npm install --prefix /migrator --no-fund --omit=dev \
+ && npm audit --prefix /migrator --audit-level=moderate
 
 # --- Build -----------------------------------------------------------------
 FROM base AS build

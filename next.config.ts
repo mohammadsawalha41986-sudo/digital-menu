@@ -132,6 +132,9 @@ const config: NextConfig = {
   reactStrictMode: true,
   // Emits a minimal server bundle for the Docker runtime image.
   output: 'standalone',
+  // ExcelJS uses Node streams and lazy optional cloud adapters. Keep the
+  // server-only library native; the in-memory menu import never calls S3.
+  serverExternalPackages: ['exceljs'],
   poweredByHeader: false,
 
   experimental: {
