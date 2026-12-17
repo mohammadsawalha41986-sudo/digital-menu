@@ -34,11 +34,11 @@ export default defineConfig({
     },
     {
       // Turns the demo restaurant's offers sign-up on for a moment, which
-      // changes its public menu and cart: it runs after the phone suite, not
-      // beside it.
+      // changes its public menu and cart. The menu-manager suites also edit
+      // SBH001 dishes; wait for both before attempting to record an order.
       name: 'customers-mobile',
       testMatch: /customers\.spec\.ts/,
-      dependencies: ['mobile-chromium'],
+      dependencies: ['mobile-chromium', 'manage-desktop'],
       use: { ...devices['Pixel 7'] },
     },
     {
@@ -51,9 +51,11 @@ export default defineConfig({
     },
     {
       // The menu and dishes manager runs on both sizes. Both projects use the
-      // same demo dish, so the desktop run waits for the phone run to finish.
+      // same demo dish as public-menu tests, so run after the phone suite
+      // and let the desktop manager follow the mobile manager.
       name: 'manage-mobile',
       testMatch: /menu-manage\.spec\.ts/,
+      dependencies: ['mobile-chromium'],
       use: { ...devices['Pixel 7'] },
     },
     {
