@@ -24,7 +24,7 @@ function harness({ consent = 'granted', active = 'gtm,metricool', publicId = 'NR
     navigator: { sendBeacon: (_url: string, body: unknown) => beacons.push(body) },
   });
   return {
-    click: (event: string) => handlers.click({ target: new TestElement({'data-event': event, 'data-download': 'private-target'}) }),
+    click: (event: string) => handlers.click!({ target: new TestElement({'data-event': event, 'data-download': 'private-target'}) }),
     dataLayer, beacons,
   };
 }
