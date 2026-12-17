@@ -18,8 +18,7 @@ import {
   type VerificationStatus,
 } from '@/lib/marketing-integrations';
 import { estimateChannelPricing } from '@/lib/channel-pricing';
-import { CONFIRMED_ORDER_STATUSES } from '@/lib/order-status';
-import { marketingReportRoas } from '@/lib/asad-marketing-report';
+import { isNonFinancialMarketing, marketingReportRoas } from '@/lib/asad-marketing-report';
 import { Prisma } from '@/generated/prisma/client';
 
 const BUSINESS_SCOPE = '__business__';
@@ -492,11 +491,15 @@ export async function getRestaurantMarketingReport(
     branchKey = branch?.key ?? null;
   }
 
-  const [business, events, channelClicks, orders, adSpends, channelListings, integrations] = await Promise.all([
-    prisma.business.findUnique({
-      where: { id: context.businessId },
-      select: { id: true, publicId: true, nameAr: true, nameEn: true, currency: true },
-    }),
+  const business = await prisma.business.findUnique({
+    where: { id: context.businessId },
+    select: { id: true, publicId: true, nameAr: true, nameEn: true, currency: true },
+  });
+  if (!business) throw new TenantAccessError();
+  const nonFinancialMarketing = isNonFinancialMarketing(business.publicId);
+
+  // Asad marketing must not read order or channel financial records.
+  const [events, channelClicks, orders, adSpends, channelListings, integrations] = await Promise.all([
     prisma.analyticsEvent.findMany({
       where: {
         businessId: context.businessId,
@@ -526,7 +529,7 @@ export async function getRestaurantMarketingReport(
         visitorHash: true,
       },
     }),
-    prisma.customerOrder.findMany({
+    nonFinancialMarketing ? Promise.resolve([]) : prisma.customerOrder.findMany({
       where: {
         businessId: context.businessId,
         createdAt: { gte: since },
@@ -547,7 +550,7 @@ export async function getRestaurantMarketingReport(
       },
       select: { provider: true, campaignName: true, utmCampaign: true, spendMinor: true },
     }),
-    prisma.channelListing.findMany({
+    nonFinancialMarketing ? Promise.resolve([]) : prisma.channelListing.findMany({
       where: { item: { businessId: context.businessId } },
       include: { item: { select: { costMinor: true } } },
     }),
@@ -559,8 +562,6 @@ export async function getRestaurantMarketingReport(
       select: { provider: true, isEnabled: true, verificationStatus: true, brandId: true, trackingId: true },
     }),
   ]);
-
-  if (!business) throw new TenantAccessError();
 
   let menuVisits = 0;
   const uniqueVisitorsSet = new Set<string>();
@@ -629,9 +630,7 @@ export async function getRestaurantMarketingReport(
     }
   }
 
-  const isAsad = business.publicId === ASAD_METRICOOL_DEFAULTS.publicId;
-  // Asad's staged orders are not confirmed simply because they were sent.
-  const confirmedOrders = orders.filter((o) => isAsad ? CONFIRMED_ORDER_STATUSES.includes(o.status) : o.status !== 'CANCELLED');
+  const confirmedOrders = orders.filter((o) => o.status !== 'CANCELLED');
   const cancelledOrdersCount = orders.filter((o) => o.status === 'CANCELLED').length;
   const actualRevenueMinor = confirmedOrders.reduce((s, o) => s + o.totalMinor, 0);
   const averageOrderValueMinor =
@@ -732,6 +731,7 @@ export async function getRestaurantMarketingReport(
   return {
     business,
     windowDays,
+    nonFinancialMarketing,
     metrics: {
       menuVisits,
       uniqueVisitors: uniqueVisitorsSet.size,
@@ -757,7 +757,7 @@ export async function getRestaurantMarketingReport(
     utmCampaigns: Array.from(utmCampaigns.values())
       .sort((a, b) => b.visits + b.deliveryClicks - (a.visits + a.deliveryClicks))
       .slice(0, 20),
-    channelEconomics: Array.from(channelUnitEconomicsMap.values()).sort(
+    channelEconomics: nonFinancialMarketing ? [] : Array.from(channelUnitEconomicsMap.values()).sort(
       (a, b) => b.confirmedRevenueMinor - a.confirmedRevenueMinor || b.outboundClicks - a.outboundClicks,
     ),
     integrationsSummary: {
@@ -805,7 +805,7 @@ export async function getCentralizedMarketingHub(user: AuthenticatedUser, window
         ).map((m) => m.business);
 
   const businessIds = businesses.map((b) => b.id);
-  const asadIds = businesses.filter((b) => b.publicId === ASAD_METRICOOL_DEFAULTS.publicId).map((b) => b.id);
+  const asadIds = businesses.filter((b) => isNonFinancialMarketing(b.publicId)).map((b) => b.id);
   const otherIds = businessIds.filter((id) => !asadIds.includes(id));
   if (businessIds.length === 0) {
     return {
@@ -841,12 +841,9 @@ export async function getCentralizedMarketingHub(user: AuthenticatedUser, window
       where: { businessId: { in: businessIds }, createdAt: { gte: since } },
       _count: { id: true },
     }),
-    prisma.customerOrder.groupBy({
+    otherIds.length === 0 ? Promise.resolve([]) : prisma.customerOrder.groupBy({
       by: ['businessId'],
-      where: { createdAt: { gte: since }, OR: [
-        { businessId: { in: asadIds }, status: { in: CONFIRMED_ORDER_STATUSES } },
-        { businessId: { in: otherIds }, status: { not: 'CANCELLED' } },
-      ] },
+      where: { createdAt: { gte: since }, businessId: { in: otherIds }, status: { not: 'CANCELLED' } },
       _count: { id: true },
       _sum: { totalMinor: true },
     }),
@@ -882,6 +879,7 @@ export async function getCentralizedMarketingHub(user: AuthenticatedUser, window
     return {
       businessId: b.id,
       publicId: b.publicId,
+      nonFinancialMarketing: isNonFinancialMarketing(b.publicId),
       nameAr: b.nameAr,
       nameEn: b.nameEn,
       currency: b.currency,
@@ -920,7 +918,7 @@ export async function getCentralizedMarketingHub(user: AuthenticatedUser, window
       confirmedOrders: rows.reduce((s, r) => s + r.confirmedOrders, 0),
       actualRevenueMinor: totalRevenue,
       adSpendMinor: totalSpend,
-      // Aggregate ROAS is not defensible while Asad has no campaign-attributed order revenue.
+      // Never combine Asad's ad spend and other restaurants' revenue into ROAS.
       roas: asadIds.length === 0 && totalSpend > 0 && totalRevenue > 0 ? Math.round((totalRevenue / totalSpend) * 100) / 100 : null,
     },
     rows,
