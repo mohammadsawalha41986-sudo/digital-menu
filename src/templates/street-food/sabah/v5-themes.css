@@ -59,6 +59,10 @@
   font-weight: 700;
 }
 
+.sf-root[data-v5-theme] [data-v5-combo-cta] h3 {
+  color: #ffffff !important;
+}
+
 .sf-root[data-v5-theme] header[data-sticky-bar] a[href^='tel:'] {
   background-color: color-mix(in srgb, var(--v5-header-fg, #ffffff) 14%, transparent) !important;
   color: var(--v5-header-fg, #ffffff) !important;

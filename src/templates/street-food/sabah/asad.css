@@ -374,9 +374,12 @@
   border-radius: 1rem;
 }
 
-[data-asad-menu] .sf-card:has(.asad-item-link) { position: relative; }
-.asad-item-link::after { content: ''; position: absolute; inset: 0; z-index: 11; }
-[data-asad-menu] .sf-card:has(.asad-item-link) button { position: relative; z-index: 12; }
+.sf-card:has(.asad-item-link),
+[data-item]:has(.asad-item-link) { position: relative; }
+.sf-card:has(.asad-item-link) .asad-item-link::after,
+[data-item]:has(.asad-item-link) .asad-item-link::after { content: ''; position: absolute; inset: 0; z-index: 11; }
+.sf-card:has(.asad-item-link) button,
+[data-item]:has(.asad-item-link) button { position: relative; z-index: 12; }
 
 .asad-photo-zoom {
   position: absolute;

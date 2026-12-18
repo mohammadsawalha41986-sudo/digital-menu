@@ -186,7 +186,7 @@ export function SmartSectionsBar({
             >
               {isAr ? 'كومبو على ذوقك' : 'Build Your Own Combo'}
             </span>
-            <h3 className="text-base sm:text-lg font-black leading-snug text-white">
+            <h3 className="text-base sm:text-lg font-black leading-snug" style={{ color: '#ffffff' }}>
               {isAr ? 'كوّن وجبتك المتكاملة بخطوات سريعة' : 'Customize your main, side & drink in 3 taps'}
             </h3>
           </div>
