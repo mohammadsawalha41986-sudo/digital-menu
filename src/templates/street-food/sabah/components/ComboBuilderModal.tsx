@@ -188,58 +188,60 @@ export function ComboBuilderModal({
         </div>
 
         {/* Options Grid */}
-        <div className="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start">
-          {currentList.length === 0 ? (
-            <p className="col-span-full text-center text-sm opacity-75 py-8">
-              {isAr ? 'لا توجد أصناف مصنفة لهذه الخطوة حالياً.' : 'No items available for this step.'}
-            </p>
-          ) : (
-            currentList.map((item) => {
-              const selected = currentSelectedId === item.id;
-              const name = isAr ? item.nameAr : item.nameEn;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleSelect(item.id)}
-                  className="text-start rounded-2xl overflow-hidden border p-2 flex flex-col gap-1.5 cursor-pointer transition-all"
-                  style={{
-                    borderColor: selected
-                      ? 'var(--brand-color-accent, #d9a438)'
-                      : 'var(--v5-border, #334155)',
-                    boxShadow: selected
-                      ? '0 0 0 2px color-mix(in srgb, var(--brand-color-accent, #d9a438) 35%, transparent)'
-                      : 'none',
-                  }}
-                >
-                  <div className="w-full h-24 sm:h-28 shrink-0 rounded-xl overflow-hidden bg-black/10 relative">
-                    {item.image ? (
-                      <img src={item.image} alt="" loading="lazy" className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center opacity-35">
-                        <UtensilsCrossed className="w-5 h-5" />
-                      </div>
-                    )}
-                    {selected ? (
-                      <span
-                        className="absolute top-1.5 end-1.5 w-6 h-6 rounded-full flex items-center justify-center"
-                        style={{
-                          background: 'var(--brand-color-accent, #d9a438)',
-                          color: 'var(--brand-color-on-accent, #0b203d)',
-                        }}
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                      </span>
-                    ) : null}
-                  </div>
-                  <span className="text-xs font-extrabold line-clamp-2 leading-snug">{name}</span>
-                  <span className="sf-price text-xs font-black tabular-nums mt-auto">
-                    {formatAmount(item.price, currency)} {currencyUnit(currency, isAr)}
-                  </span>
-                </button>
-              );
-            })
-          )}
+        <div className="flex-1 min-h-0 overflow-y-auto p-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {currentList.length === 0 ? (
+              <p className="col-span-full text-center text-sm opacity-75 py-8">
+                {isAr ? 'لا توجد أصناف مصنفة لهذه الخطوة حالياً.' : 'No items available for this step.'}
+              </p>
+            ) : (
+              currentList.map((item) => {
+                const selected = currentSelectedId === item.id;
+                const name = isAr ? item.nameAr : item.nameEn;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSelect(item.id)}
+                    className="text-start rounded-2xl border p-2.5 flex flex-col gap-2 cursor-pointer transition-all"
+                    style={{
+                      borderColor: selected
+                        ? 'var(--brand-color-accent, #d9a438)'
+                        : 'var(--v5-border, #334155)',
+                      boxShadow: selected
+                        ? '0 0 0 2px color-mix(in srgb, var(--brand-color-accent, #d9a438) 35%, transparent)'
+                        : 'none',
+                    }}
+                  >
+                    <div className="w-full h-24 sm:h-28 shrink-0 rounded-xl overflow-hidden bg-black/10 relative">
+                      {item.image ? (
+                        <img src={item.image} alt="" loading="lazy" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center opacity-35">
+                          <UtensilsCrossed className="w-5 h-5" />
+                        </div>
+                      )}
+                      {selected ? (
+                        <span
+                          className="absolute top-1.5 end-1.5 w-6 h-6 rounded-full flex items-center justify-center"
+                          style={{
+                            background: 'var(--brand-color-accent, #d9a438)',
+                            color: 'var(--brand-color-on-accent, #0b203d)',
+                          }}
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                        </span>
+                      ) : null}
+                    </div>
+                    <span className="text-xs font-extrabold line-clamp-2 leading-snug">{name}</span>
+                    <span className="sf-price text-xs font-black tabular-nums mt-auto">
+                      {formatAmount(item.price, currency)} {currencyUnit(currency, isAr)}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
         </div>
 
         {/* Sticky Footer */}
