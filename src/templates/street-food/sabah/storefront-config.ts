@@ -9,7 +9,7 @@ import { resolveStorefrontPreset, type StorefrontPreset } from './storefront-pre
 
 export const STOREFRONT_CONTROLS = [
   { key: 'onlyAvailableCategories', label: 'إخفاء الأقسام دون أصناف متاحة · Hide categories without available dishes' },
-  { key: 'categoryDirectory', label: 'دليل الأقسام المصوّر · Visual category directory' },
+  { key: 'categoryDirectory', label: 'دليل الأقسام المصوّر · Category directory' },
   { key: 'newItemsSection', label: 'جديدنا · New items section' },
   { key: 'popularSection', label: 'مختارات المطعم · Featured dishes section' },
   { key: 'chefsPickSection', label: 'اختيارات الشيف · Chef’s picks section' },

@@ -50,9 +50,13 @@ export function CustomerStatusBanners({
   if (!offline && !isClosed) return null;
 
   return (
-    <div className="v5-status-banner space-y-2" role="status">
+    <div className="v5-status-banner space-y-2" role="note" aria-live="polite">
       {offline ? (
-        <div className="v5-status-banner__box v5-status-banner__box--offline" data-v5-offline-banner="">
+        <div
+          className="v5-status-banner__box v5-status-banner__box--offline"
+          role="alert"
+          data-v5-offline-banner=""
+        >
           <span className="inline-flex items-center gap-2">
             <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
             {isAr
