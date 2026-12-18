@@ -22,6 +22,8 @@ export interface TemplateRenderProps {
   locale: Locale;
   direction: Direction;
   dictionary: Dictionary;
+  /** Authenticated preview: no orders, signup or install analytics. */
+  preview?: boolean;
 }
 
 export type TemplateComponent = (props: TemplateRenderProps) => ReactNode;

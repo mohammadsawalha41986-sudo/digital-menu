@@ -139,7 +139,10 @@ export function CommandPalette() {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    const onClose = () => setOpen(false);
+    // The native close event is queued. It may run after a quick reopen;
+    // mirror the element's current state rather than the stale close event,
+    // or a visibly open palette can silently stop fetching search results.
+    const onClose = () => setOpen(dialog.open);
     dialog.addEventListener('close', onClose);
     return () => dialog.removeEventListener('close', onClose);
   }, []);

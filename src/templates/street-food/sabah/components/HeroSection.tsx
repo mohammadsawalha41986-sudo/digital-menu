@@ -74,6 +74,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   // Offer slides and the name-only fallback slide are not dishes; they get no
   // "order this meal" button rather than one that does nothing.
   const slideItem = MENU_ITEMS.find((i) => i.id === slide.id && !i.isUnavailable);
+  // Captionless uploaded campaign artwork already contains its own composition.
+  // Keep the whole poster visible and put menu controls outside it.
+  const artwork = slide.id.startsWith('banner:') && !!slide.image &&
+    ![slide.headlineAr, slide.headlineEn, slide.subtitleAr, slide.subtitleEn, slide.tagAr, slide.tagEn].some((text) => text.trim());
+  const slideLabel = (entry: typeof slide, index: number) =>
+    (isAr ? entry.headlineAr : entry.headlineEn) || (isAr ? `إعلان ${index + 1}` : `Promotion ${index + 1}`);
 
   const handleOrderCurrent = () => {
     if (slideItem) onSelectFeaturedItem(slideItem);
@@ -132,12 +138,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       <div
         className="relative w-full sm:h-[clamp(400px,62svh,600px)] lg:h-[clamp(440px,64svh,640px)] overflow-hidden bg-[var(--sf-ink-070c08)]"
         data-hero-effect={effect}
+        data-hero-artwork={artwork ? '' : undefined}
         data-hero-without-media={FULL_WIDTH_SLIDES.every((entry) => !entry.image) ? '' : undefined}
         // The phone photo takes the shape of the first banner's photo, kept
         // between a tall and a wide frame, so no band of empty colour shows.
         style={{
           ...(effect === 'flip' ? { perspective: '1400px' } : {}),
-          ...(FULL_WIDTH_SLIDES[0]?.aspect
+          ...(artwork && slide.aspect
+            ? { '--sf-hero-ratio': String(Math.min(2.1, Math.max(0.65, slide.aspect))) }
+            : FULL_WIDTH_SLIDES[0]?.aspect
             ? { '--sf-hero-ratio': String(Math.min(2.1, Math.max(1.2, FULL_WIDTH_SLIDES[0].aspect))) }
             : {}),
         } as React.CSSProperties}
@@ -192,9 +201,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   '--sf-pos-m': slide.imageMobilePosition ?? slide.imagePosition ?? '50% 50%',
                 } as React.CSSProperties
               }
-              alt={isAr ? slide.headlineAr : slide.headlineEn}
+              alt={slideLabel(slide, slideIndex)}
               className={`sf-hero-img w-full h-full object-cover ${
-                effect === 'zoom' || effect === 'story' ? 'sf-kb-zoom' : effect === 'pan' ? 'sf-kb-pan' : ''
+                artwork ? '' : effect === 'zoom' || effect === 'story' ? 'sf-kb-zoom' : effect === 'pan' ? 'sf-kb-pan' : ''
               }`}
               referrerPolicy="no-referrer"
             /> : <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-stone-950 to-black" />}
@@ -207,7 +216,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         </AnimatePresence>
 
         {/* Holds the photo's place on a phone, where the text follows it. */}
-        <div className="sm:hidden sf-hero-photo" aria-hidden="true" />
+        <div className="sm:hidden sf-hero-photo sf-hero-spacer" aria-hidden="true" />
 
         {/* Animated Rising Steam across the banner */}
         <div className="hidden absolute top-1/4 right-1/4 lg:right-1/3 items-center gap-3 pointer-events-none z-20 opacity-75">
@@ -363,7 +372,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.96 }}
                 href={`https://wa.me/${RESTAURANT_INFO.whatsappNumber}?text=${encodeURIComponent(
-                  `السلام عليكم، أود طلب: ${slide.headlineAr} من ${RESTAURANT_INFO.nameAr}`
+                  slide.headlineAr ? `السلام عليكم، أود طلب: ${slide.headlineAr} من ${RESTAURANT_INFO.nameAr}` : `السلام عليكم، أود الطلب من ${RESTAURANT_INFO.nameAr}`
                 )}`}
                 target="_blank"
                 rel="noreferrer"
@@ -395,13 +404,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <button
                   key={s.id}
                   onClick={() => setSlideState([idx, idx > currentSlide ? 1 : -1])}
-                  aria-label={isAr ? s.headlineAr : s.headlineEn}
+                  aria-label={slideLabel(s, idx)}
                   className={`h-2 sm:h-2.5 rounded-full transition-all cursor-pointer ${
                     currentSlide === idx
                       ? 'w-7 sm:w-10 bg-amber-400 shadow-lg shadow-amber-400/50'
                       : 'w-2 sm:w-2.5 bg-white/40 hover:bg-white/70'
                   }`}
-                  title={isAr ? s.headlineAr : s.headlineEn}
+                  title={slideLabel(s, idx)}
                 />
               ))}
             </div>

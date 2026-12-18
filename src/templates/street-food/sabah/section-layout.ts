@@ -15,9 +15,7 @@ export function isSectionStyle(value: unknown): value is SectionStyle {
  *
  * The grid's columns follow the width of the menu's content, not the screen
  * (sabah.css, `.sf-grid`): one below 300px, two to 900px (phones and portrait
- * tablets), three to 1150px, then four. A card left alone on the last row is
- * drawn as one horizontal card across two columns (the whole row on a phone),
- * so no section ends on a half-empty row; the dishes keep their order.
+ * tablets), three to 1150px, then four. Incomplete rows retain the same card size and order.
  */
 export type CardRun = { kind: 'grid' } | { kind: 'large' };
 
@@ -60,9 +58,7 @@ export function resolveSectionLayout(
     case 'featured':
       return featured(count);
     case 'auto':
-      // The restaurant-wide layout, at any count: no dish is singled out. A
-      // lone dish in the grid is its last card, so it is drawn as one compact
-      // horizontal card.
+      // Keep a lone dish as a regular grid card, rather than promoting it.
       if (count === 1) return grid;
       if (fallback === 'list') return { kind: 'list' };
       if (fallback === 'large') return { kind: 'large' };

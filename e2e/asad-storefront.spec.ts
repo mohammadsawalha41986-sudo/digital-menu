@@ -88,6 +88,7 @@ test.describe('Asad storefront', () => {
     await storefront.locator('.asad-tiles').getByRole('link', { name: 'Charcoal chicken', exact: true }).click();
     await expect(page).toHaveURL(/\/category\/chicken\?lang=en/);
     await expect(page.getByRole('heading', { name: 'Charcoal chicken', level: 1 })).toBeVisible();
+    await expect(page).toHaveTitle(/Charcoal chicken — Asad Al Hamra/);
     await page.screenshot({ path: testInfo.outputPath('asad-category-desktop.png'), animations: 'disabled' });
     const categorySearch = page.getByRole('searchbox', { name: 'Search the menu' });
     await categorySearch.fill('unknown ingredient');
@@ -96,6 +97,8 @@ test.describe('Asad storefront', () => {
     await page.getByRole('link', { name: 'Half charcoal chicken', exact: true }).click();
     await expect(page).toHaveURL(/\/item\/CHICKEN\?lang=en/);
     await expect(page.getByRole('heading', { name: 'Half charcoal chicken', level: 1 })).toBeVisible();
+    await expect(page).toHaveTitle(/Half charcoal chicken — Asad Al Hamra/);
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /\/m\/DG9PP1\/item\/CHICKEN$/);
     await expect.poll(async () => {
       const { rowCount } = await db.query(
         `SELECT 1 FROM analytics_events WHERE "businessId" = $1 AND "eventType" = 'item_view' AND "targetKey" = 'CHICKEN' AND locale = 'en'`,

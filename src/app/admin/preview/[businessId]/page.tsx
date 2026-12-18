@@ -3,7 +3,7 @@ import { getCurrentUser } from '@/server/auth/current-user';
 import { requireTenantContext, TenantAccessError } from '@/server/tenancy/context';
 import { getProfileForPreview } from '@/server/profile/repository';
 import { renderProfile, type SearchParams } from '@/server/profile/render';
-import { withPreviewTheme } from '@/server/profile/preview-theme';
+import { withPreviewTheme, withPreviewStorefront } from '@/server/profile/preview-theme';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,7 +63,11 @@ export default async function BuilderPreviewPage({
   // public read model and renderer, but never write a MenuDesign row. This is
   // what makes browsing ten designs safe: prices, content, media and the
   // permanent QR cannot change before the operator presses Apply.
-  const previewProfile = withPreviewTheme(profile, themeKey, layoutKey);
+  const previewProfile = withPreviewStorefront(
+    withPreviewTheme(profile, themeKey, layoutKey),
+    typeof resolved.preset === 'string' ? resolved.preset : null,
+    typeof resolved.recommended === 'string' ? resolved.recommended : null,
+  );
 
   return renderProfile(
     template || variant

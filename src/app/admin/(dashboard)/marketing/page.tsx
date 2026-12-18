@@ -29,8 +29,8 @@ export default async function CentralizedMarketingHubPage({
             مركز التسويق والتكاملات الموحد · Centralized Marketing &amp; Integrations Center
           </h1>
           <p className="admin__subtitle">
-            إدارة مستقلة للتتبع والتسويق (Metricool, GA4, GTM, Google Ads, GSC, Meta, TikTok, Snapchat, Clarity, WhatsApp Business)
-            ومقارنة الأداء لجميع العلامات والمطاعم مع فصل تام بين النقرات الصادرة والطلبات المؤكدة والإنفاق الفعلي.
+            إدارة مستقلة للتتبع والتسويق (GA4, GTM, Google Ads, GSC, Meta, TikTok, Snapchat, Clarity, WhatsApp Business)
+            ومقارنة الزيارات والتفاعل لجميع المطاعم دون ربطها بالطلبات أو الإيرادات.
           </p>
         </div>
         <div className="admin__actions">

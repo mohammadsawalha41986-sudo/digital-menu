@@ -8,10 +8,7 @@ import { signIn } from './support/admin';
  */
 
 const DISH = 'SHW-003';
-// Its section-mates. With all three on offer the deals section holds three cards, biggest saving
-// first (SHW-003, SHW-002, SHW-001): at the phone's two columns the first two are two-up cards and
-// the last, SHW-001, spans the row (a row card). In the dishes' own section it is the other way
-// round: SHW-001 and SHW-002 are two-up and SHW-003 is the lone last card.
+// Three discounted dishes retain regular two-column card sizing.
 const SECTION_MATES = ['SHW-001', 'SHW-002'];
 const DISH_NAME_EN = 'Shawarma Sarookh';
 
@@ -50,20 +47,13 @@ test('a discount set in the admin appears in the offers section and on the dish,
   await expect(inDeals.locator('[data-sale-badge="20"]')).toContainText('خصم 20%');
   await expect(inDeals.locator('[data-sale-was]')).toContainText('13.00');
   await expect(inDeals.locator('[data-price]')).toContainText('10.40');
-  // The deals section's last card spans the row: a row card shows the saving, a two-up card leaves it out.
   await expect(deals.locator('[data-item]')).toHaveCount(3);
   await expect(deals.locator('[data-item]').last()).toHaveAttribute('data-item', 'SHW-001');
-  const dealsRowCard = deals.locator('[data-item="SHW-001"] [data-sale-saving]');
-  await expect(dealsRowCard).toBeVisible();
-  await expect(dealsRowCard).toContainText('1.80');
-  for (const code of [DISH, 'SHW-002']) {
-    await expect(deals.locator(`[data-item="${code}"] [data-sale-saving]`)).toBeHidden();
-  }
-  // In its own section the dish is the lone last card (a row card); SHW-001 is two-up.
   const own = page.locator('#menu-items-container > section:not([data-deals-section])');
-  await expect(own.locator(`[data-item="${DISH}"] [data-sale-saving]`)).toBeVisible();
-  await expect(own.locator(`[data-item="${DISH}"] [data-sale-saving]`)).toContainText('2.60');
-  await expect(own.locator('[data-item="SHW-001"] [data-sale-saving]')).toBeHidden();
+  for (const code of [DISH, ...SECTION_MATES]) {
+    await expect(deals.locator(`[data-item="${code}"] [data-sale-saving]`)).toBeHidden();
+    await expect(own.locator(`[data-item="${code}"] [data-sale-saving]`)).toBeHidden();
+  }
   // The same dish stays in its own section, once more: no copy, no double discount.
   await expect(page.locator(`#menu-items-container > section:not([data-deals-section]) [data-item="${DISH}"]`)).toHaveCount(1);
   await expect(page.locator(`[data-item="${DISH}"] [data-price]`)).toHaveCount(2);

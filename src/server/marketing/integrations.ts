@@ -8,10 +8,10 @@ import { ValidationError } from '@/server/admin/business-service';
 import { recordAudit } from '@/server/audit/log';
 import { invalidateProfile } from '@/server/profile/cache';
 import {
-  ASAD_METRICOOL_DEFAULTS,
   isMarketingProvider,
   MARKETING_PROVIDER_META,
-  MARKETING_PROVIDERS,
+  ACTIVE_MARKETING_PROVIDERS,
+  isActiveMarketingProvider,
   validateMarketingIdentifier,
   validateOfficialScriptUrl,
   type MarketingProvider,
@@ -74,7 +74,7 @@ export async function getMarketingIntegrationsWorkspace(
     byScopeAndProvider.set(`${cfg.scopeKey}:${cfg.provider}`, cfg);
   }
 
-  const providers = MARKETING_PROVIDERS.map((provider) => {
+  const providers = ACTIVE_MARKETING_PROVIDERS.map((provider) => {
     const meta = MARKETING_PROVIDER_META[provider];
     const scopeKey = effectiveBranchId ?? BUSINESS_SCOPE;
     const direct = byScopeAndProvider.get(`${scopeKey}:${provider}`);
@@ -85,8 +85,6 @@ export async function getMarketingIntegrationsWorkspace(
       (k) => !(process.env[k] && process.env[k]!.trim().length > 0),
     );
 
-    // Asad's Metricool defaults apply STRICTLY to DG9PP1 only — NEVER reused for any other restaurant.
-    const isAsadMetricool = business.publicId === ASAD_METRICOOL_DEFAULTS.publicId && provider === 'metricool';
     const { trackingIdPattern: _trackingIdPattern, ...serializableMeta } = meta;
     void _trackingIdPattern;
 
@@ -95,8 +93,8 @@ export async function getMarketingIntegrationsWorkspace(
       meta: serializableMeta,
       hasDirectScopeConfig: Boolean(direct),
       isEnabled: row?.isEnabled ?? false,
-      brandId: row?.brandId ?? (isAsadMetricool ? ASAD_METRICOOL_DEFAULTS.brandId : ''),
-      trackingId: row?.trackingId ?? (isAsadMetricool ? ASAD_METRICOOL_DEFAULTS.trackingHash : ''),
+      brandId: row?.brandId ?? '',
+      trackingId: row?.trackingId ?? '',
       secondaryId: row?.secondaryId ?? '',
       scriptUrl: row?.scriptUrl ?? meta.officialScriptUrl ?? '',
       consentRequired: row?.consentRequired ?? true,
@@ -150,7 +148,7 @@ export async function saveMarketingIntegration(
   },
 ) {
   const context = await requireTenantContext(user, businessId, 'MANAGER');
-  if (!isMarketingProvider(input.provider)) {
+  if (!isMarketingProvider(input.provider) || !isActiveMarketingProvider(input.provider)) {
     throw new ValidationError('مزود التسويق أو التتبع غير مدعوم.');
   }
   const provider: MarketingProvider = input.provider;
@@ -186,15 +184,6 @@ export async function saveMarketingIntegration(
     select: { publicId: true },
   });
   if (!business) throw new TenantAccessError();
-
-  // Protect against accidental reuse of Asad's Metricool hash on another restaurant
-  if (
-    provider === 'metricool' &&
-    trimmedTracking === ASAD_METRICOOL_DEFAULTS.trackingHash &&
-    business.publicId !== ASAD_METRICOOL_DEFAULTS.publicId
-  ) {
-    throw new ValidationError('لا يُسمح بإعادة استخدام رمز تتبع Metricool الخاص بمطعم آخر؛ أدخل الرمز الخاص بهذا المطعم.');
-  }
 
   const nextStatus: VerificationStatus = trimmedTracking ? 'CONFIGURED' : 'UNCONFIGURED';
 
@@ -256,7 +245,7 @@ export async function verifyMarketingIntegration(
   requestedBranchId?: string | null,
 ) {
   const context = await requireTenantContext(user, businessId, 'MANAGER');
-  if (!isMarketingProvider(providerInput)) {
+  if (!isMarketingProvider(providerInput) || !isActiveMarketingProvider(providerInput)) {
     throw new ValidationError('مزود التتبع غير مدعوم.');
   }
   const provider: MarketingProvider = providerInput;
@@ -315,20 +304,20 @@ export async function verifyMarketingIntegration(
     await prisma.marketingIntegration.update({
       where: { id: existing.id },
       data: {
-        verificationStatus: existing.isEnabled ? 'VERIFIED' : 'CONFIGURED',
-        verifiedAt: existing.isEnabled ? now : null,
+        verificationStatus: 'CONFIGURED',
+        verifiedAt: null,
         lastCheckedAt: now,
         verificationEvidence: {
-          mode: 'meta_tag_emitted',
+          mode: 'meta_tag_configured',
           metaTag: `<meta name="google-site-verification" content="${existing.trackingId}" />`,
           checkedAt: now.toISOString(),
         },
       },
     });
     return {
-      status: existing.isEnabled ? 'VERIFIED' : 'CONFIGURED',
+      status: 'CONFIGURED',
       summary: existing.isEnabled
-        ? 'تم التحقق: وسم google-site-verification مفعّل ويُعرض في ترويسة المنيو العام.'
+        ? 'تم إعداد وسم الملكية؛ يلزم التحقق من الملكية داخل Search Console.'
         : 'الوسم محفوظ؛ فعّل التكامل ليظهر في ترويسة المنيو.',
     };
   }
@@ -346,7 +335,10 @@ export async function verifyMarketingIntegration(
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 5000);
-      const response = await fetch(probeUrl, { method: 'HEAD', signal: controller.signal });
+      // Validate even stored URLs before a network probe, and never follow redirects.
+      const safeProbeUrl = validateOfficialScriptUrl(provider, probeUrl);
+      if (!safeProbeUrl) throw new Error('No official probe URL');
+      const response = await fetch(safeProbeUrl, { method: 'HEAD', redirect: 'error', signal: controller.signal });
       clearTimeout(timeout);
       httpStatus = response.status;
       scriptReachable = response.status >= 200 && response.status < 400;
@@ -355,18 +347,18 @@ export async function verifyMarketingIntegration(
     }
   }
 
-  const nextStatus: VerificationStatus = existing.isEnabled && scriptReachable ? 'VERIFIED' : 'CONFIGURED';
+  const nextStatus: VerificationStatus = 'CONFIGURED';
   const summary = !existing.isEnabled
     ? 'التكامل معطّل حالياً؛ فعّله ثم أعد التحقق.'
     : scriptReachable
-      ? `تم التحقق الفعلي: السكربت الرسمي (${probeUrl}) استجاب بالحالة HTTP ${httpStatus}.`
+      ? `استجاب السكربت الرسمي (${probeUrl}) بالحالة HTTP ${httpStatus}؛ يلزم اختبار وصول الأحداث داخل حساب المزود.`
       : `الإعداد محفوظ وصحيح الصيغة، لكن تعذر الوصول المباشر للسكربت (${probeError ?? `HTTP ${httpStatus}`}).`;
 
   await prisma.marketingIntegration.update({
     where: { id: existing.id },
     data: {
       verificationStatus: nextStatus,
-      verifiedAt: nextStatus === 'VERIFIED' ? now : existing.verifiedAt,
+      verifiedAt: null,
       lastCheckedAt: now,
       verificationEvidence: { probeUrl, scriptReachable, httpStatus, probeError, checkedAt: now.toISOString() },
     },
@@ -401,6 +393,9 @@ export async function saveMarketingAdSpend(
   const context = await requireTenantContext(user, businessId, 'MANAGER');
   const effectiveBranchId = input.branchId || null;
 
+  if (input.provider.trim().toLowerCase() === 'metricool') {
+    throw new ValidationError('مزود التسويق غير مدعوم.');
+  }
   const campaignName = input.campaignName.trim();
   if (!campaignName) throw new ValidationError('يرجى إدخال اسم الحملة الإعلانية.');
 
@@ -488,7 +483,8 @@ export async function getRestaurantMarketingReport(
       where: { id: effectiveBranchId, businessId: context.businessId, deletedAt: null },
       select: { key: true },
     });
-    branchKey = branch?.key ?? null;
+    if (!branch) throw new TenantAccessError('الفرع غير موجود.');
+    branchKey = branch.key;
   }
 
   const business = await prisma.business.findUnique({
@@ -498,7 +494,7 @@ export async function getRestaurantMarketingReport(
   if (!business) throw new TenantAccessError();
   const nonFinancialMarketing = isNonFinancialMarketing(business.publicId);
 
-  // Asad marketing must not read order or channel financial records.
+  // Marketing must not read order or channel financial records for any restaurant.
   const [events, channelClicks, orders, adSpends, channelListings, integrations] = await Promise.all([
     prisma.analyticsEvent.findMany({
       where: {
@@ -558,6 +554,7 @@ export async function getRestaurantMarketingReport(
       where: {
         businessId: context.businessId,
         scopeKey: effectiveBranchId ? { in: [BUSINESS_SCOPE, effectiveBranchId] } : BUSINESS_SCOPE,
+        provider: { in: [...ACTIVE_MARKETING_PROVIDERS] },
       },
       select: { provider: true, isEnabled: true, verificationStatus: true, brandId: true, trackingId: true },
     }),
@@ -828,7 +825,7 @@ export async function getCentralizedMarketingHub(user: AuthenticatedUser, window
 
   const [integrations, eventCounts, clickCounts, orders, adSpends] = await Promise.all([
     prisma.marketingIntegration.findMany({
-      where: { businessId: { in: businessIds }, isEnabled: true },
+      where: { businessId: { in: businessIds }, isEnabled: true, provider: { in: [...ACTIVE_MARKETING_PROVIDERS] } },
       select: { businessId: true, provider: true, verificationStatus: true, brandId: true },
     }),
     prisma.analyticsEvent.groupBy({

@@ -18,6 +18,13 @@ export const MARKETING_PROVIDERS = [
 
 export type MarketingProvider = (typeof MARKETING_PROVIDERS)[number];
 
+// Retain legacy provider types and stored identifiers for historical data,
+// but never offer or execute retired integrations.
+export const ACTIVE_MARKETING_PROVIDERS = MARKETING_PROVIDERS.filter((provider) => provider !== 'metricool');
+export function isActiveMarketingProvider(value: string): boolean {
+  return (ACTIVE_MARKETING_PROVIDERS as readonly string[]).includes(value);
+}
+
 export type VerificationStatus = 'UNCONFIGURED' | 'CONFIGURED' | 'VERIFIED' | 'FAILED';
 
 export interface MarketingProviderMeta {
@@ -168,8 +175,8 @@ export const MARKETING_PROVIDER_META: Record<MarketingProvider, MarketingProvide
     trackingIdPlaceholder: 'C1234567890ABCDEF',
     trackingIdPattern: /^[A-Za-z0-9]{8,32}$/,
     officialScriptUrl: 'https://analytics.tiktok.com/i18n/pixel/events.js',
-    descriptionAr: 'تتبع أداء إعلانات TikTok وتحويلات الطلبات.',
-    descriptionEn: 'Official TikTok Pixel tracking script for menu visits and orders.',
+    descriptionAr: 'قياس زيارات المنيو والتفاعل مع إعلانات TikTok دون تتبع الطلبات.',
+    descriptionEn: 'Official TikTok Pixel for non-financial menu visits and engagement.',
   },
   snapchat_pixel: {
     id: 'snapchat_pixel',

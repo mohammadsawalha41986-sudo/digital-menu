@@ -67,7 +67,7 @@ export default async function MediaPage({
 
       {missingImages.length > 0 ? (
         <section className="admin__panel" aria-labelledby="items-without-cover">
-          <h2 id="items-without-cover">أصناف بلا صورة رئيسية · Items without a cover image</h2>
+          <h2 id="items-without-cover">أصناف بلا صورة رئيسية · Items without a cover image ({missingImages.length})</h2>
           {roleAtLeast(context.role, 'EDITOR') && media.length > 0 ? (
             <ActionForm action={assignMediaAction.bind(null, business.id, business.publicId)} submitLabel="Assign cover image">
               <input type="hidden" name="targetType" value="item" />

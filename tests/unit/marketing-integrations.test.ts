@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   ASAD_METRICOOL_DEFAULTS,
   MARKETING_PROVIDERS,
+  ACTIVE_MARKETING_PROVIDERS,
+  isActiveMarketingProvider,
   MARKETING_PROVIDER_META,
   validateMarketingIdentifier,
   validateOfficialScriptUrl,
@@ -24,6 +26,13 @@ describe('Marketing Integrations validation & security allowlists', () => {
     for (const provider of MARKETING_PROVIDERS) {
       expect(MARKETING_PROVIDER_META[provider]).toBeDefined();
     }
+  });
+
+  it('retires Metricool without dropping historical provider metadata', () => {
+    expect(ACTIVE_MARKETING_PROVIDERS).not.toContain('metricool');
+    expect(isActiveMarketingProvider('metricool')).toBe(false);
+    expect(isActiveMarketingProvider('ga4')).toBe(true);
+    expect(isActiveMarketingProvider('unknown')).toBe(false);
   });
 
   it('validates Asad Alhamra Albukhari official Metricool defaults', () => {

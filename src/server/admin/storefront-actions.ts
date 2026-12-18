@@ -10,7 +10,11 @@ import { saveStorefrontConfig } from './storefront';
 
 export async function saveStorefrontAction(businessId: string, _previous: ActionState, form: FormData): Promise<ActionState> {
   const user = await requireUser();
-  const config = readStorefrontConfig(Object.fromEntries(STOREFRONT_CONTROLS.map(({ key }) => [key, form.get(key) === 'on'])));
+  const config = readStorefrontConfig({
+    ...Object.fromEntries(STOREFRONT_CONTROLS.map(({ key }) => [key, form.get(key) === 'on'])),
+    preset: form.get('preset'),
+    usePresetLayout: form.get('usePresetLayout') === 'on',
+  });
   try {
     const business = await saveStorefrontConfig(user, businessId, config);
     invalidateProfile(business.publicId);

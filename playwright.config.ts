@@ -29,23 +29,33 @@ export default defineConfig({
   projects: [
     {
       name: 'mobile-chromium',
-      testIgnore: [/menu-manage\.spec\.ts/, /customers\.spec\.ts/],
+      testIgnore: [/menu-manage\.spec\.ts/, /customers\.spec\.ts/, /section-view\.spec\.ts/],
       use: { ...devices['Pixel 7'] },
     },
     {
       // Turns the demo restaurant's offers sign-up on for a moment, which
-      // changes its public menu and cart: it runs after the phone suite, not
-      // beside it.
+      // changes its public menu and cart. The menu-manager suites also edit
+      // SBH001 dishes; wait for both before attempting to record an order.
       name: 'customers-mobile',
       testMatch: /customers\.spec\.ts/,
-      dependencies: ['mobile-chromium'],
+      dependencies: ['mobile-chromium', 'manage-desktop'],
+      use: { ...devices['Pixel 7'] },
+    },
+    {
+      // Section settings submit all category IDs. Do not run them alongside
+      // tests that create/remove categories on the same seeded restaurant.
+      name: 'section-settings-mobile',
+      testMatch: /section-view\.spec\.ts/,
+      dependencies: ['mobile-chromium', 'manage-desktop', 'customers-mobile'],
       use: { ...devices['Pixel 7'] },
     },
     {
       // The menu and dishes manager runs on both sizes. Both projects use the
-      // same demo dish, so the desktop run waits for the phone run to finish.
+      // same demo dish as public-menu tests, so run after the phone suite
+      // and let the desktop manager follow the mobile manager.
       name: 'manage-mobile',
       testMatch: /menu-manage\.spec\.ts/,
+      dependencies: ['mobile-chromium'],
       use: { ...devices['Pixel 7'] },
     },
     {
@@ -56,7 +66,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npx next start --port ${PORT}`,
+    command: `npx next start --hostname 127.0.0.1 --port ${PORT}`,
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

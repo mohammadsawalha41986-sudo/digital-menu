@@ -36,6 +36,8 @@ jobs:
           cache: npm
 
       - run: npm ci
+      - name: Audit dependency security
+        run: npm audit --audit-level=moderate
 
       - name: Create shadow database
         run: PGPASSWORD=dpos createdb -h localhost -U dpos digital_profile_os_shadow
@@ -57,6 +59,9 @@ jobs:
           REQUIRE_DATABASE: '1'
       - run: npm run build
 
+      - name: Verify backup fail-closed contract
+        run: bash scripts/test-railway-backup.sh
+
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
@@ -66,8 +71,22 @@ jobs:
           REQUIRE_DATABASE: '1'
 
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
           name: playwright-report
-          path: playwright-report/
+          path: |
+            playwright-report/
+            test-results/**/*-390.png
+            test-results/**/*-1440.png
           retention-days: 7
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the release container (no deploy)
+        run: docker build --tag noriva-release-check .
+      - name: Check the standalone Excel runtime and migration dependencies
+        run: |
+          docker run --rm --entrypoint node noriva-release-check -e 'const Excel=require("exceljs"); (async()=>{const w=new Excel.Workbook();w.addWorksheet("menu").addRow(["دجاج",37]);const r=new Excel.Workbook();await r.xlsx.load(await w.xlsx.writeBuffer());if(r.worksheets[0].getCell("B1").value!==37)process.exit(1)})().catch(e=>{console.error(e);process.exit(1)})'
+          docker run --rm --entrypoint node noriva-release-check -e 'const version=require("./migrator/node_modules/effect/package.json").version;if(version!=="3.22.1")throw Error("Unpatched migrator effect: "+version)'
