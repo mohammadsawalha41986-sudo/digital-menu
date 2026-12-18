@@ -85,7 +85,7 @@ export const MenuItemRow: React.FC<MenuItemRowProps> = ({
           )}
           {item.isPopular && !item.isOffer && (
             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/30 shrink-0">
-              {isAr ? 'مفضل' : 'Popular'}
+              {isAr ? 'طبق مميز' : 'Featured'}
             </span>
           )}
         </div>
