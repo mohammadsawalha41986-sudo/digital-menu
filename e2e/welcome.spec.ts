@@ -32,6 +32,30 @@ test.describe('the welcome message', () => {
     expect(Math.abs(box!.x + box!.width / 2 - viewport!.width / 2)).toBeLessThan(4);
   });
 
+  test('uses the restaurant theme for the welcome card and action', async ({ page }) => {
+    await page.goto(`${MENU}?lang=ar`);
+    const welcome = page.locator('[data-welcome]');
+    await expect(welcome).toBeVisible();
+    const colors = await welcome.evaluate((el) => {
+      const card = el.querySelector<HTMLElement>('.sf-welcome__card')!;
+      const action = el.querySelector<HTMLElement>('.sf-welcome__start')!;
+      const probe = document.createElement('span');
+      el.append(probe);
+      probe.style.backgroundColor = 'var(--brand-color-background)';
+      const background = getComputedStyle(probe).backgroundColor;
+      probe.style.backgroundColor = 'var(--brand-color-primary)';
+      const primary = getComputedStyle(probe).backgroundColor;
+      probe.style.color = 'var(--brand-color-on-primary)';
+      const foreground = getComputedStyle(probe).color;
+      probe.remove();
+      return {
+        expected: [background, primary, foreground],
+        actual: [getComputedStyle(card).backgroundColor, getComputedStyle(action).backgroundColor, getComputedStyle(action).color],
+      };
+    });
+    expect(colors.actual).toEqual(colors.expected);
+  });
+
   test('greets an English visitor in English, left to right', async ({ page }) => {
     await page.goto(`${MENU}?lang=en`);
     const welcome = page.locator('[data-welcome]');
