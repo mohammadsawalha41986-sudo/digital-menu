@@ -22,6 +22,8 @@ export interface MenuItem {
   imageSrcSet?: string;
   /** Focal point, as CSS object-position. */
   imagePosition?: string;
+  /** Additional gallery photo URLs when the dish has multiple uploaded images. */
+  gallery?: string[];
   isPopular?: boolean;
   isOffer?: boolean;
   isSpicyOption?: boolean;

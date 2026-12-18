@@ -15,14 +15,13 @@ import { readStorefrontConfig, STOREFRONT_CONTROLS } from '@/templates/street-fo
 import { STOREFRONT_PRESETS } from '@/templates/street-food/sabah/storefront-presets';
 import { StorefrontPreview } from './storefront-preview';
 import { saveStorefrontAction } from '@/server/admin/storefront-actions';
+import { getVisualStudioWorkspace } from '@/server/admin/visual-studio';
+import { NorivaVisualStudio } from './visual-studio-client';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Everything about how a menu looks, on one page, in the order an owner
- * decides it: the logo (which sets the colours), then colours and fonts, then
- * how dish photos are laid out. The design itself is shared by every
- * restaurant, so there is nothing else to choose.
+ * NORIVA Visual Studio & Brand Design workspace.
  */
 export default async function DesignPage({ params }: { params: Promise<{ businessId: string }> }) {
   const { businessId } = await params;
@@ -33,7 +32,10 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
     throw error;
   });
 
-  const media = await listMedia(user, business.id);
+  const [media, studio] = await Promise.all([
+    listMedia(user, business.id),
+    getVisualStudioWorkspace(user, business.id),
+  ]);
   const logo = media.find((image) => image.id === business.logoMediaId) ?? null;
   const welcome = media.find((image) => image.id === business.welcomeMediaId) ?? null;
   const { definition, variant } = resolveTemplate(business.templateKey, business.variantKey);
@@ -45,19 +47,34 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">التصميم · Design</h1>
+          <h1 className="admin__title">التصميم واستوديو NORIVA · Design &amp; Visual Studio</h1>
           <p className="admin__subtitle">
-            Logo, colours, fonts and photo layout for {business.nameEn ?? business.nameAr}. None of
-            this changes the QR code, the link or the menu itself.
+            10 قوالب احترافية، ألوان، خطوط، تخطيط، معاينة متعددة الأجهزة، وحفظ المسودات واستعادة الإصدارات لمطعم{' '}
+            {business.nameEn ?? business.nameAr} دون تغيير رابط المنيو أو رمز QR.
           </p>
         </div>
       </header>
+
+      {canEditAsadHomepage ? (
+        <div style={{ marginBottom: '1.25rem' }}>
+          <NorivaVisualStudio
+            businessId={business.id}
+            publicId={business.publicId}
+            live={studio.live}
+            draft={studio.draft}
+            hasDraft={studio.hasDraft}
+            draftUpdatedAt={studio.draftUpdatedAt}
+            publishedVersion={studio.publishedVersion}
+            versions={studio.versions}
+          />
+        </div>
+      ) : null}
 
       <div className="design__layout">
         <div className="design__controls">
           {canEditAsadHomepage ? (
             <section className="admin__panel" aria-labelledby="storefront-settings">
-              <h2 id="storefront-settings" className="admin__panel-title">واجهة المنيو · Homepage</h2>
+              <h2 id="storefront-settings" className="admin__panel-title">واجهة المنيو السريعة · Quick Homepage Toggles</h2>
               <ActionForm action={saveStorefrontAction.bind(null, business.id)} submitLabel="Save homepage settings" keepValues>
                 <label className="admin__field">القالب · Menu template
                   <select name="preset" className="admin__select" defaultValue={storefrontConfig.preset}>

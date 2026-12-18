@@ -282,7 +282,22 @@ export interface PublicProfile {
   marketingTrackers?: PublicMarketingTracker[];
   /** Optional Google Search Console verification meta tag content when enabled. */
   googleSiteVerification?: string | null;
+  /** Enabled external delivery platforms & ordering channels with tracked /go URLs. */
+  deliveryChannels?: PublicDeliveryChannel[];
   downloads: PublicDownload[];
+}
+
+export interface PublicDeliveryChannel {
+  channel: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  shortMark: string;
+  brandBg: string;
+  brandFg: string;
+  logoUrl: string | null;
+  /** Tracked outbound redirect route `/go/{publicId}/{slug}` (never exposes raw fees/costs). */
+  trackedUrl: string;
 }
 
 export interface PublicHeroBanner {

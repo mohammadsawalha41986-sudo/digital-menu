@@ -4,23 +4,19 @@ import { requireTenantContext, TenantAccessError } from '@/server/tenancy/contex
 import { getProfileForPreview } from '@/server/profile/repository';
 import { renderProfile, type SearchParams } from '@/server/profile/render';
 import { withPreviewTheme, withPreviewStorefront } from '@/server/profile/preview-theme';
+import { prisma } from '@/server/db/client';
+import { buildSnapshotFromPreset, parseVisualStudioSnapshot } from '@/server/admin/visual-studio';
+import { isNorivaV5ThemeKey } from '@/design/noriva-v5-themes';
+import { readStorefrontConfig } from '@/templates/street-food/sabah/storefront-config';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * The builder's preview surface.
  *
- * It renders the *real* profile through the *real* render path — same query,
- * same read model, same templates, same brand tokens. The only differences are
- * that it can see a draft business and unpublished menus, and that it records
- * no analytics.
- *
- * That matters more than it sounds: a preview built from its own mock renderer
- * drifts from the live page, and the drift is only discovered by a customer.
- * Here there is nothing to drift.
- *
- * Access is staff-only and tenant-scoped: a business the signed-in user has no
- * grant on is a 404, exactly as it would be if it did not exist.
+ * Renders the real profile through the real render path with staff-only preview
+ * overrides (`?preset=`, `?draft=1`, `?v5Theme=`, `?previewTone=light|dark`) so
+ * operators can inspect unpublished drafts and all 10 NORIVA V5 themes safely.
  */
 export default async function BuilderPreviewPage({
   params,
@@ -31,9 +27,6 @@ export default async function BuilderPreviewPage({
 }) {
   const { businessId } = await params;
 
-  // An unauthenticated request must be redirected, not thrown at. This route
-  // is loaded inside iframes, and an uncaught error there renders as a broken
-  // frame with no explanation — which is exactly how a preview defect hides.
   const user = await getCurrentUser();
   if (!user) redirect(`/admin/login?next=/admin/preview/${businessId}`);
 
@@ -49,32 +42,100 @@ export default async function BuilderPreviewPage({
   const profile = await getProfileForPreview(context.businessId, { branchKey, menuKey });
   if (!profile) notFound();
 
-  // `?template=` lets the style picker show the owner's own menu in a style
-  // they have not chosen yet. It is a rendering override for this response
-  // only — nothing is written, and resolveTemplate falls back for a key that
-  // does not exist, so a stale link cannot produce a blank page.
   const template = typeof resolved.template === 'string' ? resolved.template : null;
-  // `?variant=` does the same for the photo layout picker.
   const variant = typeof resolved.variant === 'string' ? resolved.variant : null;
   const themeKey = typeof resolved.theme === 'string' ? resolved.theme : null;
   const layoutKey = typeof resolved.layout === 'string' ? resolved.layout : null;
+  const v5ThemeParam = typeof resolved.v5Theme === 'string' ? resolved.v5Theme : null;
+  const wantDraft = resolved.draft === '1' || resolved.draft === 'true';
+  const previewTone =
+    resolved.previewTone === 'light' || resolved.previewTone === 'dark'
+      ? resolved.previewTone
+      : null;
 
-  // Theme Library previews are response-only. They deliberately reuse the
-  // public read model and renderer, but never write a MenuDesign row. This is
-  // what makes browsing ten designs safe: prices, content, media and the
-  // permanent QR cannot change before the operator presses Apply.
-  const previewProfile = withPreviewStorefront(
+  let previewProfile = withPreviewStorefront(
     withPreviewTheme(profile, themeKey, layoutKey),
     typeof resolved.preset === 'string' ? resolved.preset : null,
     typeof resolved.recommended === 'string' ? resolved.recommended : null,
   );
+
+  // Staff-only Visual Studio Draft overlay (`?draft=1`): NEVER visible on `/m/*`.
+  if (wantDraft) {
+    const bt = await prisma.brandTheme.findUnique({
+      where: { businessId: context.businessId },
+      select: { draftTheme: true },
+    });
+    if (bt?.draftTheme) {
+      const baseSnap = {
+        colorPrimary: previewProfile.brand.colorPrimary,
+        colorSecondary: previewProfile.brand.colorSecondary,
+        colorAccent: previewProfile.brand.colorAccent,
+        colorBackground: previewProfile.brand.colorBackground,
+        colorSurface: previewProfile.brand.colorSurface,
+        colorText: previewProfile.brand.colorText,
+        colorMuted: previewProfile.brand.colorMuted,
+        colorBorder: previewProfile.brand.colorBorder,
+        menuPage: previewProfile.brand.menuPage ?? null,
+        menuCard: previewProfile.brand.menuCard ?? null,
+        menuPrice: previewProfile.brand.menuPrice ?? null,
+        menuSale: previewProfile.brand.menuSale ?? null,
+        fontHeading: previewProfile.brand.fontHeading,
+        fontBody: previewProfile.brand.fontBody,
+        radiusScale: previewProfile.brand.radiusScale,
+        textScale: previewProfile.brand.textScale ?? 'md',
+        spacing: previewProfile.brand.spacing ?? 'regular',
+        imageShape: previewProfile.brand.imageShape ?? 'landscape',
+        variantKey: (['a', 'b', 'c'].includes(previewProfile.variantKey)
+          ? previewProfile.variantKey
+          : 'a') as 'a' | 'b' | 'c',
+        storefrontConfig: readStorefrontConfig(previewProfile.brand.storefrontConfig),
+      };
+      const draft = parseVisualStudioSnapshot(bt.draftTheme, baseSnap);
+      previewProfile = {
+        ...previewProfile,
+        variantKey: draft.variantKey,
+        brand: {
+          ...previewProfile.brand,
+          ...draft,
+        },
+      };
+    }
+  }
+
+  // Response-only preview of any of the 10 NORIVA V5 themes (`?v5Theme=`).
+  if (v5ThemeParam && isNorivaV5ThemeKey(v5ThemeParam)) {
+    const snap = buildSnapshotFromPreset(
+      v5ThemeParam,
+      readStorefrontConfig(previewProfile.brand.storefrontConfig),
+    );
+    previewProfile = {
+      ...previewProfile,
+      variantKey: snap.variantKey,
+      brand: {
+        ...previewProfile.brand,
+        ...snap,
+      },
+    };
+  }
+
+  if (previewTone) {
+    previewProfile = {
+      ...previewProfile,
+      brand: {
+        ...previewProfile.brand,
+        menuPage: previewTone === 'light' ? '#F8F9FB' : '#0D0D10',
+        menuCard: previewTone === 'light' ? '#FFFFFF' : '#18181D',
+        colorText: previewTone === 'light' ? '#0F172A' : '#F8FAFC',
+      },
+    };
+  }
 
   return renderProfile(
     template || variant
       ? {
           ...previewProfile,
           templateKey: template ?? previewProfile.templateKey,
-          variantKey: variant ?? 'a',
+          variantKey: variant ?? previewProfile.variantKey,
         }
       : previewProfile,
     resolved,

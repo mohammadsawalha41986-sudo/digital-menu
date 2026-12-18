@@ -101,6 +101,7 @@ export function profileToSabah(profile: PublicProfile): {
           pairsWith: item.pairsWith,
           tags: item.tags,
           isNew: item.tags?.includes('new') ?? false,
+          gallery: item.gallery?.length ? item.gallery.map((g) => g.url) : undefined,
           choices: (item.modifiers ?? []).map((group) => ({
             key: group.key,
             nameAr: group.nameAr,

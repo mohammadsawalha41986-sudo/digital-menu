@@ -45,6 +45,7 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
   const [selection, setSelection] = useState<Selection>(() => defaultSelection(item?.choices ?? []));
   const [shareMessage, setShareMessage] = useState<string>();
   const [showMissing, setShowMissing] = useState(false);
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
 
   if (!item) return null;
 
@@ -52,6 +53,10 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
   const canOrder = !item.isUnavailable && !item.noPrice;
   const Title = inline ? 'h1' : 'h2';
   const ingredients = isAr ? item.ingredientsAr : item.ingredientsEn;
+  const galleryPhotos = Array.from(
+    new Set([item.image, ...(item.gallery ?? [])].filter((u): u is string => Boolean(u))),
+  );
+  const displayedPhoto = galleryPhotos[activePhotoIndex] ?? item.image ?? null;
   const shareItem = async () => {
     const url = window.location.href;
     try {
@@ -83,6 +88,26 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
   const priceSetter = groups.find(
     (group) => isSingle(group) && group.min > 0 && new Set(group.options.map((option) => option.price)).size > 1,
   )?.key;
+
+  // Smart Meal Upgrade (Upselling §9): strictly derived from the restaurant's own
+  // real size/tier modifier options — never fabricated and never auto-selected.
+  const upgradeOpportunity = (() => {
+    if (!priceSetter) return null;
+    const sizeGroup = groups.find((g) => g.key === priceSetter);
+    if (!sizeGroup) return null;
+    const currentKey = selection[sizeGroup.key]?.[0];
+    const currentOpt = sizeGroup.options.find((o) => o.key === currentKey);
+    if (!currentOpt) return null;
+    const nextTier = sizeGroup.options
+      .filter((o) => o.price > currentOpt.price)
+      .sort((a, b) => a.price - b.price)[0];
+    if (!nextTier) return null;
+    return {
+      group: sizeGroup,
+      option: nextTier,
+      diff: Math.round((nextTier.price - currentOpt.price) * 1000) / 1000,
+    };
+  })();
 
   const handleAdd = () => {
     if (!canOrder) return;
@@ -124,26 +149,51 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           
-          {/* Header with appetizing dish image */}
-          <div hidden={inline && !item.image} className="sf-dish-sheet-photo relative aspect-[16/9] w-full bg-stone-950">
-            {item.image ? (
+          {/* Header with appetizing dish image & optional multi-photo gallery */}
+          <div hidden={inline && !displayedPhoto} className="sf-dish-sheet-photo relative aspect-[16/9] w-full bg-stone-950">
+            {displayedPhoto ? (
               <>
                 <img
-                  src={item.image}
-                  srcSet={item.imageSrcSet}
+                  src={displayedPhoto}
+                  srcSet={activePhotoIndex === 0 ? item.imageSrcSet : undefined}
                   sizes={inline ? '(max-width: 800px) 100vw, 768px' : '512px'}
                   style={{ objectPosition: item.imagePosition }}
                   alt={isAr ? item.nameAr : item.nameEn}
                   className="w-full h-full object-cover"
                   referrerPolicy="no-referrer"
                 />
-                {inline ? <a className="asad-photo-zoom" href={item.image} target="_blank" rel="noreferrer">{isAr ? 'تكبير الصورة' : 'Enlarge photo'}</a> : null}
+                {inline ? <a className="asad-photo-zoom" href={displayedPhoto} target="_blank" rel="noreferrer">{isAr ? 'تكبير الصورة' : 'Enlarge photo'}</a> : null}
               </>
             ) : (
               <div className="w-full h-full flex items-center justify-center bg-stone-900 text-stone-500">
                 <Sparkles className="w-12 h-12 text-amber-500/30" />
               </div>
             )}
+            {galleryPhotos.length > 1 ? (
+              <div
+                className="absolute bottom-2.5 inset-x-3 flex items-center justify-center gap-1.5 z-10"
+                role="tablist"
+                aria-label={isAr ? 'معرض صور الصنف' : 'Dish photo gallery'}
+                data-dish-gallery=""
+              >
+                {galleryPhotos.map((photoUrl, idx) => (
+                  <button
+                    key={photoUrl}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === activePhotoIndex}
+                    onClick={() => setActivePhotoIndex(idx)}
+                    className={`w-10 h-10 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                      idx === activePhotoIndex
+                        ? 'border-amber-400 scale-105 shadow-md'
+                        : 'border-white/40 opacity-75 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={photoUrl} alt="" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            ) : null}
             {!inline && <motion.button
               aria-label={isAr ? "إغلاق" : "Close"}
               whileHover={{ scale: 1.1 }}
@@ -190,6 +240,37 @@ export const ItemCustomizeModal: React.FC<ItemCustomizeModalProps> = ({
                 {isAr ? item.descriptionAr : item.descriptionEn}
               </p>
             )}
+
+            {/* Non-intrusive Smart Meal Upgrade suggestion (strictly real modifier option) */}
+            {canOrder && upgradeOpportunity ? (
+              <div
+                className="flex items-center justify-between gap-3 p-3 rounded-2xl border border-amber-500/40 bg-amber-500/10"
+                data-smart-upgrade=""
+              >
+                <div className="min-w-0">
+                  <div className="text-[11px] font-extrabold text-amber-400">
+                    {isAr ? 'ترقية الوجبة' : 'Upgrade your meal'}
+                  </div>
+                  <div className="text-xs font-bold text-white truncate">
+                    {isAr ? upgradeOpportunity.option.nameAr : upgradeOpportunity.option.nameEn}{' '}
+                    <span className="text-amber-300 tabular-nums">
+                      (+{formatAmount(upgradeOpportunity.diff, currency)} {currencyUnit(currency, isAr)})
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelection((prev) =>
+                      toggle(prev, upgradeOpportunity.group, upgradeOpportunity.option.key),
+                    )
+                  }
+                  className="shrink-0 px-3 py-1.5 rounded-full text-xs font-black bg-amber-400 text-stone-950 cursor-pointer"
+                >
+                  {isAr ? 'ترقية' : 'Upgrade'}
+                </button>
+              </div>
+            ) : null}
 
             {inline ? <div className="asad-product-share">
               <button type="button" onClick={shareItem}>{isAr ? 'مشاركة الصنف' : 'Share product'}</button>

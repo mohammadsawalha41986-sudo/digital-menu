@@ -76,6 +76,11 @@ async function StreetFoodWithQr({ profile, locale, preview }: { profile: PublicP
         card: Boolean(profile.brand.menuCard),
         price: Boolean(profile.brand.menuPrice),
       }}
+      brandColors={{
+        colorPrimary: profile.brand.colorPrimary,
+        colorAccent: profile.brand.colorAccent,
+      }}
+      deliveryChannels={profile.deliveryChannels ?? []}
     />
   );
 }

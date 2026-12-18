@@ -6,6 +6,7 @@ import { TenantAccessError } from '@/server/tenancy/context';
 import { TIME_RANGES, buildReport, type TimeRange } from '@/server/analytics/report';
 
 import { buildOrderReport } from '@/server/analytics/order-report';
+import { getInternalMenuEngineeringReport } from '@/server/analytics/menu-engineering';
 import { formatMinorAsDecimal } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
@@ -33,10 +34,12 @@ export default async function AnalyticsPage({
   const range: TimeRange = (RANGE_VALUES as string[]).includes(requested)
     ? (requested as TimeRange)
     : '30d';
+  const windowDays = range === '7d' ? 7 : range === '90d' ? 90 : 30;
 
-  const [report, orders] = await Promise.all([
+  const [report, orders, engineering] = await Promise.all([
     buildReport(user, businessId, range),
     buildOrderReport(user, businessId, range),
+    getInternalMenuEngineeringReport(user, businessId, windowDays),
   ]);
 
   return (
@@ -92,6 +95,62 @@ export default async function AnalyticsPage({
         ) : null}
       </section>
       {orders.bestSellers.length > 0 ? <Breakdown title="Best sellers by confirmed quantity" rows={orders.bestSellers} /> : null}
+
+      {/* Internal-only Menu Engineering Matrix (§13): NEVER exported to ad networks */}
+      <section className="admin__panel" aria-labelledby="menu-engineering-title" data-menu-engineering="">
+        <h2 id="menu-engineering-title" className="admin__panel-title">
+          هندسة المنيو الداخلية · Internal Menu Engineering (Stars / Plowhorses / Puzzles / Dogs)
+        </h2>
+        <p className="admin__hint">
+          تصنيف داخلي بحت بناءً على التكلفة الفعلية وهامش المساهمة والطلب الداخلي — لا يُرسل أبداً إلى منصات الإعلانات.
+        </p>
+        <div className="admin__cards">
+          <Metric label="⭐ Stars · نجوم المنيو" value={engineering.report.summary.stars} />
+          <Metric label="🐎 Plowhorses · عالية الطلب" value={engineering.report.summary.plowhorses} />
+          <Metric label="🧩 Puzzles · عالية الربحية" value={engineering.report.summary.puzzles} />
+          <Metric label="⚠️ Dogs · مراجعة التكلفة/العرض" value={engineering.report.summary.dogs} />
+          <Metric label="بيانات غير مكتملة · Unclassified" value={engineering.report.summary.unclassifiedItems} />
+        </div>
+        {engineering.report.summary.classifiedItems > 0 ? (
+          <div className="admin__table-scroll" style={{ marginTop: '0.75rem' }}>
+            <table className="admin__table">
+              <thead>
+                <tr>
+                  <th>الصنف</th>
+                  <th>القسم</th>
+                  <th>السعر</th>
+                  <th>هامش المساهمة</th>
+                  <th>التصنيف</th>
+                  <th>التوصية التشغيلية</th>
+                </tr>
+              </thead>
+              <tbody>
+                {engineering.report.items
+                  .filter((item) => item.quadrant !== 'UNCLASSIFIED')
+                  .slice(0, 20)
+                  .map((item) => (
+                    <tr key={item.itemId}>
+                      <td><strong>{item.nameAr}</strong></td>
+                      <td>{item.categoryNameAr}</td>
+                      <td>{item.priceMinor !== null ? `${formatMinorAsDecimal(item.priceMinor, engineering.currency)} ${engineering.currency}` : '—'}</td>
+                      <td>
+                        {item.contributionMarginMinor !== null
+                          ? `${formatMinorAsDecimal(item.contributionMarginMinor, engineering.currency)} ${engineering.currency} (${item.marginPercent}%)`
+                          : '—'}
+                      </td>
+                      <td><code>{item.quadrant}</code></td>
+                      <td>{item.actionAr}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="admin__hint" style={{ marginTop: '0.5rem' }}>
+            لتفعيل التصنيف التلقائي، أدخل التكلفة الفعلية للأصناف من صفحة تسعير القنوات عند توفر طلبات أو مشاهدات فعلية خلال الفترة.
+          </p>
+        )}
+      </section>
 
       {report.empty ? (
         <section className="admin__panel">
