@@ -907,3 +907,62 @@
     padding-block: .75rem;
   }
 }
+
+/* Compact merchandising for the three opt-in restaurant storefronts. A
+   large photo layout is still distinct, but never makes a two-item section
+   occupy the whole viewport. Only explicitly featured sections lead wide. */
+.sf-root:is([data-storefront-preset='traditional-arabic'], [data-storefront-preset='image-first'], [data-storefront-preset='fast-food']) .sf-large-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-inline-size: 64rem;
+  gap: .75rem;
+}
+@media (max-width: 359px) {
+  .sf-root:is([data-storefront-preset='traditional-arabic'], [data-storefront-preset='image-first'], [data-storefront-preset='fast-food']) .sf-large-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.sf-root:is([data-storefront-preset='traditional-arabic'], [data-storefront-preset='image-first'], [data-storefront-preset='fast-food']) .sf-large-grid .sf-card-media {
+  aspect-ratio: 4 / 3;
+}
+.sf-root:is([data-storefront-preset='traditional-arabic'], [data-storefront-preset='image-first'], [data-storefront-preset='fast-food']) .sf-card__action {
+  background: oklch(from var(--brand-color-primary) .43 min(c, .16) h);
+  color: white;
+  border-color: transparent;
+  box-shadow: none;
+}
+.sf-root:is([data-storefront-preset='traditional-arabic'], [data-storefront-preset='image-first'], [data-storefront-preset='fast-food']) .sf-card__action:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+.sf-root:is([data-storefront-preset='traditional-arabic'], [data-storefront-preset='image-first'], [data-storefront-preset='fast-food']) .sf-card__foot > span {
+  white-space: normal;
+  text-align: center;
+}
+/* Narrow two-up cards must show a readable price and a labelled touch
+   target, rather than squeezing both into one row. */
+@container sfgrid (300px <= width < 600px) {
+  .sf-root:is([data-storefront-preset='traditional-arabic'], [data-storefront-preset='image-first'], [data-storefront-preset='fast-food']) .sf-grid .sf-card__foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .4rem;
+  }
+  .sf-root:is([data-storefront-preset='traditional-arabic'], [data-storefront-preset='image-first'], [data-storefront-preset='fast-food']) .sf-grid .sf-card__action {
+    inline-size: 100%;
+    border-radius: .65rem;
+  }
+  .sf-root:is([data-storefront-preset='traditional-arabic'], [data-storefront-preset='image-first'], [data-storefront-preset='fast-food']) .sf-grid .sf-card__label {
+    display: inline;
+  }
+  .sf-root:is([data-storefront-preset='traditional-arabic'], [data-storefront-preset='image-first'], [data-storefront-preset='fast-food']) .sf-grid .sf-card__body {
+    padding: .625rem;
+  }
+}
+@media (max-width: 639px) {
+  .sf-root:is([data-storefront-preset='traditional-arabic'], [data-storefront-preset='image-first'], [data-storefront-preset='fast-food']) .sf-large-grid .sf-card__foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sf-root:is([data-storefront-preset='traditional-arabic'], [data-storefront-preset='image-first'], [data-storefront-preset='fast-food']) .sf-large-grid .sf-card__body {
+    padding: .625rem;
+  }
+}

@@ -104,7 +104,7 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
                 }`}
               >
                 <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                <span>{isAr ? 'الأكثر طلباً' : 'Bestsellers'}</span>
+                <span>{isAr ? 'مختارات المطعم' : 'Featured'}</span>
               </motion.button>
 
               <motion.button

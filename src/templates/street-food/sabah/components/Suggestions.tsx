@@ -22,7 +22,7 @@ const GROUP_ICON: Record<SuggestionGroupKey, LucideIcon> = {
 };
 
 /**
- * Dishes the restaurant suggests — "often ordered together" in the dish sheet,
+ * Dishes the restaurant suggests — "complete your meal" in the dish sheet,
  * "complete your meal" in the cart. Tapping a suggestion's photo or name opens
  * that dish; "Add" puts it in the order at once, unless it needs a choice
  * first, in which case it opens too. When the suggestions span more than one
@@ -140,9 +140,9 @@ export const Suggestions: React.FC<{
                     />
                   ) : null}
                   <span className="flex-1 min-w-0">
-                    <span className="block text-sm font-bold text-white truncate">{name}</span>
+                    <span className="block text-sm font-bold text-white break-words leading-snug">{name}</span>
                     <span className="sf-price block mt-0.5 text-xs font-black text-amber-400 tabular-nums">
-                      {formatAmount(dish.price, info.currency)} {currencyUnit(info.currency, isAr)}
+                      {dish.options?.length ? (isAr ? 'يبدأ من ' : 'From ') : null}{formatAmount(dish.price, info.currency)} {currencyUnit(info.currency, isAr)}
                     </span>
                   </span>
                 </button>
