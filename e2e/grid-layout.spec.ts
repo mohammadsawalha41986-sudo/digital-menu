@@ -207,6 +207,9 @@ for (const lang of ['ar', 'en'] as const) {
           // Photo beside the body at every width, never stacked above it.
           expect(sideBySide(lead.lead!, lead.body!), 'featured lead is horizontal').toBe(true);
           expect(lead.box.height, 'featured lead is compact').toBeLessThanOrEqual(maxRowHeight(lead.contentWidth));
+          if (width >= 1024) {
+            expect(lead.box.width, 'featured lead is capped at 48rem').toBeLessThanOrEqual(769);
+          }
         });
       }
     });
