@@ -839,8 +839,21 @@
    a cover crop or floating card can obscure that information. Keep the
    complete creative in its own frame, with actions in a separate row. */
 .sf-root [data-hero-artwork] .sf-hero-img {
+  position: absolute;
+  inset: 0;
   object-fit: contain;
   object-position: center;
+}
+
+.sf-root [data-hero-artwork] .sf-hero-photo {
+  overflow: hidden;
+}
+
+@media (max-width: 639px) {
+  .sf-root [data-hero-artwork] .sf-hero-photo {
+    height: auto;
+    aspect-ratio: var(--sf-hero-ratio, 4 / 3);
+  }
 }
 
 .sf-root [data-hero-artwork] .sf-hero-card {
