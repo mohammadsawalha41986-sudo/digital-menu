@@ -16,6 +16,8 @@ export default async function CentralizedMarketingHubPage({
   const days = query.days === '7' ? 7 : query.days === '90' ? 90 : 30;
   const hub = await getCentralizedMarketingHub(user, days);
 
+  const hasFinancialRows = hub.rows.some((row) => !row.nonFinancialMarketing);
+  const hasNonFinancialRows = hub.rows.some((row) => row.nonFinancialMarketing);
   const money = (minor: number, currency = 'SAR') =>
     `${formatMinorAsDecimal(minor, currency)} ${currency}`;
 
@@ -27,8 +29,8 @@ export default async function CentralizedMarketingHubPage({
             مركز التسويق والتكاملات الموحد · Centralized Marketing &amp; Integrations Center
           </h1>
           <p className="admin__subtitle">
-            إدارة مستقلة للتتبع والتسويق (Metricool, GA4, GTM, Google Ads, GSC, Meta, TikTok, Snapchat, Clarity, WhatsApp Business)
-            ومقارنة الأداء لجميع العلامات والمطاعم مع فصل تام بين النقرات الصادرة والطلبات المؤكدة والإنفاق الفعلي.
+            إدارة مستقلة للتتبع والتسويق (GA4, GTM, Google Ads, GSC, Meta, TikTok, Snapchat, Clarity, WhatsApp Business)
+            ومقارنة الزيارات والتفاعل لجميع المطاعم دون ربطها بالطلبات أو الإيرادات.
           </p>
         </div>
         <div className="admin__actions">
@@ -55,7 +57,7 @@ export default async function CentralizedMarketingHubPage({
 
       <div className="v2-alert v2-alert--info">
         <strong>مبدأ الشفافية التحليلية:</strong> يتم عزل بيانات وتكاملات كل مطعم وفرع بالكامل. لا تُحتسب النقرات الصادرة كطلبات مؤكدة،
-        ولا يُحسب العائد على الإنفاق الإعلاني (ROAS) إلا عند توفر إيراد فعلي مؤكد وإنفاق إعلاني فعلي مُسجَّل.
+        بيانات الطلبات والإيرادات للمطاعم ذات سياسة التسويق غير المالي مستبعدة من تقارير التسويق. تبقى السجلات التشغيلية دون تغيير.
       </div>
 
       {/* Global Aggregated KPIs */}
@@ -77,19 +79,19 @@ export default async function CentralizedMarketingHubPage({
           <div className="v2-kpi__value">{hub.totals.deliveryClicks}</div>
           <div className="v2-kpi__sub">نقرات واتساب: {hub.totals.whatsappClicks}</div>
         </div>
-        <div className="v2-kpi">
-          <div className="v2-kpi__label">الطلبات المباشرة المؤكدة</div>
+        {hasFinancialRows && <div className="v2-kpi">
+          <div className="v2-kpi__label">الطلبات المباشرة المؤكدة {hasNonFinancialRows ? '(باستثناء المطاعم ذات التسويق غير المالي)' : ''}</div>
           <div className="v2-kpi__value">{hub.totals.confirmedOrders}</div>
           <div className="v2-kpi__sub">الإيراد الفعلي: {money(hub.totals.actualRevenueMinor)}</div>
-        </div>
+        </div>}
         <div className="v2-kpi">
-          <div className="v2-kpi__label">الإنفاق الإعلاني الفعلي و ROAS</div>
+          <div className="v2-kpi__label">{hasNonFinancialRows ? 'الإنفاق الإعلاني الفعلي' : 'الإنفاق الإعلاني الفعلي و ROAS'}</div>
           <div className="v2-kpi__value">
             {hub.totals.adSpendMinor > 0 ? money(hub.totals.adSpendMinor) : 'غير متوفر'}
           </div>
-          <div className="v2-kpi__sub">
+          {!hasNonFinancialRows && <div className="v2-kpi__sub">
             ROAS: {hub.totals.roas !== null ? `${hub.totals.roas}x` : 'يتطلب إنفاقاً وإيراداً فعلياً'}
-          </div>
+          </div>}
         </div>
       </section>
 
@@ -108,9 +110,9 @@ export default async function CentralizedMarketingHubPage({
                 <th>مشاهدات الأصناف</th>
                 <th>نقرات التوصيل</th>
                 <th>واتساب / هاتف / خرائط</th>
-                <th>طلبات مؤكدة</th>
+                {hasFinancialRows && <><th>طلبات مؤكدة</th>
                 <th>إيراد فعلي</th>
-                <th>ROAS</th>
+                <th>ROAS</th></>}
                 <th>إدارة</th>
               </tr>
             </thead>
@@ -156,9 +158,11 @@ export default async function CentralizedMarketingHubPage({
                   <td className="admin__numeric">
                     {row.whatsappClicks} / {row.phoneClicks} / {row.mapsClicks}
                   </td>
+                  {hasFinancialRows && (row.nonFinancialMarketing ? <td colSpan={3}>مستبعد من التسويق</td> : <>
                   <td className="admin__numeric">{row.confirmedOrders}</td>
                   <td className="admin__numeric">{money(row.actualRevenueMinor, row.currency)}</td>
                   <td className="admin__numeric">{row.roas !== null ? `${row.roas}x` : '—'}</td>
+                  </>)}
                   <td>
                     <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                       <Link

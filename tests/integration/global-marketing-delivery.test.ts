@@ -129,7 +129,7 @@ describe('Global NORIVA Marketing Integrations & Delivery Platforms (Multi-Resta
     if (userIds.length > 0) await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   });
 
-  it('prevents reusing Asad Metricool hash on another restaurant and enforces strict tenant isolation for all marketing providers', async () => {
+  it('rejects all Metricool activation and enforces strict tenant isolation for all marketing providers', async () => {
     // Reject accidental reuse of Asad's Metricool hash on Chickens Bar
     await expect(
       saveMarketingIntegration(ownerA, bizAId, {
@@ -140,15 +140,14 @@ describe('Global NORIVA Marketing Integrations & Delivery Platforms (Multi-Resta
       }),
     ).rejects.toThrow(ValidationError);
 
-    // Chickens Bar enters its OWN independent Metricool hash, GA4, and GSC token
-    await saveMarketingIntegration(ownerA, bizAId, {
-      provider: 'metricool',
-      isEnabled: true,
-      brandId: '7771234',
+    await expect(saveMarketingIntegration(ownerA, bizAId, {
+      provider: 'metricool', isEnabled: true, trackingId: 'abcdef0123456789abcdef0123456789',
+    })).rejects.toThrow(ValidationError);
+    // Simulate a historical enabled row: it must not reach the public profile.
+    await prisma.marketingIntegration.create({ data: {
+      businessId: bizAId, scopeKey: '__business__', provider: 'metricool', isEnabled: true,
       trackingId: 'abcdef0123456789abcdef0123456789',
-      consentRequired: true,
-      respectDnt: true,
-    });
+    }});
     await saveMarketingIntegration(ownerA, bizAId, {
       provider: 'ga4',
       isEnabled: true,
@@ -175,7 +174,8 @@ describe('Global NORIVA Marketing Integrations & Delivery Platforms (Multi-Resta
       getPublicProfile(PUB_A),
       getPublicProfile(PUB_B),
     ]);
-    expect(profileA?.marketingTrackers?.map((t) => t.provider)).toEqual(expect.arrayContaining(['metricool', 'ga4', 'gsc']));
+    expect(profileA?.marketingTrackers?.map((t) => t.provider)).toEqual(expect.arrayContaining(['ga4', 'gsc']));
+    expect(profileA?.marketingTrackers?.map((t) => t.provider)).not.toContain('metricool');
     expect(profileA?.googleSiteVerification).toBe('chickens_bar_gsc_token_2026');
     expect(profileB?.marketingTrackers).toBeUndefined();
     expect(profileB?.googleSiteVerification).toBeUndefined();
@@ -185,7 +185,7 @@ describe('Global NORIVA Marketing Integrations & Delivery Platforms (Multi-Resta
     expect(hubB.rows.map((r) => r.businessId)).toEqual([bizBId]);
   });
 
-  it('supports all 14 + Custom Delivery Platforms, per-branch pricing reusing BranchChannelListing, click/order separation, honest API sync, and honest ROAS', async () => {
+  it('supports all 14 + Custom Delivery Platforms, per-branch pricing reusing BranchChannelListing, click/order separation, honest API sync, and non-financial marketing', async () => {
     // Configure HungerStation + a Custom Delivery Platform (Shgardi) on Chickens Bar
     const hsFd = new FormData();
     hsFd.set('channel', 'HungerStation');
@@ -269,13 +269,13 @@ describe('Global NORIVA Marketing Integrations & Delivery Platforms (Multi-Resta
     expect(dpHubA.totals.outboundClicks30d).toBe(2);
     expect(dpHubA.totals.confirmedOrders30d).toBe(1);
 
-    // Honest ROAS: null before verified ad spend; accurate after logging real spend
+    // Marketing excludes order data even after recording internal ad spend
     const rptBefore = await getRestaurantMarketingReport(ownerA, bizAId, { windowDays: 30 });
     expect(rptBefore.metrics.hasAdSpendData).toBe(false);
     expect(rptBefore.metrics.roas).toBeNull();
     expect(rptBefore.metrics.deliveryPlatformClicks).toBe(2);
-    expect(rptBefore.metrics.confirmedOrders).toBe(1);
-    expect(rptBefore.metrics.actualRevenueMinor).toBe(7400);
+    expect(rptBefore.metrics.confirmedOrders).toBe(0);
+    expect(rptBefore.metrics.actualRevenueMinor).toBe(0);
 
     const today = new Date().toISOString().slice(0, 10);
     await saveMarketingAdSpend(ownerA, bizAId, {
@@ -289,6 +289,7 @@ describe('Global NORIVA Marketing Integrations & Delivery Platforms (Multi-Resta
     const rptAfter = await getRestaurantMarketingReport(ownerA, bizAId, { windowDays: 30 });
     expect(rptAfter.metrics.hasAdSpendData).toBe(true);
     expect(rptAfter.metrics.totalAdSpendMinor).toBe(2000);
-    expect(rptAfter.metrics.roas).toBe(3.7); // 7400 / 2000 = 3.7x
+    expect(rptAfter.metrics.roas).toBeNull();
+    expect(rptAfter.metrics.actualRevenueMinor).toBe(0);
   });
 });

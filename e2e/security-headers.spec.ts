@@ -28,23 +28,40 @@ test('framing is restricted to this origin, not forbidden outright', async ({ re
   expect(headers['content-security-policy']).not.toContain("frame-ancestors 'none'");
 });
 
-test('the CSP permits no external origin beyond the map embed', async ({ request }) => {
+test('the public menu CSP permits only explicitly allowed mapping and tracking sources', async ({ request }) => {
   const csp = (await request.get('/m/DEM001')).headers()['content-security-policy'] ?? '';
+  const policy = new Map(csp.split(';').map(directive => {
+    const [name = '', ...sources] = directive.trim().split(/\s+/);
+    return [name, sources] as const;
+  }));
+  // Assert each directive independently so extra sources (including arbitrary
+  // wildcards or unrestricted schemes) cannot slip into the marketing exception.
+  const expected: Record<string, string[]> = {
+    'default-src': ["'self'"],
+    'base-uri': ["'self'"],
+    'form-action': ["'self'"],
+    'object-src': ["'none'"],
+    'frame-ancestors': ["'self'"],
+    'frame-src': ["'self'", 'https://maps.google.com', 'https://www.google.com', 'https://www.googletagmanager.com'],
+    'script-src': ["'self'", "'unsafe-inline'", 'https://www.googletagmanager.com', 'https://www.google-analytics.com', 'https://connect.facebook.net', 'https://analytics.tiktok.com', 'https://sc-static.net', 'https://www.clarity.ms', 'https://scripts.clarity.ms'],
+    'style-src': ["'self'", "'unsafe-inline'"],
+    'img-src': ["'self'", 'data:', 'blob:', 'https://www.google-analytics.com', 'https://www.googletagmanager.com', 'https://www.googleadservices.com', 'https://googleads.g.doubleclick.net', 'https://www.facebook.com', 'https://analytics.tiktok.com', 'https://tr.snapchat.com', 'https://c.clarity.ms'],
+    'font-src': ["'self'", 'data:'],
+    'connect-src': ["'self'", 'https://www.google-analytics.com', 'https://region1.google-analytics.com', 'https://analytics.google.com', 'https://www.googletagmanager.com', 'https://www.googleadservices.com', 'https://googleads.g.doubleclick.net', 'https://www.facebook.com', 'https://connect.facebook.net', 'https://analytics.tiktok.com', 'https://tr.snapchat.com', 'https://www.clarity.ms', 'https://*.clarity.ms'],
+    'manifest-src': ["'self'"],
+    'upgrade-insecure-requests': [],
+  };
+  expect([...policy.keys()].sort()).toEqual(Object.keys(expected).sort());
+  for (const [directive, sources] of Object.entries(expected)) {
+    expect(policy.get(directive)?.slice().sort(), directive).toEqual(sources.slice().sort());
+  }
 
-  // Fonts, scripts, styles and images are all first-party. If one of these
-  // ever gains an external origin it should be a deliberate edit, not a drift.
-  expect(csp).toContain("default-src 'self'");
-  expect(csp).toContain("object-src 'none'");
-  expect(csp).toContain("base-uri 'self'");
-
-  // The one deliberate exception: the location card frames Google Maps, and
-  // only as a frame — never as a script, style, image or connection source.
-  expect(csp).toContain("frame-src 'self' https://maps.google.com https://www.google.com");
-  const otherDirectives = csp
-    .split(';')
-    .map((directive) => directive.trim())
-    .filter((directive) => !directive.startsWith('frame-src'));
-  expect(otherDirectives.join('; ')).not.toMatch(/https?:\/\//);
+  // The exception is scoped to public menus; admin should never gain the
+  // tracking script, image or connection origins.
+  const admin = (await request.get('/admin/login')).headers()['content-security-policy'] ?? '';
+  expect(admin).toContain("script-src 'self' 'unsafe-inline';");
+  expect(admin).toContain("connect-src 'self';");
+  expect(admin).not.toMatch(/https:\/\/(tracker\.metricool\.com|www\.googletagmanager\.com|www\.google-analytics\.com|connect\.facebook\.net|analytics\.tiktok\.com|www\.clarity\.ms)/);
 });
 
 test('a public profile actually renders inside a same-origin frame', async ({ page }) => {

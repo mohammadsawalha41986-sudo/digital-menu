@@ -1,3 +1,5 @@
+import { contrastRatio, readableForeground, readableOn } from './brand';
+
 /**
  * NORIVA Digital Menu V5 — Central Design Engine & 10 Premium Theme Presets.
  *
@@ -596,20 +598,43 @@ export function getNorivaV5Theme(key: unknown): NorivaV5ThemePreset | null {
 
 /**
  * Generates CSS custom properties for an active NORIVA V5 theme preset.
- * Emitted inline on the storefront root alongside `brandTokensToStyle` so
- * themes never collide across tenants and remain dynamically customizable.
+ * When `brandOverrides` are passed (from the restaurant's own stored BrandTheme),
+ * active accents & prices honor the restaurant's authentic logo palette while
+ * guaranteeing WCAG 2.2 AA contrast (`>= 4.5:1`) on the theme's page/card canvas.
  */
-export function norivaThemeCssVars(theme: NorivaV5ThemePreset | null): Record<string, string> {
+export function norivaThemeCssVars(
+  theme: NorivaV5ThemePreset | null,
+  brandOverrides?: { colorPrimary?: string | null; colorAccent?: string | null },
+): Record<string, string> {
   if (!theme) return {};
+
+  const primary = brandOverrides?.colorPrimary?.trim();
+  const useCustomBrandAccent =
+    theme.key !== 'arabian-premium' && Boolean(primary && /^#[0-9a-fA-F]{6}$/.test(primary));
+
+  const rawDockActive = useCustomBrandAccent ? primary! : theme.chrome.dockActiveBg;
+  const dockActiveBg =
+    contrastRatio(readableForeground(rawDockActive), rawDockActive) >= 4.5
+      ? rawDockActive
+      : theme.chrome.dockActiveBg;
+  const dockActiveFg = readableForeground(dockActiveBg);
+
+  const resolvedPrice = useCustomBrandAccent
+    ? readableOn(primary!, theme.colors.menuCard, 5.0)
+    : theme.colors.menuPrice;
+
   return {
+    '--v5-page': theme.colors.menuPage,
+    '--v5-card': theme.colors.menuCard,
+    '--v5-price': resolvedPrice,
     '--v5-header-bg': theme.chrome.headerBg,
     '--v5-header-fg': theme.chrome.headerFg,
     '--v5-dock-bg': theme.chrome.dockBg,
     '--v5-dock-fg': theme.chrome.dockFg,
-    '--v5-dock-active-bg': theme.chrome.dockActiveBg,
-    '--v5-dock-active-fg': theme.chrome.dockActiveFg,
-    '--v5-badge-bg': theme.chrome.badgeBg,
-    '--v5-badge-fg': theme.chrome.badgeFg,
+    '--v5-dock-active-bg': dockActiveBg,
+    '--v5-dock-active-fg': dockActiveFg,
+    '--v5-badge-bg': dockActiveBg,
+    '--v5-badge-fg': dockActiveFg,
     '--v5-border': theme.colors.colorBorder,
     '--v5-muted': theme.colors.colorMuted,
     '--v5-surface': theme.colors.colorSurface,

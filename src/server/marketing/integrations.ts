@@ -8,16 +8,17 @@ import { ValidationError } from '@/server/admin/business-service';
 import { recordAudit } from '@/server/audit/log';
 import { invalidateProfile } from '@/server/profile/cache';
 import {
-  ASAD_METRICOOL_DEFAULTS,
   isMarketingProvider,
   MARKETING_PROVIDER_META,
-  MARKETING_PROVIDERS,
+  ACTIVE_MARKETING_PROVIDERS,
+  isActiveMarketingProvider,
   validateMarketingIdentifier,
   validateOfficialScriptUrl,
   type MarketingProvider,
   type VerificationStatus,
 } from '@/lib/marketing-integrations';
 import { estimateChannelPricing } from '@/lib/channel-pricing';
+import { isNonFinancialMarketing, marketingReportRoas } from '@/lib/asad-marketing-report';
 import { Prisma } from '@/generated/prisma/client';
 
 const BUSINESS_SCOPE = '__business__';
@@ -73,7 +74,7 @@ export async function getMarketingIntegrationsWorkspace(
     byScopeAndProvider.set(`${cfg.scopeKey}:${cfg.provider}`, cfg);
   }
 
-  const providers = MARKETING_PROVIDERS.map((provider) => {
+  const providers = ACTIVE_MARKETING_PROVIDERS.map((provider) => {
     const meta = MARKETING_PROVIDER_META[provider];
     const scopeKey = effectiveBranchId ?? BUSINESS_SCOPE;
     const direct = byScopeAndProvider.get(`${scopeKey}:${provider}`);
@@ -84,8 +85,6 @@ export async function getMarketingIntegrationsWorkspace(
       (k) => !(process.env[k] && process.env[k]!.trim().length > 0),
     );
 
-    // Asad's Metricool defaults apply STRICTLY to DG9PP1 only — NEVER reused for any other restaurant.
-    const isAsadMetricool = business.publicId === ASAD_METRICOOL_DEFAULTS.publicId && provider === 'metricool';
     const { trackingIdPattern: _trackingIdPattern, ...serializableMeta } = meta;
     void _trackingIdPattern;
 
@@ -94,8 +93,8 @@ export async function getMarketingIntegrationsWorkspace(
       meta: serializableMeta,
       hasDirectScopeConfig: Boolean(direct),
       isEnabled: row?.isEnabled ?? false,
-      brandId: row?.brandId ?? (isAsadMetricool ? ASAD_METRICOOL_DEFAULTS.brandId : ''),
-      trackingId: row?.trackingId ?? (isAsadMetricool ? ASAD_METRICOOL_DEFAULTS.trackingHash : ''),
+      brandId: row?.brandId ?? '',
+      trackingId: row?.trackingId ?? '',
       secondaryId: row?.secondaryId ?? '',
       scriptUrl: row?.scriptUrl ?? meta.officialScriptUrl ?? '',
       consentRequired: row?.consentRequired ?? true,
@@ -149,7 +148,7 @@ export async function saveMarketingIntegration(
   },
 ) {
   const context = await requireTenantContext(user, businessId, 'MANAGER');
-  if (!isMarketingProvider(input.provider)) {
+  if (!isMarketingProvider(input.provider) || !isActiveMarketingProvider(input.provider)) {
     throw new ValidationError('مزود التسويق أو التتبع غير مدعوم.');
   }
   const provider: MarketingProvider = input.provider;
@@ -185,15 +184,6 @@ export async function saveMarketingIntegration(
     select: { publicId: true },
   });
   if (!business) throw new TenantAccessError();
-
-  // Protect against accidental reuse of Asad's Metricool hash on another restaurant
-  if (
-    provider === 'metricool' &&
-    trimmedTracking === ASAD_METRICOOL_DEFAULTS.trackingHash &&
-    business.publicId !== ASAD_METRICOOL_DEFAULTS.publicId
-  ) {
-    throw new ValidationError('لا يُسمح بإعادة استخدام رمز تتبع Metricool الخاص بمطعم آخر؛ أدخل الرمز الخاص بهذا المطعم.');
-  }
 
   const nextStatus: VerificationStatus = trimmedTracking ? 'CONFIGURED' : 'UNCONFIGURED';
 
@@ -255,7 +245,7 @@ export async function verifyMarketingIntegration(
   requestedBranchId?: string | null,
 ) {
   const context = await requireTenantContext(user, businessId, 'MANAGER');
-  if (!isMarketingProvider(providerInput)) {
+  if (!isMarketingProvider(providerInput) || !isActiveMarketingProvider(providerInput)) {
     throw new ValidationError('مزود التتبع غير مدعوم.');
   }
   const provider: MarketingProvider = providerInput;
@@ -314,20 +304,20 @@ export async function verifyMarketingIntegration(
     await prisma.marketingIntegration.update({
       where: { id: existing.id },
       data: {
-        verificationStatus: existing.isEnabled ? 'VERIFIED' : 'CONFIGURED',
-        verifiedAt: existing.isEnabled ? now : null,
+        verificationStatus: 'CONFIGURED',
+        verifiedAt: null,
         lastCheckedAt: now,
         verificationEvidence: {
-          mode: 'meta_tag_emitted',
+          mode: 'meta_tag_configured',
           metaTag: `<meta name="google-site-verification" content="${existing.trackingId}" />`,
           checkedAt: now.toISOString(),
         },
       },
     });
     return {
-      status: existing.isEnabled ? 'VERIFIED' : 'CONFIGURED',
+      status: 'CONFIGURED',
       summary: existing.isEnabled
-        ? 'تم التحقق: وسم google-site-verification مفعّل ويُعرض في ترويسة المنيو العام.'
+        ? 'تم إعداد وسم الملكية؛ يلزم التحقق من الملكية داخل Search Console.'
         : 'الوسم محفوظ؛ فعّل التكامل ليظهر في ترويسة المنيو.',
     };
   }
@@ -345,7 +335,10 @@ export async function verifyMarketingIntegration(
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 5000);
-      const response = await fetch(probeUrl, { method: 'HEAD', signal: controller.signal });
+      // Validate even stored URLs before a network probe, and never follow redirects.
+      const safeProbeUrl = validateOfficialScriptUrl(provider, probeUrl);
+      if (!safeProbeUrl) throw new Error('No official probe URL');
+      const response = await fetch(safeProbeUrl, { method: 'HEAD', redirect: 'error', signal: controller.signal });
       clearTimeout(timeout);
       httpStatus = response.status;
       scriptReachable = response.status >= 200 && response.status < 400;
@@ -354,18 +347,18 @@ export async function verifyMarketingIntegration(
     }
   }
 
-  const nextStatus: VerificationStatus = existing.isEnabled && scriptReachable ? 'VERIFIED' : 'CONFIGURED';
+  const nextStatus: VerificationStatus = 'CONFIGURED';
   const summary = !existing.isEnabled
     ? 'التكامل معطّل حالياً؛ فعّله ثم أعد التحقق.'
     : scriptReachable
-      ? `تم التحقق الفعلي: السكربت الرسمي (${probeUrl}) استجاب بالحالة HTTP ${httpStatus}.`
+      ? `استجاب السكربت الرسمي (${probeUrl}) بالحالة HTTP ${httpStatus}؛ يلزم اختبار وصول الأحداث داخل حساب المزود.`
       : `الإعداد محفوظ وصحيح الصيغة، لكن تعذر الوصول المباشر للسكربت (${probeError ?? `HTTP ${httpStatus}`}).`;
 
   await prisma.marketingIntegration.update({
     where: { id: existing.id },
     data: {
       verificationStatus: nextStatus,
-      verifiedAt: nextStatus === 'VERIFIED' ? now : existing.verifiedAt,
+      verifiedAt: null,
       lastCheckedAt: now,
       verificationEvidence: { probeUrl, scriptReachable, httpStatus, probeError, checkedAt: now.toISOString() },
     },
@@ -400,6 +393,9 @@ export async function saveMarketingAdSpend(
   const context = await requireTenantContext(user, businessId, 'MANAGER');
   const effectiveBranchId = input.branchId || null;
 
+  if (input.provider.trim().toLowerCase() === 'metricool') {
+    throw new ValidationError('مزود التسويق غير مدعوم.');
+  }
   const campaignName = input.campaignName.trim();
   if (!campaignName) throw new ValidationError('يرجى إدخال اسم الحملة الإعلانية.');
 
@@ -487,14 +483,19 @@ export async function getRestaurantMarketingReport(
       where: { id: effectiveBranchId, businessId: context.businessId, deletedAt: null },
       select: { key: true },
     });
-    branchKey = branch?.key ?? null;
+    if (!branch) throw new TenantAccessError('الفرع غير موجود.');
+    branchKey = branch.key;
   }
 
-  const [business, events, channelClicks, orders, adSpends, channelListings, integrations] = await Promise.all([
-    prisma.business.findUnique({
-      where: { id: context.businessId },
-      select: { id: true, publicId: true, nameAr: true, nameEn: true, currency: true },
-    }),
+  const business = await prisma.business.findUnique({
+    where: { id: context.businessId },
+    select: { id: true, publicId: true, nameAr: true, nameEn: true, currency: true },
+  });
+  if (!business) throw new TenantAccessError();
+  const nonFinancialMarketing = isNonFinancialMarketing(business.publicId);
+
+  // Marketing must not read order or channel financial records for any restaurant.
+  const [events, channelClicks, orders, adSpends, channelListings, integrations] = await Promise.all([
     prisma.analyticsEvent.findMany({
       where: {
         businessId: context.businessId,
@@ -524,7 +525,7 @@ export async function getRestaurantMarketingReport(
         visitorHash: true,
       },
     }),
-    prisma.customerOrder.findMany({
+    nonFinancialMarketing ? Promise.resolve([]) : prisma.customerOrder.findMany({
       where: {
         businessId: context.businessId,
         createdAt: { gte: since },
@@ -545,7 +546,7 @@ export async function getRestaurantMarketingReport(
       },
       select: { provider: true, campaignName: true, utmCampaign: true, spendMinor: true },
     }),
-    prisma.channelListing.findMany({
+    nonFinancialMarketing ? Promise.resolve([]) : prisma.channelListing.findMany({
       where: { item: { businessId: context.businessId } },
       include: { item: { select: { costMinor: true } } },
     }),
@@ -553,12 +554,11 @@ export async function getRestaurantMarketingReport(
       where: {
         businessId: context.businessId,
         scopeKey: effectiveBranchId ? { in: [BUSINESS_SCOPE, effectiveBranchId] } : BUSINESS_SCOPE,
+        provider: { in: [...ACTIVE_MARKETING_PROVIDERS] },
       },
       select: { provider: true, isEnabled: true, verificationStatus: true, brandId: true, trackingId: true },
     }),
   ]);
-
-  if (!business) throw new TenantAccessError();
 
   let menuVisits = 0;
   const uniqueVisitorsSet = new Set<string>();
@@ -628,7 +628,7 @@ export async function getRestaurantMarketingReport(
   }
 
   const confirmedOrders = orders.filter((o) => o.status !== 'CANCELLED');
-  const cancelledOrdersCount = orders.length - confirmedOrders.length;
+  const cancelledOrdersCount = orders.filter((o) => o.status === 'CANCELLED').length;
   const actualRevenueMinor = confirmedOrders.reduce((s, o) => s + o.totalMinor, 0);
   const averageOrderValueMinor =
     confirmedOrders.length > 0 ? Math.round(actualRevenueMinor / confirmedOrders.length) : null;
@@ -636,10 +636,7 @@ export async function getRestaurantMarketingReport(
     menuVisits > 0 ? Math.round((confirmedOrders.length / menuVisits) * 10000) / 100 : null;
 
   const totalAdSpendMinor = adSpends.reduce((s, a) => s + a.spendMinor, 0);
-  const roas =
-    totalAdSpendMinor > 0 && actualRevenueMinor > 0
-      ? Math.round((actualRevenueMinor / totalAdSpendMinor) * 100) / 100
-      : null;
+  const roas = marketingReportRoas(business.publicId, actualRevenueMinor, totalAdSpendMinor);
 
   const channelUnitEconomicsMap = new Map<
     string,
@@ -731,6 +728,7 @@ export async function getRestaurantMarketingReport(
   return {
     business,
     windowDays,
+    nonFinancialMarketing,
     metrics: {
       menuVisits,
       uniqueVisitors: uniqueVisitorsSet.size,
@@ -756,7 +754,7 @@ export async function getRestaurantMarketingReport(
     utmCampaigns: Array.from(utmCampaigns.values())
       .sort((a, b) => b.visits + b.deliveryClicks - (a.visits + a.deliveryClicks))
       .slice(0, 20),
-    channelEconomics: Array.from(channelUnitEconomicsMap.values()).sort(
+    channelEconomics: nonFinancialMarketing ? [] : Array.from(channelUnitEconomicsMap.values()).sort(
       (a, b) => b.confirmedRevenueMinor - a.confirmedRevenueMinor || b.outboundClicks - a.outboundClicks,
     ),
     integrationsSummary: {
@@ -804,6 +802,8 @@ export async function getCentralizedMarketingHub(user: AuthenticatedUser, window
         ).map((m) => m.business);
 
   const businessIds = businesses.map((b) => b.id);
+  const asadIds = businesses.filter((b) => isNonFinancialMarketing(b.publicId)).map((b) => b.id);
+  const otherIds = businessIds.filter((id) => !asadIds.includes(id));
   if (businessIds.length === 0) {
     return {
       windowDays,
@@ -825,7 +825,7 @@ export async function getCentralizedMarketingHub(user: AuthenticatedUser, window
 
   const [integrations, eventCounts, clickCounts, orders, adSpends] = await Promise.all([
     prisma.marketingIntegration.findMany({
-      where: { businessId: { in: businessIds }, isEnabled: true },
+      where: { businessId: { in: businessIds }, isEnabled: true, provider: { in: [...ACTIVE_MARKETING_PROVIDERS] } },
       select: { businessId: true, provider: true, verificationStatus: true, brandId: true },
     }),
     prisma.analyticsEvent.groupBy({
@@ -838,9 +838,9 @@ export async function getCentralizedMarketingHub(user: AuthenticatedUser, window
       where: { businessId: { in: businessIds }, createdAt: { gte: since } },
       _count: { id: true },
     }),
-    prisma.customerOrder.groupBy({
+    otherIds.length === 0 ? Promise.resolve([]) : prisma.customerOrder.groupBy({
       by: ['businessId'],
-      where: { businessId: { in: businessIds }, createdAt: { gte: since }, status: { not: 'CANCELLED' } },
+      where: { createdAt: { gte: since }, businessId: { in: otherIds }, status: { not: 'CANCELLED' } },
       _count: { id: true },
       _sum: { totalMinor: true },
     }),
@@ -871,14 +871,12 @@ export async function getCentralizedMarketingHub(user: AuthenticatedUser, window
     const deliveryClicks = clicksMap.get(b.id) ?? 0;
     const ord = ordersMap.get(b.id) ?? { count: 0, revenueMinor: 0 };
     const adSpendMinor = spendMap.get(b.id) ?? 0;
-    const roas =
-      adSpendMinor > 0 && ord.revenueMinor > 0
-        ? Math.round((ord.revenueMinor / adSpendMinor) * 100) / 100
-        : null;
+    const roas = marketingReportRoas(b.publicId, ord.revenueMinor, adSpendMinor);
 
     return {
       businessId: b.id,
       publicId: b.publicId,
+      nonFinancialMarketing: isNonFinancialMarketing(b.publicId),
       nameAr: b.nameAr,
       nameEn: b.nameEn,
       currency: b.currency,
@@ -917,7 +915,8 @@ export async function getCentralizedMarketingHub(user: AuthenticatedUser, window
       confirmedOrders: rows.reduce((s, r) => s + r.confirmedOrders, 0),
       actualRevenueMinor: totalRevenue,
       adSpendMinor: totalSpend,
-      roas: totalSpend > 0 && totalRevenue > 0 ? Math.round((totalRevenue / totalSpend) * 100) / 100 : null,
+      // Never combine Asad's ad spend and other restaurants' revenue into ROAS.
+      roas: asadIds.length === 0 && totalSpend > 0 && totalRevenue > 0 ? Math.round((totalRevenue / totalSpend) * 100) / 100 : null,
     },
     rows,
   };

@@ -140,21 +140,13 @@ for (const lang of ['ar', 'en'] as const) {
           expect(rows[0], `${label}: first row`).toHaveLength(Math.min(section.count, columns));
           rows.slice(0, -1).forEach((row, index) => expect(row, `${label}: row ${index + 1} is full`).toHaveLength(columns));
 
-          const last = rows[rows.length - 1]!;
           const rowCards = new Set<string>();
           if (columns === 1) {
             for (const card of section.cards) rowCards.add(card.id);
-          } else if (last.length === 1) {
-            // A lone last card spans two columns (the whole row in a two-column grid).
-            const card = last[0]!;
-            const expected = columns === 2 ? section.gridWidth : 2 * track + section.gap;
-            expect(Math.abs(card.box.width - expected), `${label}: lone last card spans`).toBeLessThanOrEqual(2);
-            rowCards.add(card.id);
-          } else {
-            // A last row of two or three keeps regular cards.
-            for (const card of last) {
-              expect(Math.abs(card.box.width - track), `${label}: last-row card is regular`).toBeLessThanOrEqual(2);
-            }
+          }
+          // Regression: every grid card keeps its track width, including the last.
+          for (const card of section.cards) {
+            expect(Math.abs(card.box.width - track), `${label}: regular card width`).toBeLessThanOrEqual(2);
           }
 
           for (const card of section.cards) {
@@ -215,6 +207,9 @@ for (const lang of ['ar', 'en'] as const) {
           // Photo beside the body at every width, never stacked above it.
           expect(sideBySide(lead.lead!, lead.body!), 'featured lead is horizontal').toBe(true);
           expect(lead.box.height, 'featured lead is compact').toBeLessThanOrEqual(maxRowHeight(lead.contentWidth));
+          if (width >= 1024) {
+            expect(lead.box.width, 'featured lead is capped at 48rem').toBeLessThanOrEqual(769);
+          }
         });
       }
     });

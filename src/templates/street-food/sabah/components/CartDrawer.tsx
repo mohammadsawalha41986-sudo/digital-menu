@@ -33,6 +33,7 @@ interface CartDrawerProps {
   onOpenDish?: (dish: MenuItem) => void;
   /** The menu's public id: orders sent from the cart are recorded for the restaurant under it. */
   publicId?: string;
+  preview?: boolean;
   requiresBranch?: boolean;
   checkoutScope?: { branchKey?: string; menuKey?: string };
 }
@@ -48,6 +49,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onQuickAdd,
   onOpenDish,
   publicId,
+  preview = false,
   checkoutScope,
   requiresBranch = false,
 }) => {
@@ -155,7 +157,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   };
 
   const handleSendWhatsAppOrder = () => {
-    if (cart.length === 0 || sentRef.current) return;
+    if (preview || cart.length === 0 || sentRef.current) return;
     if (!canSend) {
       setShowErrors(true);
       return;
@@ -691,7 +693,7 @@ ${noteInfo}
             {cart.length > 0 && (
               <div className="p-4 sm:p-5 bg-stone-950 border-t border-emerald-950 space-y-3">
                 
-                {directPolicy && publicId ? <DirectCheckout ar={isAr} policy={directPolicy}
+                {!preview && directPolicy && publicId ? <DirectCheckout ar={isAr} policy={directPolicy}
                   scope={{ ...checkoutScope, publicId, direct: true, orderType, ...(isDelivery && location ? { location } : {}),
                     items: cart.map(({ item, quantity, choices, notes }) => ({
                       code: item.id, quantity, notes, selections: Object.fromEntries((choices ?? []).map(({ group, options }) => [
@@ -741,8 +743,9 @@ ${noteInfo}
 
                 {/* Send WhatsApp Order Button with Motion */}
 
-                {requiresBranch && <p role="status">{isAr ? 'اختر الفرع من أعلى المنيو لإرسال الطلب.' : 'Choose a branch at the top of the menu to place your order.'}</p>}
-                {!directPolicy && !requiresBranch && RESTAURANT_INFO.whatsappNumber ? (
+                {preview && <p role="status" className="text-center text-amber-300">{isAr ? 'معاينة فقط — لن يُرسل أي طلب.' : 'Preview only — no orders will be sent.'}</p>}
+                {!preview && requiresBranch && <p role="status">{isAr ? 'اختر الفرع من أعلى المنيو لإرسال الطلب.' : 'Choose a branch at the top of the menu to place your order.'}</p>}
+                {!preview && !directPolicy && !requiresBranch && RESTAURANT_INFO.whatsappNumber ? (
                 <motion.button
                   data-event="contact_whatsapp"
                   whileHover={{ scale: 1.02 }}

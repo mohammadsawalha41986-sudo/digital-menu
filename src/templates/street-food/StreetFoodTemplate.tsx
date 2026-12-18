@@ -1,4 +1,5 @@
 import SabahApp from './sabah/SabahApp';
+import { resolveStorefrontPreset } from './sabah/storefront-presets';
 import { readStorefrontConfig } from './sabah/storefront-config';
 import { profileToSabah } from './profile-to-sabah';
 import { renderQr } from '@/server/qr/service';
@@ -23,11 +24,11 @@ const IMAGE_LAYOUTS: Record<string, 'grid' | 'list' | 'large'> = { a: 'grid', b:
  * address, dishes, hero slides, QR code) comes from the profile through
  * `profileToSabah`; none is read from the reference fixture.
  */
-export function StreetFoodTemplate({ profile, locale }: TemplateRenderProps) {
-  return <StreetFoodWithQr profile={profile} locale={locale} />;
+export function StreetFoodTemplate({ profile, locale, preview }: TemplateRenderProps) {
+  return <StreetFoodWithQr profile={profile} locale={locale} preview={preview} />;
 }
 
-async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; locale: Locale }) {
+async function StreetFoodWithQr({ profile, locale, preview }: { profile: PublicProfile; locale: Locale; preview?: boolean }) {
   const { restaurantInfo, menuCategories, menuItems, logoUrl, welcome, slides, offers, heroIntervalMs, offersSort, offersRefreshAt } =
     profileToSabah(profile);
 
@@ -38,6 +39,8 @@ async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; l
     .then((qr) => `data:image/svg+xml;utf8,${encodeURIComponent(qr.svg)}`)
     .catch(() => null);
 
+  const storefrontConfig = readStorefrontConfig(profile.brand.storefrontConfig);
+  const preset = resolveStorefrontPreset(storefrontConfig.preset);
   return (
     <SabahApp
       restaurantInfo={restaurantInfo}
@@ -47,9 +50,10 @@ async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; l
       welcome={welcome}
       slides={slides}
       qrDataUri={qrDataUri}
-      imageLayout={IMAGE_LAYOUTS[profile.variantKey] ?? 'grid'}
+      imageLayout={storefrontConfig.usePresetLayout && preset.key !== 'classic' ? preset.layout : IMAGE_LAYOUTS[profile.variantKey] ?? 'grid'}
       initialLang={locale}
       publicId={profile.publicId}
+      preview={preview}
       branchKey={profile.activeBranchKey ?? undefined}
       branches={profile.branches.map(({ key, nameAr, nameEn, directOrdering }) => ({ key, nameAr, nameEn, directOrdering }))}
       menuKey={profile.activeMenuKey ?? undefined}
@@ -58,7 +62,7 @@ async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; l
       offers={offers}
       sectionOrder={profile.brand.sectionOrder}
       offersInsideMenu={profile.brand.offersInsideMenu ?? true}
-      storefrontConfig={readStorefrontConfig(profile.brand.storefrontConfig)}
+      storefrontConfig={storefrontConfig}
       heroEffect={profile.brand.heroEffect}
       heroIntervalMs={heroIntervalMs}
       offersSort={offersSort}
@@ -71,6 +75,10 @@ async function StreetFoodWithQr({ profile, locale }: { profile: PublicProfile; l
         page: Boolean(profile.brand.menuPage),
         card: Boolean(profile.brand.menuCard),
         price: Boolean(profile.brand.menuPrice),
+      }}
+      brandColors={{
+        colorPrimary: profile.brand.colorPrimary,
+        colorAccent: profile.brand.colorAccent,
       }}
       deliveryChannels={profile.deliveryChannels ?? []}
     />

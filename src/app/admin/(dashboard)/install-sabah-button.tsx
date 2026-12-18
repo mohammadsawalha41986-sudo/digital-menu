@@ -49,10 +49,10 @@ export function InstallSabahButton({ installed }: { installed: boolean }) {
     return (
       <div className="install-sabah install-sabah--done">
         <p className="install-sabah__message">
-          <strong>Sabah El Lail demo is installed.</strong>{' '}
+          <strong>Sabah El Lail menu is available.</strong>{' '}
           {message ?? (
             <>
-              Open <Link href="/m/SBH001">/m/SBH001</Link> to see the Street Food template end-to-end.
+              Open <Link href="/m/SBH001">/m/SBH001</Link> to view the current published menu.
             </>
           )}
         </p>

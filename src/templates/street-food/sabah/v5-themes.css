@@ -6,18 +6,30 @@
  * restaurants without a V5 theme remain 100% untouched unless opted in.
  * ========================================================================== */
 
+.sf-root[data-v5-theme]:not([data-custom-page]) {
+  --brand-menu-page: var(--v5-page);
+}
+
+.sf-root[data-v5-theme]:not([data-custom-card]) {
+  --brand-menu-card: var(--v5-card);
+}
+
+.sf-root[data-v5-theme]:not([data-custom-price]) {
+  --brand-menu-price: var(--v5-price);
+}
+
 .sf-root[data-v5-theme] {
-  background-color: var(--brand-menu-page, var(--brand-color-background, #f8f9fb));
+  background-color: var(--brand-menu-page, var(--v5-page, #f8f9fb));
   color: var(--brand-color-text, #16181a);
   font-family: var(--brand-font-body);
 }
 
 .sf-root[data-v5-theme][data-menu-tone='light'] {
-  color: var(--brand-color-text, #16181a);
+  color: #0f172a;
 }
 
 .sf-root[data-v5-theme][data-menu-tone='dark'] {
-  color: var(--brand-color-text, #f8fafc);
+  color: #f8fafc;
 }
 
 /* Header & Footer inherit theme chrome tokens cleanly (overrides light-tone page ink on dark headers) */

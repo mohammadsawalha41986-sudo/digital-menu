@@ -19,7 +19,7 @@ interface MenuItemCardProps {
    * is a featured dish, drawn as a horizontal card at every width.
    *
    * Any card becomes horizontal (photo beside the text) when it sits in a
-   * row cell (sabah.css, `.sf-row` and the grid's last lone card); the
+   * row cell (sabah.css, `.sf-row` or the narrowest grid); the
    * `sf-card__*` classes are the hooks those styles use.
    */
   size?: 'regular' | 'large' | 'wide';
@@ -123,7 +123,7 @@ export const MenuItemCard: React.FC<MenuItemCardProps> = ({
             ) : null}
             {item.isPopular && !item.isOffer && (
               <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-950/90 text-emerald-300 border border-emerald-500/50 shadow">
-                {isAr ? 'الأكثر طلباً' : 'Bestseller'}
+                {isAr ? 'طبق مميز' : 'Featured'}
               </span>
             )}
           </div>

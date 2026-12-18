@@ -297,6 +297,24 @@ test.describe('a new restaurant, start to finish', () => {
     await expect(hero.locator('[data-banner]')).toHaveCount(1);
 
     const banner = hero.locator('[data-banner]').first();
+    // An uncaptioned original poster must not be cropped or obscured.
+    const preview = await page.context().newPage();
+    try {
+      for (const width of [390, 1440]) {
+        await preview.setViewportSize({ width, height: 900 });
+        await preview.goto(`/admin/preview/${businessId}?lang=ar`);
+        const artwork = preview.locator('[data-hero-artwork]');
+        await expect(artwork).toBeVisible();
+        await expect(artwork.locator('.sf-hero-img')).toHaveCSS('object-fit', 'contain');
+        const image = await artwork.locator('.sf-hero-img').boundingBox();
+        const card = await artwork.locator('.sf-hero-overlay').boundingBox();
+        expect(image).not.toBeNull();
+        expect(card).not.toBeNull();
+        expect(card!.y).toBeGreaterThanOrEqual(image!.y + image!.height - 2);
+      }
+    } finally {
+      await preview.close();
+    }
     await banner.getByLabel('العنوان · Heading (AR)').fill('عرض الغداء');
     await banner.getByLabel('نص الزر · Button (AR)').fill('شاهد المنيو');
     await banner.getByLabel('رابط الزر · Button link').fill('#menu-section');

@@ -27,7 +27,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     select: {
       publicId: true,
       updatedAt: true,
-      branches: { where: { isActive: true }, select: { key: true } },
+      branches: {
+        where: {
+          isActive: true,
+          deletedAt: null,
+          OR: [
+            { workspaceBusinessId: null },
+            { legacyMenuFallback: true, workspaceBusiness: { status: 'DRAFT' } },
+          ],
+        },
+        select: { key: true },
+      },
     },
   });
 
@@ -52,6 +62,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: business.updatedAt,
       changeFrequency: 'weekly' as const,
       priority: 0.6,
+      alternates: { languages: { ar: `${url}/b/${branch.key}?lang=ar`, en: `${url}/b/${branch.key}?lang=en` } },
     }));
 
     return [entry, ...branchEntries];

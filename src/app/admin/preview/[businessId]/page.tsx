@@ -3,7 +3,7 @@ import { getCurrentUser } from '@/server/auth/current-user';
 import { requireTenantContext, TenantAccessError } from '@/server/tenancy/context';
 import { getProfileForPreview } from '@/server/profile/repository';
 import { renderProfile, type SearchParams } from '@/server/profile/render';
-import { withPreviewTheme } from '@/server/profile/preview-theme';
+import { withPreviewTheme, withPreviewStorefront } from '@/server/profile/preview-theme';
 import { prisma } from '@/server/db/client';
 import { buildSnapshotFromPreset, parseVisualStudioSnapshot } from '@/server/admin/visual-studio';
 import { isNorivaV5ThemeKey } from '@/design/noriva-v5-themes';
@@ -15,8 +15,8 @@ export const dynamic = 'force-dynamic';
  * The builder's preview surface.
  *
  * Renders the real profile through the real render path with staff-only preview
- * overrides (`?draft=1`, `?v5Theme=`, `?previewTone=light|dark`) so operators can
- * inspect unpublished drafts and all 10 NORIVA V5 themes before publishing.
+ * overrides (`?preset=`, `?draft=1`, `?v5Theme=`, `?previewTone=light|dark`) so
+ * operators can inspect unpublished drafts and all 10 NORIVA V5 themes safely.
  */
 export default async function BuilderPreviewPage({
   params,
@@ -53,7 +53,11 @@ export default async function BuilderPreviewPage({
       ? resolved.previewTone
       : null;
 
-  let previewProfile = withPreviewTheme(profile, themeKey, layoutKey);
+  let previewProfile = withPreviewStorefront(
+    withPreviewTheme(profile, themeKey, layoutKey),
+    typeof resolved.preset === 'string' ? resolved.preset : null,
+    typeof resolved.recommended === 'string' ? resolved.recommended : null,
+  );
 
   // Staff-only Visual Studio Draft overlay (`?draft=1`): NEVER visible on `/m/*`.
   if (wantDraft) {

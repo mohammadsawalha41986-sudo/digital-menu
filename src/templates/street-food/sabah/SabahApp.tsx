@@ -90,6 +90,7 @@ export interface SabahAppProps {
   customColors?: { page: boolean; card: boolean; price: boolean };
   /** The restaurant's permanent id; it scopes the visitor's cart. */
   publicId?: string;
+  preview?: boolean;
   branchKey?: string;
   branches?: { key: string; nameAr: string; nameEn: string | null; directOrdering?: boolean }[];
   menuKey?: string;
@@ -111,6 +112,7 @@ export interface SabahAppProps {
   heroIntervalMs?: number;
   dishEffect?: string;
   backgroundStyle?: string;
+  brandColors?: { colorPrimary?: string | null; colorAccent?: string | null };
   deliveryChannels?: PublicDeliveryChannel[];
 }
 
@@ -125,6 +127,7 @@ export default function App({
   qrDataUri = null,
   imageLayout = 'grid',
   publicId,
+  preview = false,
   branchKey,
   branches,
   menuKey,
@@ -143,6 +146,7 @@ export default function App({
   tone = 'dark',
   imageShape = 'landscape',
   customColors = { page: false, card: false, price: false },
+  brandColors,
   deliveryChannels = [],
 }: SabahAppProps = {}) {
   const BASE_INFO: RestaurantInfo = restaurantInfo ?? DEFAULT_INFO;
@@ -184,7 +188,7 @@ export default function App({
   const hasDirectBranches = branches?.some(({ directOrdering }) => directOrdering) ?? false;
   const requiresBranch = hasDirectBranches && !branchKey;
   const isAsad = publicId === ASAD_MENU_ID;
-  const catalogueNavigation = isAsad || Boolean(categoryPage || itemPage);
+  const catalogueNavigation = !preview && (isAsad || Boolean(categoryPage || itemPage));
   const hasStorefront = Boolean(publicId);
   const baseCategories = menuCategories ?? DEFAULT_CATEGORIES;
   const MENU_ITEMS: MenuItem[] = menuItems ?? DEFAULT_ITEMS;
@@ -211,7 +215,7 @@ export default function App({
   }).toString();
   const homePath = branchKey ? `/b/${encodeURIComponent(branchKey)}` : menuKey ? `/menu/${encodeURIComponent(menuKey)}` : '';
   const homeHref = `${catalogueRoot}${homePath}?lang=${lang}`;
-  const categoryHref = (id: string) => baseCategories.some((category) => category.id === id)
+  const categoryHref = (id: string) => !preview && baseCategories.some((category) => category.id === id)
     ? `${catalogueRoot}/category/${encodeURIComponent(id)}?${contextQuery}` : undefined;
   const itemHref = (code: string) => `${catalogueRoot}/item/${encodeURIComponent(code)}?${contextQuery}`;
   const currentCategory = baseCategories.find(({ id }) => id === (categoryPage ?? detailItem?.categoryId));
@@ -312,9 +316,13 @@ export default function App({
   // Cart state
   // One cart per restaurant, read without disturbing hydration.
   const cartKey = cartStorageKey(publicId ?? 'reference');
-  const storedCart = useSyncExternalStore(subscribeToCart, () => getCart(cartKey), getServerCart);
-  const setCart = (update: CartItem[] | ((previous: CartItem[]) => CartItem[])) =>
-    writeCart(cartKey, typeof update === 'function' ? update : () => update);
+  const visitorCart = useSyncExternalStore(subscribeToCart, () => getCart(cartKey), getServerCart);
+  const [previewCart, setPreviewCart] = useState<CartItem[]>([]);
+  const storedCart = preview ? previewCart : visitorCart;
+  const setCart = (update: CartItem[] | ((previous: CartItem[]) => CartItem[])) => {
+    if (preview) setPreviewCart(update);
+    else writeCart(cartKey, typeof update === 'function' ? update : () => update);
+  };
 
   // A stored cart can outlive the menu it came from: a dish removed, marked
   // unavailable or repriced since. Those lines are dropped rather than sent
@@ -721,7 +729,7 @@ export default function App({
                 >
                   {/* Category Header with Scroll Reveal */}
                   {/* The title takes the room it needs and wraps; the switch keeps its own size beside it. */}
-                  <div className="flex items-end justify-between gap-x-3 gap-y-2 pb-2.5 sm:pb-3.5 border-b border-emerald-950/80">
+                  <div className="sf-category-heading flex items-end justify-between gap-x-3 gap-y-2 pb-2.5 sm:pb-3.5 border-b border-emerald-950/80">
                     <div className="min-w-0 flex-1">
                       {!categoryPage && <div className="flex items-baseline gap-2">
                         <span aria-hidden="true" className="w-2.5 h-2.5 shrink-0 self-center rounded-full bg-emerald-500 shadow-md shadow-emerald-500/50" />
@@ -835,12 +843,13 @@ export default function App({
       data-category-directory={hasStorefront ? '' : undefined}
       data-menu-tone={effectiveTone}
       data-image-shape={imageShape}
+      data-storefront-preset={storefrontConfig.preset}
       data-dish-effect={dishEffect}
       data-background={backgroundStyle}
       data-custom-page={customColors.page ? '' : undefined}
       data-custom-card={customColors.card ? '' : undefined}
       data-custom-price={customColors.price ? '' : undefined}
-      style={norivaThemeCssVars(v5Theme) as React.CSSProperties}
+      style={norivaThemeCssVars(v5Theme, brandColors) as React.CSSProperties}
     >
       {/* Entrance animations start hidden and are revealed by script. With
           scripting off, reveal everything at once so the menu is still read. */}
@@ -856,7 +865,7 @@ export default function App({
         branchSelector={(hasDirectBranches || ((isAsad || Boolean(v5Theme)) && storefrontConfig.branchSelection)) && branches?.length && !cloudKitchenMode ? (
           <label className="asad-branch-select">
             {isAr ? 'الفرع' : 'Branch'}
-            <select disabled={!controlsReady} value={branchKey ?? ''} onChange={(event) => {
+            <select disabled={preview || !controlsReady} value={branchKey ?? ''} onChange={(event) => {
               const key = event.target.value;
               const path = key ? `/b/${encodeURIComponent(key)}` : '';
               router.push(`${catalogueRoot}${path}?lang=${lang}`);
@@ -915,7 +924,7 @@ export default function App({
       </main>
 
       {/* Offers sign-up, when the restaurant collects it. */}
-      {publicId && RESTAURANT_INFO.offersSignup ? (
+      {!preview && publicId && RESTAURANT_INFO.offersSignup ? (
         <OffersSignup
           lang={lang}
           publicId={publicId}
@@ -928,7 +937,7 @@ export default function App({
       <Footer
         lang={lang}
         topHref={categoryPage || detailItem ? '#asad-home' : undefined}
-        categoryHref={isAsad ? (id) => categoryHref(id) ?? `${homeHref}#${encodeURIComponent(id)}` : undefined}
+        categoryHref={isAsad && !preview ? (id) => categoryHref(id) ?? `${homeHref}#${encodeURIComponent(id)}` : undefined}
         onOpenQr={() => {
           if (!cloudKitchenMode) setIsQrOpen(true);
         }}
@@ -1091,6 +1100,7 @@ export default function App({
         onQuickAdd={quickAdd}
         onOpenDish={openSuggested}
         publicId={publicId}
+        preview={preview}
         requiresBranch={requiresBranch}
         checkoutScope={hasStorefront && (branchKey || catalogueNavigation) ? { branchKey, menuKey } : undefined}
       />
@@ -1102,7 +1112,7 @@ export default function App({
       />
 
       {/* Offers to install the menu as an app on the visitor's device. */}
-      {publicId ? (
+      {!preview && publicId ? (
         <InstallPrompt
           lang={lang}
           publicId={publicId}

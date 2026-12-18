@@ -52,7 +52,7 @@ export default async function BusinessMarketingIntegrationsPage({
             مركز التسويق والتكاملات · Marketing Integrations &amp; Attribution
           </h1>
           <p className="admin__subtitle">
-            {workspace.business.nameAr} ({workspace.business.publicId}) — إعداد مستقل لـ 10 مزودي تتبع وتسويق (Metricool, GA4, GTM, Google Ads, GSC, Meta, TikTok, Snapchat, Clarity, WhatsApp Business) وتقارير أداء الحملات والعائد الفعلي.
+            {workspace.business.nameAr} ({workspace.business.publicId}) — إعداد مستقل لخدمات التتبع والتسويق المباشرة ( GA4, GTM, Google Ads, GSC, Meta, TikTok, Snapchat, Clarity, WhatsApp Business) {report.nonFinancialMarketing ? 'وتقارير الزيارات والتفاعل والإنفاق الإعلاني فقط.' : 'وتقارير أداء الحملات والعائد الفعلي.'}
           </p>
         </div>
         <div className="admin__actions">
@@ -124,6 +124,7 @@ export default async function BusinessMarketingIntegrationsPage({
             واتساب: {report.metrics.whatsappClicks} · هاتف: {report.metrics.phoneClicks} · خرائط Google: {report.metrics.mapsClicks}
           </div>
         </div>
+        {!report.nonFinancialMarketing && <>
         <div className="v2-kpi">
           <div className="v2-kpi__label">الطلبات المباشرة المؤكدة</div>
           <div className="v2-kpi__value">{report.metrics.confirmedOrders}</div>
@@ -136,14 +137,15 @@ export default async function BusinessMarketingIntegrationsPage({
           <div className="v2-kpi__value">{money(report.metrics.actualRevenueMinor)}</div>
           <div className="v2-kpi__sub">متوسط الفاتورة (AOV): {money(report.metrics.averageOrderValueMinor)}</div>
         </div>
+        </>}
         <div className="v2-kpi">
-          <div className="v2-kpi__label">الإنفاق الإعلاني و ROAS الفعلي</div>
+          <div className="v2-kpi__label">{report.nonFinancialMarketing ? 'الإنفاق الإعلاني' : 'الإنفاق الإعلاني و ROAS الفعلي'}</div>
           <div className="v2-kpi__value">
             {report.metrics.hasAdSpendData ? money(report.metrics.totalAdSpendMinor) : 'غير مُدخل'}
           </div>
-          <div className="v2-kpi__sub">
+          {!report.nonFinancialMarketing && <div className="v2-kpi__sub">
             ROAS: {report.metrics.roas !== null ? `${report.metrics.roas}x` : 'يتطلب إنفاقاً وإيراداً فعلياً'}
-          </div>
+          </div>}
         </div>
       </section>
 
@@ -208,8 +210,8 @@ export default async function BusinessMarketingIntegrationsPage({
         </section>
       </div>
 
-      {/* Channel Commissions, Net Settlements & Contribution Margins */}
-      <section className="admin__panel">
+      {/* Channel financial analytics are excluded by the restaurant marketing policy. */}
+      {!report.nonFinancialMarketing && <section className="admin__panel">
         <h2 className="admin__panel-title">
           عمولات القنوات وصافي التسويات وهامش المساهمة · Channel Economics vs Confirmed Transactions
         </h2>
@@ -250,19 +252,18 @@ export default async function BusinessMarketingIntegrationsPage({
             </table>
           </div>
         )}
-      </section>
+      </section>}
 
       {/* All 10 Marketing & Tracking Provider Cards */}
       <section style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
         <h2 className="admin__panel-title">
-          مزودو التتبع والتسويق (10 مزودين مستقلين) · Marketing &amp; Tracking Providers
+          مزودو التتبع والتسويق المباشر · Marketing &amp; Tracking Providers
         </h2>
         {workspace.providers.map((item) => (
           <MarketingProviderCard
             key={`${workspace.selectedBranchId ?? '__business__'}-${item.provider}`}
             businessId={businessId}
             branchId={workspace.selectedBranchId}
-            publicId={workspace.business.publicId}
             item={item}
           />
         ))}

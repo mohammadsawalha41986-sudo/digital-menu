@@ -15,7 +15,7 @@ describe('section layout', () => {
     }
   });
 
-  it('auto: a lone dish is a grid of one, whose last-card rule draws it as one compact horizontal card', () => {
+  it('auto: a lone dish is a regular grid card', () => {
     expect(resolveSectionLayout('auto', 'grid', 1)).toEqual(grid);
     expect(resolveSectionLayout('auto', 'large', 1)).toEqual(grid);
     expect(resolveSectionLayout('auto', 'list', 1)).toEqual(grid);
@@ -32,7 +32,8 @@ describe('section layout', () => {
   it('keeps the restaurant’s explicit choice', () => {
     expect(resolveSectionLayout('list', 'grid', 1)).toEqual({ kind: 'list' });
     expect(resolveSectionLayout('large', 'grid', 4)).toEqual({ kind: 'large' });
-    expect(resolveSectionLayout('large', 'grid', 1)).toEqual({ kind: 'featured', rest: null });
+    expect(resolveSectionLayout('large', 'grid', 1)).toEqual(grid);
+    expect(resolveSectionLayout('large', 'grid', 0)).toEqual(grid);
     expect(resolveSectionLayout('featured', 'grid', 4)).toEqual({ kind: 'featured', rest: grid });
     expect(resolveSectionLayout('featured', 'grid', 1)).toEqual({ kind: 'featured', rest: null });
     expect(resolveSectionLayout('carousel', 'grid', 6)).toEqual({ kind: 'carousel' });

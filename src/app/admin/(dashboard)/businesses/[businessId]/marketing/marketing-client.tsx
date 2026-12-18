@@ -40,12 +40,10 @@ const STATUS_LABELS: Record<VerificationStatus, { ar: string; badge: string }> =
 export function MarketingProviderCard({
   businessId,
   branchId,
-  publicId,
   item,
 }: {
   businessId: string;
   branchId: string | null;
-  publicId: string;
   item: ProviderCardVM;
 }) {
   const [saveState, submitSave, saving] = useActionState<ActionState, FormData>(
@@ -60,7 +58,7 @@ export function MarketingProviderCard({
   const badge = STATUS_LABELS[item.verificationStatus];
 
   return (
-    <details className="admin__panel" open={item.isEnabled || item.provider === 'metricool'}>
+    <details className="admin__panel" open={item.isEnabled}>
       <summary style={{ cursor: 'pointer', listStyle: 'none' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -97,15 +95,6 @@ export function MarketingProviderCard({
       </summary>
 
       <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-        {item.provider === 'metricool' ? (
-          <div className="v2-alert v2-alert--info">
-            <strong>آلية التتبع الرسمية لـ Metricool:</strong> يعمل السكربت الرسمي{' '}
-            <code dir="ltr">https://tracker.metricool.com/resources/be.js</code> مع{' '}
-            <code dir="ltr">beTracker.t({'{ hash }'})</code> فقط على صفحات المنيو العام لهذا المطعم (
-            <code dir="ltr">/m/{publicId}</code>) مع احترام إعدادات الخصوصية والموافقة، ولا يُحمَّل أبداً على لوحة الإدارة أو المطاعم الأخرى.
-          </div>
-        ) : null}
-
         {item.missingEnvVars.length > 0 ? (
           <div className="v2-alert v2-alert--warn">
             <strong>متطلبات الربط الرسمي عبر الخادم:</strong> لتفعيل Cloud API الرسمي يلزم تهيئة المتغيرات:{' '}
@@ -278,9 +267,9 @@ export function AdSpendLoggerPanel({
 
   return (
     <section className="admin__panel">
-      <h2 className="admin__panel-title">الإنفاق الإعلاني الفعلي لحساب ROAS · Verified Ad Spend Ledger</h2>
+      <h2 className="admin__panel-title">سجل الإنفاق الإعلاني الداخلي · Verified Ad Spend Ledger</h2>
       <p className="admin__subtitle">
-        أدخل الإنفاق الإعلاني الفعلي لكل حملة (من لوحة Google Ads / Meta / TikTok / Snapchat). لا يتم احتساب ROAS إلا عند توفر إنفاق فعلي وإيرادات طلبات مؤكدة.
+        أدخل الإنفاق الإعلاني الفعلي لكل حملة (من لوحة Google Ads / Meta / TikTok / Snapchat). هذا السجل الداخلي لا يرتبط بالمبيعات ولا يرسل بيانات مالية إلى المزودين.
       </p>
 
       <form
@@ -301,7 +290,6 @@ export function AdSpendLoggerPanel({
               <option value="meta_pixel">Meta (Instagram / Facebook)</option>
               <option value="tiktok_pixel">TikTok Ads</option>
               <option value="snapchat_pixel">Snapchat Ads</option>
-              <option value="metricool">Metricool Campaign</option>
               <option value="other">أخرى · Other</option>
             </select>
           </label>

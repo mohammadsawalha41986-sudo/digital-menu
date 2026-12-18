@@ -10,7 +10,7 @@
 # restaurant, any status) is copied and checked file by file; every file the database points to is
 # in the copy; the public site serves active originals. Data-quality counts come from the restored
 # copy, never from production. Retention keeps the newest 14 complete backups.
-set -uo pipefail
+set -euo pipefail
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 OUT=/backup/$TS
 mkdir -p "$OUT/storage"
@@ -30,7 +30,9 @@ createdb -h /tmp -p 5499 -U postgres verify
 if ! pg_restore --no-owner --no-privileges --exit-on-error -h /tmp -p 5499 -U postgres -d verify "$OUT/db.dump"; then echo "DB_RESTORE FAILED"; exit 1; fi
 CORE="users businesses business_memberships brand_themes menus menu_versions menu_categories menu_items menu_item_images media public_files public_file_versions offers modifier_groups modifier_options menu_item_modifier_groups qr_codes branches price_history _prisma_migrations"
 FAIL=0
-for t in $(q "select tablename from pg_tables where schemaname='public' order by 1"); do
+tables=$(q "select tablename from pg_tables where schemaname='public' order by 1")
+[ -n "$tables" ] || { echo "DB_TABLES FAILED"; exit 1; }
+for t in $tables; do
   a=$(q "select count(*) from public.\"$t\""); b=$(psql -h /tmp -p 5499 -U postgres -d verify -Atc "select count(*) from public.\"$t\"")
   echo "TABLE $t prod=$a restored=$b"
   if [[ " $CORE " == *" $t "* ]] && [ "$a" != "$b" ]; then FAIL=1; fi
@@ -76,28 +78,31 @@ while IFS='|' read -r key widths; do
   [ -z "$key" ] && continue
   for k in "$key" $(for w in ${widths//,/ }; do echo "${key%.*}@${w}.webp"; done); do
     keys=$((keys+1))
-    if [ ! -f "$OUT/media/$k" ]; then missing=$((missing+1)); [ $missing -le 20 ] && echo "MEDIA_DB_MISSING $k"; fi
+    if [ ! -f "$OUT/media/$k" ]; then missing=$((missing+1)); if [ "$missing" -le 20 ]; then echo "MEDIA_DB_MISSING $k"; fi; fi
   done
 done < "$OUT/media-keys.txt"
 echo "MEDIA_DB keys=$keys missing=$missing"
+if [ "$missing" -ne 0 ]; then echo "MEDIA_DB FAILED"; exit 1; fi
 
 # And the public site still serves them (active restaurants' originals).
+q "select m.\"storageKey\"||'|'||m.\"sizeBytes\" from media m join businesses b on b.id=m.\"businessId\" where m.\"sourceUrl\" is null and b.status='ACTIVE'" > "$OUT/public-media-keys.txt"
 ok=0; bad=0
 while IFS='|' read -r key size; do
   [ -z "$key" ] && continue
-  got=$(curl -s -o /dev/null -w '%{http_code} %{size_download}' "$BASE/uploads/$key")
-  if [ "$got" = "200 $size" ]; then ok=$((ok+1)); else bad=$((bad+1)); [ $bad -le 20 ] && echo "SERVE_MISS $key $got/$size"; fi
-done < <(q "select m.\"storageKey\"||'|'||m.\"sizeBytes\" from media m join businesses b on b.id=m.\"businessId\" where m.\"sourceUrl\" is null and b.status='ACTIVE'")
+  got=$(curl -s --connect-timeout 10 --max-time 60 -o /dev/null -w '%{http_code} %{size_download}' "$BASE/uploads/$key" || true)
+  if [ "$got" = "200 $size" ]; then ok=$((ok+1)); else bad=$((bad+1)); if [ "$bad" -le 20 ]; then echo "SERVE_MISS $key $got/$size"; fi; fi
+done < "$OUT/public-media-keys.txt"
 echo "SERVED originals_ok=$ok originals_missing=$bad"
+if [ "$bad" -ne 0 ]; then echo "PUBLIC_MEDIA FAILED"; exit 1; fi
+touch "$OUT/BACKUP_OK"
 echo "BACKUP_DONE $TS"
 
 # 4. Retention, only after a verified backup (every failure above exits first).
 # A backup counts as complete only with its marker; folders without one
 # (older manual backups, or a failed run) are never touched here.
 echo "RETENTION_START keep=14"
-touch "$OUT/BACKUP_OK"
 KEEP=14
-complete() { for d in $(ls -1d /backup/20*Z 2>/dev/null | sort); do [ -f "$d/BACKUP_OK" ] && echo "$d"; done; }
+complete() { for d in $(ls -1d /backup/20*Z 2>/dev/null | sort); do if [ -f "$d/BACKUP_OK" ]; then echo "$d"; fi; done; }
 for d in $(complete | head -n -$KEEP); do echo "PRUNE $d"; rm -rf "$d"; done
 # Never let the volume fill: past 80%, drop the oldest complete backups, keeping at least 3.
 while [ "$(df --output=pcent /backup | tail -1 | tr -dc 0-9)" -gt 80 ]; do

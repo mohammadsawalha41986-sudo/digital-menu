@@ -12,6 +12,8 @@ import { ActionForm } from '../../../components';
 import { requireTenantContext, roleAtLeast, TenantAccessError } from '@/server/tenancy/context';
 import { isFoodBusinessType } from '@/server/admin/validation';
 import { readStorefrontConfig, STOREFRONT_CONTROLS } from '@/templates/street-food/sabah/storefront-config';
+import { STOREFRONT_PRESETS } from '@/templates/street-food/sabah/storefront-presets';
+import { StorefrontPreview } from './storefront-preview';
 import { saveStorefrontAction } from '@/server/admin/storefront-actions';
 import { getVisualStudioWorkspace } from '@/server/admin/visual-studio';
 import { NorivaVisualStudio } from './visual-studio-client';
@@ -40,7 +42,6 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
   const storefrontConfig = readStorefrontConfig(business.brandTheme?.storefrontConfig);
   const canEditAsadHomepage = isFoodBusinessType(business.type) &&
     roleAtLeast((await requireTenantContext(user, business.id)).role, 'MANAGER');
-  const previewUrl = `/admin/preview/${business.id}?lang=ar`;
 
   return (
     <>
@@ -75,6 +76,15 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
             <section className="admin__panel" aria-labelledby="storefront-settings">
               <h2 id="storefront-settings" className="admin__panel-title">واجهة المنيو السريعة · Quick Homepage Toggles</h2>
               <ActionForm action={saveStorefrontAction.bind(null, business.id)} submitLabel="Save homepage settings" keepValues>
+                <label className="admin__field">القالب · Menu template
+                  <select name="preset" className="admin__select" defaultValue={storefrontConfig.preset}>
+                    {STOREFRONT_PRESETS.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+                  </select>
+                </label>
+                <label className="admin__field">
+                  <span><input type="checkbox" name="usePresetLayout" defaultChecked={storefrontConfig.usePresetLayout} /> استخدام تخطيط القالب · Use template recommended photo layout</span>
+                </label>
+                <p className="admin__hint">Templates preserve your logo, colours, fonts, dishes and permanent QR. Uncheck the layout option to use your custom photo layout below.</p>
                 {STOREFRONT_CONTROLS.map(({ key, label }) => (
                   <label className="admin__field" key={key}>
                     <span><input type="checkbox" name={key} defaultChecked={storefrontConfig[key]} /> {label}</span>
@@ -160,13 +170,7 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
           </section>
         </div>
 
-        <aside className="design__preview" aria-label="Preview">
-          <p className="admin__metric-label">Your menu now · after saving, reload to see changes</p>
-          <iframe src={previewUrl} title="Menu preview" width={390} height={760} />
-          <Link href={previewUrl} target="_blank" className="admin__button admin__button--secondary">
-            Open full preview
-          </Link>
-        </aside>
+        <StorefrontPreview businessId={business.id} initialPreset={storefrontConfig.preset} initialRecommended={storefrontConfig.usePresetLayout} />
       </div>
     </>
   );

@@ -36,7 +36,7 @@ export const SectionDishes: React.FC<SectionDishesProps> = ({ layout, dishes, la
       return (
         <div className="space-y-3 md:space-y-4 lg:space-y-6" data-section-layout="featured">
           {/* A section's only dish is not stretched across a wide screen. */}
-          <div className={layout.rest ? undefined : 'lg:max-w-3xl'}>
+          <div className="sf-featured-lead lg:max-w-3xl">
             {/* Always the horizontal card, photo beside the text (sabah.css, `.sf-row`). */}
             <div className="sf-row">
               <MenuItemCard item={lead} lang={lang} size="wide" onSelect={onSelect} priority={eager > 0} />
@@ -56,7 +56,7 @@ export const SectionDishes: React.FC<SectionDishesProps> = ({ layout, dishes, la
 function Run({ run, dishes, lang, onSelect, eager = 0 }: { run: CardRun } & Omit<SectionDishesProps, 'layout'>) {
   if (run.kind === 'large') {
     return (
-      <div data-section-layout="large" className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4 lg:gap-6">
+      <div data-section-layout="large" className="sf-large-grid grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4 lg:gap-6">
         {dishes.map((dish, index) => (
           <MenuItemCard key={dish.id} item={dish} lang={lang} size="large" onSelect={onSelect} priority={index < eager} />
         ))}
@@ -65,7 +65,7 @@ function Run({ run, dishes, lang, onSelect, eager = 0 }: { run: CardRun } & Omit
   }
   // The adaptive grid (sabah.css, `.sf-grid`): its columns follow the width
   // this wrapper is given, and each card sits in its own cell so a last
-  // card left alone on its row can span it as one horizontal card.
+  // card left alone on its row retains the same width.
   return (
     <div className="sf-grid-wrap">
       <div data-section-layout="grid" className="sf-grid">

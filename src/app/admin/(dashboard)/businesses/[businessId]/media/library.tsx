@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { UploadImages } from './upload-images';
 import { ActionButton, ActionForm, SelectField, TextField } from '../../../components';
 import type { ActionState } from '@/server/admin/actions';
+import { matchesMediaReview, MEDIA_REVIEW_FILTERS, type MediaReviewFilter } from '@/lib/media-review';
 import { FocalEditor } from './focal-editor';
 
 interface MediaRow {
@@ -65,9 +66,10 @@ export function MediaLibrary({
 }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
+  const [review, setReview] = useState<MediaReviewFilter>('all');
   const linkedCategories = [...new Set(media.flatMap((entry) => entry.categories))].sort();
-  const filtered = media.filter((entry) => (!category || entry.categories.includes(category)) &&
-    [entry.originalName, entry.altAr, entry.altEn, entry.sourceUrl].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  const filtered = media.filter((entry) => matchesMediaReview(entry, review) && (!category || entry.categories.includes(category)) &&
+    [entry.originalName, entry.altAr, entry.altEn, entry.sourceUrl, ...entry.items].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <>
       <section className="admin__panel">
@@ -122,7 +124,16 @@ export function MediaLibrary({
       </section>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Library</h2>
+        <h2 className="admin__panel-title">Library · مراجعة الوسائط</h2>
+        <div className="admin__actions" role="group" aria-label="Media review">
+          {MEDIA_REVIEW_FILTERS.map(({ key, label }) => (
+            <button key={key} type="button" className="admin__button admin__button--secondary"
+              aria-pressed={review === key} onClick={() => setReview(key)}>
+              {label} ({media.filter((entry) => matchesMediaReview(entry, key)).length})
+            </button>
+          ))}
+        </div>
+        <p className="admin__hint">Review flags are not proof of a wrong dish photo. Confirm the image before assigning or replacing it.</p>
         <div className="admin__actions">
           <ActionButton
             action={optimiseAll.bind(null, businessId, publicId)}
@@ -147,7 +158,7 @@ export function MediaLibrary({
           </label>
         </div>
         {filtered.length === 0 ? (
-          <p className="admin__empty">No images yet.</p>
+          <p className="admin__empty">No images match the current filters.</p>
         ) : (
           <div className="admin__qr-grid">
             {filtered.map((entry) => (
