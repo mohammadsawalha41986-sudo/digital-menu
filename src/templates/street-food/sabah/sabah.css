@@ -834,3 +834,45 @@
 [data-storefront-preset='image-first'] .sf-card { border-radius: 1rem; box-shadow: none; }
 [data-storefront-preset='image-first'] .sf-card-media { aspect-ratio: 4 / 3; }
 [data-storefront-preset='image-first'] .sf-card__body { gap: .5rem; }
+
+/* Campaign posters include text and brand artwork in the uploaded image:
+   a cover crop or floating card can obscure that information. Keep the
+   complete creative in its own frame, with actions in a separate row. */
+.sf-root [data-hero-artwork] .sf-hero-img {
+  object-fit: contain;
+  object-position: center;
+}
+
+.sf-root [data-hero-artwork] .sf-hero-card {
+  max-width: none;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  backdrop-filter: none;
+}
+
+.sf-root [data-hero-artwork] .sf-hero-card > div:first-child:empty {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .sf-root [data-hero-artwork] {
+    --sf-poster-height: clamp(280px, 48svh, 560px);
+    height: auto;
+  }
+
+  .sf-root [data-hero-artwork] .sf-hero-photo {
+    height: var(--sf-poster-height);
+    bottom: auto;
+  }
+
+  .sf-root [data-hero-artwork] .sf-hero-spacer {
+    display: block;
+  }
+
+  .sf-root [data-hero-artwork] .sf-hero-overlay {
+    position: relative;
+    gap: .65rem;
+    padding-block: .75rem;
+  }
+}
