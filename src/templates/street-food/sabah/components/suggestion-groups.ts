@@ -14,7 +14,7 @@ export const SUGGESTION_GROUP_LABEL: Record<SuggestionGroupKey, { ar: string; en
   drink: { ar: 'مشروب', en: 'Drinks' },
   side: { ar: 'طبق جانبي', en: 'Sides' },
   dessert: { ar: 'حلى', en: 'Desserts' },
-  popular: { ar: 'رائج', en: 'Popular' },
+  popular: { ar: 'اقتراحات', en: 'Suggested' },
 };
 
 export interface SuggestionGroup {
@@ -29,7 +29,7 @@ function belongsTo(dish: MenuItem, key: SuggestionGroupKey): boolean {
   if (key === 'drink') return dish.role === 'DRINK';
   if (key === 'side') return dish.role === 'SIDE';
   if (key === 'dessert') return dish.role === 'DESSERT';
-  // Popular is the featured dishes, plus every main dish: a dish the
+  // Suggested is the featured dishes, plus every main dish: a dish the
   // restaurant paired by hand must never vanish from the suggestions.
   return Boolean(dish.isPopular) || !TYPED_ROLES.has(dish.role ?? '');
 }
