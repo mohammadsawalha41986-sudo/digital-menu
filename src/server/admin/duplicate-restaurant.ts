@@ -144,8 +144,8 @@ async function prepareCopy(user: AuthenticatedUser, sourceId: string, input: Cop
     const mediaId = (old: string | null) => old ? mediaIds.get(old) ?? null : null;
 
     if (source.brandTheme && flags.has('branding')) {
-      const { id, businessId: oldBusiness, createdAt, updatedAt, storefrontConfig, ...brand } = source.brandTheme;
-      void id; void oldBusiness; void createdAt; void updatedAt;
+      const { id, businessId: oldBusiness, createdAt, updatedAt, storefrontConfig, draftTheme, draftUpdatedAt, publishedVersion, ...brand } = source.brandTheme;
+      void id; void oldBusiness; void createdAt; void updatedAt; void draftTheme; void draftUpdatedAt; void publishedVersion;
       await tx.brandTheme.create({ data: { ...brand, logoMediaId: mediaId(brand.logoMediaId), storefrontConfig: json(storefrontConfig), businessId } });
       await tx.business.update({ where: { id: businessId }, data: {
         logoMediaId: mediaId(source.logoMediaId), welcomeMediaId: mediaId(source.welcomeMediaId), ogMediaId: mediaId(source.ogMediaId),

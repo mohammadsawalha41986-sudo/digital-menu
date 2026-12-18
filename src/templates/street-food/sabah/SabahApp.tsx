@@ -50,6 +50,18 @@ import { CartDrawer } from './components/CartDrawer';
 import { OffersSignup } from './components/OffersSignup';
 import { QrCodeModal } from './components/QrCodeModal';
 import { Footer } from './components/Footer';
+import { VisualCategoryRail } from './components/VisualCategoryRail';
+import { SmartSectionsBar } from './components/SmartSectionsBar';
+import { ComboBuilderModal } from './components/ComboBuilderModal';
+import {
+  CustomerStatusBanners,
+  CustomerUtilityModal,
+  DeliveryChannelsBar,
+  type UtilitySheetTab,
+} from './components/CustomerUtilityModals';
+import { GlobalBottomNav } from './components/GlobalBottomNav';
+import { getNorivaV5Theme, norivaThemeCssVars } from '@/design/noriva-v5-themes';
+import type { PublicDeliveryChannel } from '@/server/profile/types';
 import { ShoppingBag, MessageCircle, Phone, ArrowUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -99,6 +111,7 @@ export interface SabahAppProps {
   heroIntervalMs?: number;
   dishEffect?: string;
   backgroundStyle?: string;
+  deliveryChannels?: PublicDeliveryChannel[];
 }
 
 export default function App({
@@ -130,6 +143,7 @@ export default function App({
   tone = 'dark',
   imageShape = 'landscape',
   customColors = { page: false, card: false, price: false },
+  deliveryChannels = [],
 }: SabahAppProps = {}) {
   const BASE_INFO: RestaurantInfo = restaurantInfo ?? DEFAULT_INFO;
 
@@ -248,6 +262,52 @@ export default function App({
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [isCaloriesOpen, setIsCaloriesOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [isComboOpen, setIsComboOpen] = useState(false);
+  const [utilityTab, setUtilityTab] = useState<UtilitySheetTab | null>(null);
+
+  const v5Theme = useMemo(
+    () => getNorivaV5Theme(storefrontConfig.themePreset),
+    [storefrontConfig.themePreset],
+  );
+  const cloudKitchenMode =
+    storefrontConfig.cloudKitchenMode || Boolean(v5Theme?.layout.cloudKitchenMode);
+  const isClosedNow = Boolean(hours && hours.en.startsWith('Closed'));
+
+  const favStorageKey = `noriva_favs_${publicId ?? 'reference'}`;
+  const [favorites, setFavorites] = useState<string[]>([]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(favStorageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            setFavorites(parsed.filter((v): v is string => typeof v === 'string'));
+          }
+        }
+      } catch {
+        // Ignore storage errors in private browsing.
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [favStorageKey]);
+
+  const toggleFavorite = (itemId: string) => {
+    setFavorites((prev) => {
+      const next = prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId];
+      try {
+        window.localStorage.setItem(favStorageKey, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors.
+      }
+      return next;
+    });
+  };
+
+  const favoriteItems = useMemo(
+    () => MENU_ITEMS.filter((item) => favorites.includes(item.id)),
+    [MENU_ITEMS, favorites],
+  );
 
   // Cart state
   // One cart per restaurant, read without disturbing hydration.
@@ -497,31 +557,85 @@ export default function App({
           onOpenCalories={() => setIsCaloriesOpen(true)}
           onSelectFeaturedItem={(item) => openDish(item)}
         />
+        <CustomerStatusBanners
+          isClosed={isClosedNow}
+          openingHoursText={isAr ? RESTAURANT_INFO.openingHoursAr : RESTAURANT_INFO.openingHoursEn}
+          lang={lang}
+        />
+        {storefrontConfig.deliveryChannelsBar && deliveryChannels.length > 0 ? (
+          <DeliveryChannelsBar
+            channels={deliveryChannels}
+            lang={lang}
+            cloudKitchenMode={cloudKitchenMode}
+          />
+        ) : null}
       </>
     ),
     menu: (
       <>
         {/* 3. Menu Category Sticky Bar */}
         <div id="menu-section" className="scroll-mt-14 sm:scroll-mt-18">
-          {isAsad ? categoryDirectory : null}
-          <CategoryNav
-            lang={lang}
-            selectedCategory={selectedCategory}
-            directory={isAsad ? undefined : categoryDirectory}
-            hrefForCategory={isAsad ? categoryHref : undefined}
-            onSelectCategory={(id) => {
-              if (categoryPage) {
-                router.push(categoryHref(id) ?? `${homeHref}#${id === "all" ? "menu-section" : encodeURIComponent(id)}`);
-                return;
-              }
-              setSelectedCategory(id);
-              const el = document.getElementById('menu-items-container');
-              if (el) {
-                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - stickyOffset(), behavior: reduce ? 'auto' : 'smooth' });
-              }
-            }}
-          />
+          {v5Theme && !categoryPage && storefrontConfig.categoryStyle !== 'pills' ? (
+            <VisualCategoryRail
+              categories={MENU_CATEGORIES}
+              selectedCategory={selectedCategory}
+              lang={lang}
+              style={storefrontConfig.categoryStyle}
+              hrefForCategory={isAsad ? categoryHref : undefined}
+              onSelectCategory={(id) => {
+                setSelectedCategory(id);
+                const el = document.getElementById('menu-items-container');
+                if (el) {
+                  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                  window.scrollTo({
+                    top: el.getBoundingClientRect().top + window.scrollY - stickyOffset(),
+                    behavior: reduce ? 'auto' : 'smooth',
+                  });
+                }
+              }}
+            />
+          ) : (
+            <>
+              {isAsad ? categoryDirectory : null}
+              <CategoryNav
+                lang={lang}
+                selectedCategory={selectedCategory}
+                directory={isAsad ? undefined : categoryDirectory}
+                hrefForCategory={isAsad ? categoryHref : undefined}
+                onSelectCategory={(id) => {
+                  if (categoryPage) {
+                    router.push(categoryHref(id) ?? `${homeHref}#${id === "all" ? "menu-section" : encodeURIComponent(id)}`);
+                    return;
+                  }
+                  setSelectedCategory(id);
+                  const el = document.getElementById('menu-items-container');
+                  if (el) {
+                    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - stickyOffset(), behavior: reduce ? 'auto' : 'smooth' });
+                  }
+                }}
+              />
+            </>
+          )}
+
+          {v5Theme && !categoryPage && selectedCategory === 'all' && searchQuery.trim() === '' && activeFilter === 'all' ? (
+            <SmartSectionsBar
+              items={MENU_ITEMS}
+              categories={MENU_CATEGORIES}
+              currency={RESTAURANT_INFO.currency}
+              lang={lang}
+              config={storefrontConfig}
+              favorites={favorites}
+              onToggleFavorite={toggleFavorite}
+              onSelectItem={(item) => openDish(item)}
+              onJumpCategory={(catId) => {
+                setSelectedCategory(catId);
+                const el = document.getElementById('menu-items-container');
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              onOpenComboBuilder={storefrontConfig.comboBuilderEnabled ? () => setIsComboOpen(true) : undefined}
+            />
+          ) : null}
 
           {/* 4. Search & Filters with View Mode Toggle */}
           <div id={isAsad ? 'asad-menu-search' : undefined} className="sf-scroll-target">
@@ -690,7 +804,7 @@ export default function App({
         <CustomerReviewsSection lang={lang} />
       </>
     ),
-    location: (
+    location: cloudKitchenMode ? null : (
       <>
         {/* 7. Google Maps & Location Section (Positioned at bottom before footer) */}
         <GoogleLocationSection lang={lang} />
@@ -698,22 +812,35 @@ export default function App({
     ),
   };
 
+  const effectiveTone = v5Theme
+    ? customColors.page
+      ? tone
+      : v5Theme.tone
+    : isAsad && !customColors.page
+      ? 'light'
+      : tone;
+
   return (
     <SabahDataProvider
       value={{ info: RESTAURANT_INFO, categories: MENU_CATEGORIES, items: MENU_ITEMS, logoUrl, slides, qrDataUri, offers, itemHref: catalogueNavigation ? itemHref : undefined }}
     >
     <div
       className="sf-root min-h-screen pb-24 md:pb-0 bg-[var(--sf-ink-070b08)] text-stone-100 flex flex-col font-sans selection:bg-amber-500 selection:text-stone-950"
-      id={isAsad ? 'asad-home' : undefined}
-      data-asad-menu={isAsad ? '' : undefined}
+      id={isAsad ? 'asad-home' : 'noriva-home'}
+      data-asad-menu={isAsad && !v5Theme ? '' : undefined}
+      data-v5-theme={v5Theme?.key}
+      data-card-style={v5Theme ? storefrontConfig.cardStyle : undefined}
+      data-button-style={v5Theme ? storefrontConfig.buttonStyle : undefined}
+      data-has-bottom-dock={v5Theme && storefrontConfig.mobileNavigation ? '' : undefined}
       data-category-directory={hasStorefront ? '' : undefined}
-      data-menu-tone={isAsad && !customColors.page ? 'light' : tone}
+      data-menu-tone={effectiveTone}
       data-image-shape={imageShape}
       data-dish-effect={dishEffect}
       data-background={backgroundStyle}
       data-custom-page={customColors.page ? '' : undefined}
       data-custom-card={customColors.card ? '' : undefined}
       data-custom-price={customColors.price ? '' : undefined}
+      style={norivaThemeCssVars(v5Theme) as React.CSSProperties}
     >
       {/* Entrance animations start hidden and are revealed by script. With
           scripting off, reveal everything at once so the menu is still read. */}
@@ -726,7 +853,7 @@ export default function App({
         lang={lang}
         homeHref={categoryPage || detailItem ? homeHref : undefined}
         searchHref={isAsad ? `${detailItem ? homeHref : ''}#asad-menu-search` : undefined}
-        branchSelector={(hasDirectBranches || (isAsad && storefrontConfig.branchSelection)) && branches?.length ? (
+        branchSelector={(hasDirectBranches || ((isAsad || Boolean(v5Theme)) && storefrontConfig.branchSelection)) && branches?.length && !cloudKitchenMode ? (
           <label className="asad-branch-select">
             {isAr ? 'الفرع' : 'Branch'}
             <select disabled={!controlsReady} value={branchKey ?? ''} onChange={(event) => {
@@ -743,7 +870,9 @@ export default function App({
         cartCount={totalCartCount}
         bump={addedCount}
         onOpenCart={() => setIsCartOpen(true)}
-        onOpenQr={() => setIsQrOpen(true)}
+        onOpenQr={() => {
+          if (!cloudKitchenMode) setIsQrOpen(true);
+        }}
         onOpenCalories={() => setIsCaloriesOpen(true)}
       />
 
@@ -800,10 +929,34 @@ export default function App({
         lang={lang}
         topHref={categoryPage || detailItem ? '#asad-home' : undefined}
         categoryHref={isAsad ? (id) => categoryHref(id) ?? `${homeHref}#${encodeURIComponent(id)}` : undefined}
-        onOpenQr={() => setIsQrOpen(true)}
+        onOpenQr={() => {
+          if (!cloudKitchenMode) setIsQrOpen(true);
+        }}
       />
 
-      {isAsad ? (storefrontConfig.mobileNavigation ? (
+      {v5Theme && storefrontConfig.mobileNavigation ? (
+        <GlobalBottomNav
+          lang={lang}
+          activeTab={selectedCategory === 'all' ? 'home' : 'menu'}
+          hasOffers={Boolean(offersHref)}
+          cartCount={totalCartCount}
+          onGoHome={() => {
+            setSelectedCategory('all');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onGoMenu={() => {
+            document.getElementById('menu-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+          onGoOffers={() => {
+            if (offersHref) {
+              const targetId = offersHref.replace(/^#/, '');
+              document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }}
+          onOpenCart={() => setIsCartOpen(true)}
+          onOpenMore={() => setUtilityTab('more')}
+        />
+      ) : isAsad ? (storefrontConfig.mobileNavigation ? (
         <AsadMobileNav lang={lang} homeHref={categoryPage || detailItem ? homeHref : undefined} offersHref={offersHref && (categoryPage || detailItem) ? `${homeHref}${offersHref}` : offersHref} cartCount={totalCartCount} onOpenCart={() => setIsCartOpen(true)} />
       ) : null) : (
       <div
@@ -882,6 +1035,38 @@ export default function App({
         isOpen={isCaloriesOpen}
         onClose={() => setIsCaloriesOpen(false)}
         lang={lang}
+      />
+
+      <ComboBuilderModal
+        isOpen={isComboOpen}
+        onClose={() => setIsComboOpen(false)}
+        items={MENU_ITEMS}
+        categories={MENU_CATEGORIES}
+        currency={RESTAURANT_INFO.currency}
+        lang={lang}
+        onAddComboItems={(picked) => {
+          for (const dish of picked) quickAdd(dish);
+          setIsCartOpen(true);
+        }}
+      />
+
+      <CustomerUtilityModal
+        openTab={utilityTab}
+        onClose={() => setUtilityTab(null)}
+        onChangeTab={(next) => setUtilityTab(next)}
+        lang={lang}
+        publicId={publicId}
+        restaurantInfo={RESTAURANT_INFO}
+        branches={branches}
+        activeBranchKey={branchKey}
+        deliveryChannels={deliveryChannels}
+        favoriteItems={favoriteItems}
+        favoritesEnabled={storefrontConfig.favoritesEnabled}
+        onToggleFavorite={toggleFavorite}
+        onOpenDish={openDish}
+        onOpenCalories={() => setIsCaloriesOpen(true)}
+        onOpenQr={() => setIsQrOpen(true)}
+        cloudKitchenMode={cloudKitchenMode}
       />
 
       <ItemCustomizeModal

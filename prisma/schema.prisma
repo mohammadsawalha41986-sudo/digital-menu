@@ -220,6 +220,7 @@ model Business {
   channelSyncRuns       ChannelSyncRun[]
   marketingIntegrations MarketingIntegration[]
   marketingAdSpends     MarketingAdSpend[]
+  brandThemeVersions    BrandThemeVersion[]
 
   @@index([status])
   @@index([createdAt])
@@ -309,12 +310,36 @@ model BrandTheme {
   /// solid | gradient | aurora | pattern
   backgroundStyle  String   @default("solid")
 
+  /// Unpublished Visual Studio draft snapshot. Public menus never read this;
+  /// only authenticated staff previewing `?draft=1` see it before publish.
+  draftTheme       Json?
+  draftUpdatedAt   DateTime?
+  publishedVersion Int       @default(1)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
   @@map("brand_themes")
+}
+
+/// Immutable snapshot created every time a restaurant publishes or restores
+/// its Visual Studio theme, enabling instant Version History & Rollback.
+model BrandThemeVersion {
+  id            String   @id @default(cuid())
+  businessId    String
+  versionNumber Int
+  label         String?
+  snapshot      Json
+  createdById   String?
+  createdAt     DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, versionNumber])
+  @@index([businessId, createdAt])
+  @@map("brand_theme_versions")
 }
 
 /// A menu (or service catalogue). Categories and items land in Phase 1; the

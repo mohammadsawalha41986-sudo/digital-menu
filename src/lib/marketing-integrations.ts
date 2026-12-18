@@ -301,3 +301,96 @@ export interface PublicMarketingTracker {
   consentRequired: boolean;
   respectDnt: boolean;
 }
+
+/**
+ * NORIVA V5 §16 — Strict Non-Financial Marketing Policy.
+ *
+ * External ad/analytics scripts (Metricool, GA4, GTM, Google Ads, Meta,
+ * TikTok, Snapchat, Clarity) may receive ONLY non-financial engagement events
+ * (page visits, menu/category/item views, search, banner/offer/channel clicks).
+ * Financial data (Purchase events, order values, revenue, sales totals, ROAS,
+ * item cost, or margin) is STRICTLY FORBIDDEN from ever being dispatched to
+ * external marketing platforms.
+ */
+export const NON_FINANCIAL_MARKETING_POLICY = {
+  allowPurchaseEvents: false,
+  allowOrderValues: false,
+  allowRevenueExport: false,
+  allowRoasTransmission: false,
+  allowedEngagementEvents: [
+    'page_view',
+    'menu_view',
+    'category_view',
+    'item_view',
+    'search',
+    'banner_click',
+    'offer_click',
+    'whatsapp_click',
+    'call_click',
+    'delivery_channel_click',
+  ],
+} as const;
+
+export const FORBIDDEN_FINANCIAL_EVENT_NAMES = new Set([
+  'purchase',
+  'completepayment',
+  'placeanorder',
+  'checkout',
+  'begin_checkout',
+  'add_payment_info',
+  'revenue',
+  'sale',
+  'order_completed',
+  'roas',
+]);
+
+export const FORBIDDEN_FINANCIAL_PAYLOAD_KEYS = new Set([
+  'value',
+  'revenue',
+  'order_value',
+  'orderValue',
+  'total',
+  'subtotal',
+  'price',
+  'amount',
+  'currency',
+  'transaction_id',
+  'transactionId',
+  'order_id',
+  'orderId',
+  'roas',
+  'cost',
+  'margin',
+  'profit',
+]);
+
+export function isForbiddenFinancialEvent(eventName: string): boolean {
+  return FORBIDDEN_FINANCIAL_EVENT_NAMES.has(eventName.trim().toLowerCase().replace(/[\s-]+/g, '_'));
+}
+
+export function sanitizeExternalMarketingPayload(
+  payload: Record<string, unknown>,
+): Record<string, string | number | boolean> {
+  const safe: Record<string, string | number | boolean> = {};
+  for (const [key, value] of Object.entries(payload)) {
+    const normalized = key.trim().toLowerCase();
+    if (
+      FORBIDDEN_FINANCIAL_PAYLOAD_KEYS.has(key) ||
+      FORBIDDEN_FINANCIAL_PAYLOAD_KEYS.has(normalized) ||
+      normalized.includes('revenue') ||
+      normalized.includes('price') ||
+      normalized.includes('amount') ||
+      normalized.includes('roas') ||
+      normalized.includes('cost') ||
+      normalized.includes('margin') ||
+      normalized.includes('purchase')
+    ) {
+      continue;
+    }
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      safe[key] = value;
+    }
+  }
+  return safe;
+}
+

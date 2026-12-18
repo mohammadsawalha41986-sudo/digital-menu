@@ -19,8 +19,11 @@ import {
   MARKETING_PROVIDERS,
   type PublicMarketingTracker,
 } from '@/lib/marketing-integrations';
+import { CHANNEL_METADATA, SALES_CHANNELS } from '@/lib/channel-pricing';
+type KnownSalesChannel = (typeof SALES_CHANNELS)[number];
 import type {
   PublicCategory,
+  PublicDeliveryChannel,
   PublicDownload,
   PublicImage,
   PublicItem,
@@ -230,6 +233,18 @@ async function loadProfile(
           scriptUrl: true,
           consentRequired: true,
           respectDnt: true,
+        },
+      },
+      branchChannelConfigs: {
+        where: { isEnabled: true, showOnStorefront: true },
+        select: {
+          scopeKey: true,
+          channel: true,
+          orderingUrl: true,
+          storeUrl: true,
+          logoUrl: true,
+          displayNameAr: true,
+          displayNameEn: true,
         },
       },
       offers: {
@@ -638,6 +653,45 @@ async function loadProfile(
         ...(resolvedTrackers.length > 0 ? { marketingTrackers: resolvedTrackers } : {}),
         ...(googleSiteVerification ? { googleSiteVerification } : {}),
       };
+    })(),
+    ...(() => {
+      const byChannel = new Map<string, (typeof business.branchChannelConfigs)[number]>();
+      for (const cfg of business.branchChannelConfigs) {
+        if (cfg.scopeKey === '__business__') byChannel.set(cfg.channel, cfg);
+      }
+      if (activeBranch) {
+        for (const cfg of business.branchChannelConfigs) {
+          if (cfg.scopeKey === activeBranch.id) byChannel.set(cfg.channel, cfg);
+        }
+      }
+      const deliveryChannels: PublicDeliveryChannel[] = [];
+      for (const cfg of byChannel.values()) {
+        const target = (cfg.orderingUrl ?? cfg.storeUrl ?? '').trim();
+        if (!target) continue;
+        const meta = (SALES_CHANNELS as readonly string[]).includes(cfg.channel)
+          ? CHANNEL_METADATA[cfg.channel as KnownSalesChannel]
+          : null;
+        const slug =
+          meta?.slug ??
+          cfg.channel
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
+        if (!slug) continue;
+        const branchParam = activeBranch ? `?branch=${encodeURIComponent(activeBranch.key)}` : '';
+        deliveryChannels.push({
+          channel: cfg.channel,
+          slug,
+          nameAr: cfg.displayNameAr?.trim() || meta?.nameAr || cfg.channel,
+          nameEn: cfg.displayNameEn?.trim() || meta?.nameEn || cfg.channel,
+          shortMark: meta?.shortMark ?? cfg.channel.slice(0, 2).toUpperCase(),
+          brandBg: meta?.brandBg ?? '#1E293B',
+          brandFg: meta?.brandFg ?? '#FFFFFF',
+          logoUrl: cfg.logoUrl ?? null,
+          trackedUrl: `/go/${encodeURIComponent(business.publicId)}/${encodeURIComponent(slug)}${branchParam}`,
+        });
+      }
+      return deliveryChannels.length > 0 ? { deliveryChannels } : {};
     })(),
   };
 }
