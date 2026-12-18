@@ -114,13 +114,13 @@ export function ComboBuilderModal({
         className="w-full sm:max-w-xl max-h-[90dvh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col border shadow-2xl"
         style={{
           background: 'var(--brand-menu-card, #111613)',
-          color: 'var(--brand-color-text, #f8fafc)',
+          color: 'var(--v5-modal-ink, var(--brand-color-text, #f8fafc))',
           borderColor: 'var(--v5-border, #334155)',
         }}
       >
-        <header className="flex items-center justify-between gap-3 px-5 py-4 border-b" style={{ borderColor: 'var(--v5-border, #334155)' }}>
+        <header className="flex items-center justify-between gap-3 px-5 py-4 border-b shrink-0" style={{ borderColor: 'var(--v5-border, #334155)' }}>
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--brand-color-accent, #d9a438)' }}>
+            <p className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--brand-color-primary, #084888)' }}>
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               {isAr ? 'بناء الكومبو' : 'Combo Builder'}
             </p>
@@ -132,7 +132,7 @@ export function ComboBuilderModal({
             type="button"
             onClick={onClose}
             aria-label={isAr ? 'إغلاق' : 'Close'}
-            className="w-9 h-9 rounded-full flex items-center justify-center border cursor-pointer"
+            className="w-9 h-9 rounded-full flex items-center justify-center border cursor-pointer shrink-0"
             style={{ borderColor: 'var(--v5-border, #334155)' }}
           >
             <X className="w-4 h-4" />
@@ -140,7 +140,7 @@ export function ComboBuilderModal({
         </header>
 
         {/* Stepper */}
-        <div className="grid grid-cols-3 gap-2 px-5 py-3 border-b text-xs font-bold" style={{ borderColor: 'var(--v5-border, #334155)' }}>
+        <div className="grid grid-cols-3 gap-2 px-5 py-3 border-b text-xs font-bold shrink-0" style={{ borderColor: 'var(--v5-border, #334155)' }}>
           <button
             type="button"
             onClick={() => setStep(1)}
@@ -188,7 +188,7 @@ export function ComboBuilderModal({
         </div>
 
         {/* Options Grid */}
-        <div className="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start">
           {currentList.length === 0 ? (
             <p className="col-span-full text-center text-sm opacity-75 py-8">
               {isAr ? 'لا توجد أصناف مصنفة لهذه الخطوة حالياً.' : 'No items available for this step.'}
@@ -212,7 +212,7 @@ export function ComboBuilderModal({
                       : 'none',
                   }}
                 >
-                  <div className="w-full aspect-[4/3] rounded-xl overflow-hidden bg-black/15 relative">
+                  <div className="w-full h-24 sm:h-28 shrink-0 rounded-xl overflow-hidden bg-black/10 relative">
                     {item.image ? (
                       <img src={item.image} alt="" loading="lazy" className="w-full h-full object-cover" />
                     ) : (

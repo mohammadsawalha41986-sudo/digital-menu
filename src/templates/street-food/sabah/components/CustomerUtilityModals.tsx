@@ -194,7 +194,7 @@ export function CustomerUtilityModal({
         className="w-full sm:max-w-lg max-h-[88dvh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col border shadow-2xl"
         style={{
           background: 'var(--brand-menu-card, #111613)',
-          color: 'var(--brand-color-text, #f8fafc)',
+          color: 'var(--v5-modal-ink, var(--brand-color-text, #f8fafc))',
           borderColor: 'var(--v5-border, #334155)',
         }}
       >

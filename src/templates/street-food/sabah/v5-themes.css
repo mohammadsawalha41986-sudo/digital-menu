@@ -25,10 +25,14 @@
 }
 
 .sf-root[data-v5-theme][data-menu-tone='light'] {
+  --brand-color-text: #0f172a;
+  --v5-modal-ink: #0f172a;
   color: #0f172a;
 }
 
 .sf-root[data-v5-theme][data-menu-tone='dark'] {
+  --brand-color-text: #f8fafc;
+  --v5-modal-ink: #f8fafc;
   color: #f8fafc;
 }
 
