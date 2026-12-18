@@ -48,9 +48,21 @@ export function SmartSectionsBar({
   const shelves = useMemo<SmartShelf[]>(() => {
     const available = items.filter((i) => !i.isUnavailable);
     const out: SmartShelf[] = [];
+    const usedIds = new Set<string>();
+
+    const takeDistinct = (list: MenuItem[], limit: number, allowOverlapIfEmpty = false) => {
+      const fresh = list.filter((i) => !usedIds.has(i.id));
+      const picked = fresh.length > 0 ? fresh.slice(0, limit) : allowOverlapIfEmpty ? list.slice(0, limit) : [];
+      for (const item of picked) usedIds.add(item.id);
+      return picked;
+    };
 
     if (config.todaysOffersSection) {
-      const offerItems = available.filter((i) => Boolean(i.sale) || Boolean(i.isOffer));
+      const offerItems = takeDistinct(
+        available.filter((i) => Boolean(i.sale) || Boolean(i.isOffer)),
+        8,
+        true,
+      );
       if (offerItems.length > 0) {
         out.push({
           id: 'smart-offers',
@@ -59,13 +71,16 @@ export function SmartSectionsBar({
           badgeAr: 'عرض',
           badgeEn: 'Deal',
           icon: <Tag className="w-4 h-4 text-amber-500" aria-hidden="true" />,
-          items: offerItems.slice(0, 8),
+          items: offerItems,
         });
       }
     }
 
     if (config.popularSection) {
-      const popular = available.filter((i) => i.isPopular);
+      const popular = takeDistinct(
+        available.filter((i) => i.isPopular),
+        8,
+      );
       if (popular.length > 0) {
         out.push({
           id: 'smart-popular-shelf',
@@ -74,13 +89,16 @@ export function SmartSectionsBar({
           badgeAr: 'الأكثر طلباً',
           badgeEn: 'Popular',
           icon: <Flame className="w-4 h-4 text-orange-500" aria-hidden="true" />,
-          items: popular.slice(0, 8),
+          items: popular,
         });
       }
     }
 
     if (config.newItemsSection) {
-      const newest = available.filter((i) => i.isNew);
+      const newest = takeDistinct(
+        available.filter((i) => i.isNew),
+        8,
+      );
       if (newest.length > 0) {
         out.push({
           id: 'smart-new-shelf',
@@ -89,15 +107,17 @@ export function SmartSectionsBar({
           badgeAr: 'جديد',
           badgeEn: 'New',
           icon: <Sparkles className="w-4 h-4 text-amber-400" aria-hidden="true" />,
-          items: newest.slice(0, 8),
+          items: newest,
         });
       }
     }
 
     if (config.chefsPickSection) {
-      // Distinct Chef's Picks: featured items not already dominating top popular shelf
-      const picks = available.filter((i) => i.isPopular || (i.image && (i.descriptionAr || i.descriptionEn)));
-      if (picks.length >= 3 && out.length < 3) {
+      const picks = takeDistinct(
+        available.filter((i) => Boolean(i.image) && (Boolean(i.descriptionAr) || Boolean(i.descriptionEn) || i.isPopular)),
+        6,
+      );
+      if (picks.length >= 2 && out.length < 3) {
         out.push({
           id: 'smart-chefs-pick',
           titleAr: 'اختيارات الشيف',
@@ -105,7 +125,7 @@ export function SmartSectionsBar({
           badgeAr: 'اختيار الشيف',
           badgeEn: 'Chef’s Pick',
           icon: <Award className="w-4 h-4 text-emerald-500" aria-hidden="true" />,
-          items: picks.slice(0, 6),
+          items: picks,
         });
       }
     }
@@ -114,11 +134,14 @@ export function SmartSectionsBar({
       const familyCat = categories.find(
         (c) => FAMILY_REGEX.test(c.nameAr) || FAMILY_REGEX.test(c.nameEn),
       );
-      const familyItems = available.filter(
-        (i) =>
-          (familyCat && i.categoryId === familyCat.id) ||
-          FAMILY_REGEX.test(i.nameAr) ||
-          FAMILY_REGEX.test(i.nameEn),
+      const familyItems = takeDistinct(
+        available.filter(
+          (i) =>
+            (familyCat && i.categoryId === familyCat.id) ||
+            FAMILY_REGEX.test(i.nameAr) ||
+            FAMILY_REGEX.test(i.nameEn),
+        ),
+        8,
       );
       if (familyItems.length > 0) {
         out.push({
@@ -128,7 +151,7 @@ export function SmartSectionsBar({
           badgeAr: 'عائلي',
           badgeEn: 'Family',
           icon: <Users className="w-4 h-4 text-sky-500" aria-hidden="true" />,
-          items: familyItems.slice(0, 8),
+          items: familyItems,
           targetCategoryId: familyCat?.id,
         });
       }
@@ -143,30 +166,37 @@ export function SmartSectionsBar({
     <div className="v5-smart-sections" data-v5-smart-sections="">
       {config.comboBuilderEnabled && onOpenComboBuilder && items.length >= 3 ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl border"
+          className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl border shadow-md"
           style={{
             background:
-              'linear-gradient(135deg, color-mix(in srgb, var(--brand-color-primary, #0b203d) 92%, black), color-mix(in srgb, var(--brand-color-secondary, #174575) 88%, black))',
+              'linear-gradient(135deg, color-mix(in srgb, var(--brand-color-primary, #0b203d) 82%, #090d16), color-mix(in srgb, var(--brand-color-secondary, #174575) 75%, #090d16))',
             color: '#ffffff',
-            borderColor: 'color-mix(in srgb, var(--brand-color-accent, #d9a438) 45%, transparent)',
+            borderColor: 'rgba(255, 255, 255, 0.22)',
           }}
           data-v5-combo-cta=""
         >
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-extrabold uppercase tracking-wider opacity-85" style={{ color: 'var(--brand-color-accent, #f59e0b)' }}>
+          <div className="min-w-0 flex-1 space-y-1">
+            <span
+              className="inline-block text-[11px] font-extrabold tracking-wide px-2.5 py-0.5 rounded-full"
+              style={{
+                background: 'rgba(0, 0, 0, 0.28)',
+                color: '#ffffff',
+                border: '1px solid rgba(255, 255, 255, 0.22)',
+              }}
+            >
               {isAr ? 'كومبو على ذوقك' : 'Build Your Own Combo'}
-            </p>
-            <h3 className="text-base sm:text-lg font-black leading-snug">
+            </span>
+            <h3 className="text-base sm:text-lg font-black leading-snug text-white">
               {isAr ? 'كوّن وجبتك المتكاملة بخطوات سريعة' : 'Customize your main, side & drink in 3 taps'}
             </h3>
           </div>
           <button
             type="button"
             onClick={onOpenComboBuilder}
-            className="v5-btn px-4 py-2.5 text-sm font-black cursor-pointer shrink-0"
+            className="v5-btn px-4 py-2.5 text-sm font-black cursor-pointer shrink-0 shadow-sm"
             style={{
-              background: 'var(--brand-color-accent, #d9a438)',
-              color: 'var(--brand-color-on-accent, #0b203d)',
+              background: '#ffffff',
+              color: '#0f172a',
             }}
           >
             {isAr ? 'ابدأ تكوين الكومبو' : 'Build Combo'}

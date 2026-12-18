@@ -44,6 +44,21 @@
   color: var(--v5-header-fg, #ffffff) !important;
 }
 
+.sf-root[data-v5-theme] header[data-sticky-bar] a:first-child span:not(.animate-ping) {
+  color: color-mix(in srgb, var(--v5-header-fg, #ffffff) 82%, transparent) !important;
+}
+
+.sf-root[data-v5-theme] header[data-sticky-bar] .asad-branch-select {
+  color: var(--v5-header-fg, #0f172a) !important;
+}
+
+.sf-root[data-v5-theme] header[data-sticky-bar] .asad-branch-select select {
+  color: #0f172a !important;
+  background-color: #ffffff !important;
+  border-color: color-mix(in srgb, var(--v5-header-fg, #0f172a) 24%, #cbd5e1) !important;
+  font-weight: 700;
+}
+
 .sf-root[data-v5-theme] header[data-sticky-bar] a[href^='tel:'] {
   background-color: color-mix(in srgb, var(--v5-header-fg, #ffffff) 14%, transparent) !important;
   color: var(--v5-header-fg, #ffffff) !important;
