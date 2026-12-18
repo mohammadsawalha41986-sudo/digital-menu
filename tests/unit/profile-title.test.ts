@@ -63,3 +63,21 @@ describe('profile SEO', () => {
     expect((await buildProfileMetadata(profile, {})).openGraph?.images).toBeUndefined();
   });
 });
+
+describe('catalogue SEO', () => {
+  it('uses the actual dish title, photograph and scoped canonical without enabling indexing', async () => {
+    const profile = profileNamed('مطعم', 'Restaurant', { ar: '', en: '' });
+    profile.menus = [{ key: 'main', categories: [{ key: 'grills', nameAr: 'مشويات', nameEn: 'Grills', items: [
+      { code: 'CHICKEN', nameAr: 'دجاج', nameEn: 'Chicken', descriptionAr: 'مع الأرز', descriptionEn: 'With rice', image: { url: '/uploads/chicken.webp' } },
+    ] }] }] as unknown as PublicProfile['menus'];
+    const metadata = await buildProfileMetadata(profile, { lang: 'en' }, { catalogue: { itemCode: 'CHICKEN' }, branchKey: 'sahafa', menuKey: 'main' });
+    expect(metadata.title).toBe('Chicken — Restaurant');
+    expect(metadata.description).toBe('With rice');
+    expect(metadata.robots).toEqual({ index: false, follow: false });
+    expect(metadata.alternates?.canonical).toBe('https://menu.example.com/m/DG9PP1/item/CHICKEN?branch=sahafa&menu=main');
+    expect(Object.values(metadata.alternates?.languages ?? {})).toContain('https://menu.example.com/m/DG9PP1/item/CHICKEN?branch=sahafa&menu=main&lang=en');
+    expect(metadata.openGraph?.images).toEqual([{ url: 'https://menu.example.com/uploads/chicken.webp' }]);
+    expect((await buildProfileMetadata(profile, { lang: 'en' }, { catalogue: { categoryKey: 'grills' } })).title).toBe('Grills — Restaurant');
+    expect((await buildProfileMetadata(profile, {}, { catalogue: { itemCode: 'unknown' } })).robots).toEqual({ index: false, follow: false });
+  });
+});
