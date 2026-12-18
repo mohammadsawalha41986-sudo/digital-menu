@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import Link from 'next/link';
 import { requireUser } from '@/server/auth/current-user';
 import { MAX_PAIRINGS, NEW_TAG, getBusinessForAdmin } from '@/server/admin/business-service';
 import { TenantAccessError } from '@/server/tenancy/context';
@@ -15,8 +16,12 @@ export const dynamic = 'force-dynamic';
  * The menu shows both to the customer: suggestions in the dish sheet and the
  * cart, and a "new" badge on the card.
  */
-export default async function UpsellPage({ params }: { params: Promise<{ businessId: string }> }) {
+export default async function UpsellPage({ params, searchParams }: {
+  params: Promise<{ businessId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { businessId } = await params;
+  const query = await searchParams;
   const user = await requireUser();
 
   const business = await getBusinessForAdmin(user, businessId).catch((error) => {
@@ -28,13 +33,42 @@ export default async function UpsellPage({ params }: { params: Promise<{ busines
     menu.categories.map((category) => ({
       key: `${menu.key}:${category.key}`,
       name: category.nameAr,
+      menuKey: menu.key,
+      menuName: menu.titleAr,
       items: category.items.filter((item) => item.availability !== 'HIDDEN'),
     })),
   );
   const options = categories.flatMap((category) =>
-    category.items.map((item) => ({ code: item.itemCode, name: item.nameAr })),
+    category.items.map((item) => ({ code: item.itemCode, name: business.menus.length > 1 ? `${item.nameAr} · ${category.menuName}` : item.nameAr })),
   );
   const action = setUpsellAction.bind(null, business.id, business.publicId);
+
+  // Each rendered row contains MAX_PAIRINGS full catalog selectors. Bound the
+  // number of hydrated forms on large restaurants (especially duplicated menus).
+  const term = typeof query.q === 'string' ? query.q.trim().slice(0, 160) : '';
+  const menuFilter = typeof query.menu === 'string' && business.menus.some((menu) => menu.key === query.menu)
+    ? query.menu : '';
+  const needle = term.toLocaleLowerCase();
+  const matches = categories.filter((category) => !menuFilter || category.menuKey === menuFilter)
+    .flatMap((category) => category.items.filter((item) =>
+      !needle || [item.nameAr, item.nameEn, item.itemCode, category.name].some((value) =>
+        value?.toLocaleLowerCase().includes(needle)),
+    ).map((item) => ({ category, item })));
+  const pageSize = 12;
+  const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
+  const rawPage = typeof query.page === 'string' && /^\d+$/.test(query.page) ? Number(query.page) : 1;
+  const page = Math.max(1, Math.min(pageCount, rawPage));
+  const visibleRows = matches.slice((page - 1) * pageSize, page * pageSize);
+  const visibleCategories = categories.map((category) => ({
+    ...category,
+    items: visibleRows.filter((row) => row.category.key === category.key).map((row) => row.item),
+  })).filter((category) => category.items.length > 0);
+  const pageHref = (nextPage: number) => {
+    const values = new URLSearchParams({ page: String(nextPage) });
+    if (term) values.set('q', term);
+    if (menuFilter) values.set('menu', menuFilter);
+    return `/admin/businesses/${business.id}/upsell?${values.toString()}`;
+  };
 
   // What the menu suggests for each dish with no picks of its own, as the
   // customer's menu will work it out (src/lib/upsell.ts).
@@ -84,16 +118,32 @@ export default async function UpsellPage({ params }: { params: Promise<{ busines
         action={setAutoUpsellAction.bind(null, business.id, business.publicId)}
       />
 
+      <section className="admin__panel">
+        <form method="get" className="admin__actions" aria-label="Filter suggestions">
+          <label>بحث الأصناف · Search dishes
+            <input type="search" className="admin__input" name="q" defaultValue={term} maxLength={160} />
+          </label>
+          <label>المنيو · Menu
+            <select className="admin__select" name="menu" defaultValue={menuFilter}>
+              <option value="">الكل · All</option>
+              {business.menus.map((menu) => <option key={menu.key} value={menu.key}>{menu.titleAr}</option>)}
+            </select>
+          </label>
+          <button className="admin__button" type="submit">بحث · Search</button>
+          <Link className="admin__button admin__button--secondary" href={`/admin/businesses/${business.id}/upsell`}>مسح · Clear</Link>
+        </form>
+        <p className="admin__hint" data-upsell-result-count={matches.length}>{matches.length} أصناف · Dishes</p>
+      </section>
       {options.length === 0 ? (
         <section className="admin__panel">
           <p className="admin__empty">Add dishes to the menu first.</p>
         </section>
       ) : (
-        categories
-          .filter((category) => category.items.length > 0)
-          .map((category) => (
+        visibleCategories.length === 0 ? (
+          <section className="admin__panel"><p className="admin__empty">لا توجد نتائج · No matching dishes</p></section>
+        ) : visibleCategories.map((category) => (
             <section key={category.key} className="admin__panel">
-              <h2 className="admin__panel-title">{category.name}</h2>
+              <h2 className="admin__panel-title">{category.name}{business.menus.length > 1 ? ` · ${category.menuName}` : ''}</h2>
               <ul className="upsell">
                 {category.items.map((item) => (
                   <UpsellRow
@@ -113,6 +163,13 @@ export default async function UpsellPage({ params }: { params: Promise<{ busines
             </section>
           ))
       )}
+      {pageCount > 1 ? (
+        <nav className="admin__actions" aria-label="Suggestion pages">
+          {page > 1 ? <Link className="admin__button admin__button--secondary" href={pageHref(page - 1)}>السابق · Previous</Link> : null}
+          <span aria-current="page">{page} / {pageCount}</span>
+          {page < pageCount ? <Link className="admin__button admin__button--secondary" href={pageHref(page + 1)}>التالي · Next</Link> : null}
+        </nav>
+      ) : null}
     </>
   );
 }
