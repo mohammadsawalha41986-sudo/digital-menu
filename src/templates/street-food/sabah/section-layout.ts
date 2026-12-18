@@ -49,7 +49,7 @@ export function resolveSectionLayout(
     case 'grid':
       return grid;
     case 'large':
-      return count === 1 ? featured(1) : { kind: 'large' };
+      return count <= 1 ? grid : { kind: 'large' };
     case 'list':
       return { kind: 'list' };
     case 'carousel':
