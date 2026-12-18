@@ -4,7 +4,7 @@ export const STOREFRONT_CONTROLS = [
   { key: 'onlyAvailableCategories', label: 'إخفاء الأقسام دون أصناف متاحة · Hide categories without available dishes' },
   { key: 'categoryDirectory', label: 'دليل الأقسام · Category directory' },
   { key: 'newItemsSection', label: 'جديدنا · New items section' },
-  { key: 'popularSection', label: 'الأكثر طلبًا · Most popular section' },
+  { key: 'popularSection', label: 'مختارات المطعم · Featured dishes section' },
   { key: 'classicsSection', label: 'شعبيات أسد · Asad Classics section' },
   { key: 'catering', label: 'الولائم والشركات · Catering section' },
   { key: 'branchSelection', label: 'اختيار الفرع · Branch selection' },
