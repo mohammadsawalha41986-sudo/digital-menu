@@ -14,16 +14,24 @@ test('a dish suggests what the restaurant pairs with it, and new dishes are mark
   await upsellPage(page);
 
   const rows = page.locator('[data-upsell]');
-  const first = rows.first();
+  const firstRow = rows.first();
   const second = rows.nth(1);
-  const firstCode = await first.getAttribute('data-upsell');
+  const firstCode = await firstRow.getAttribute('data-upsell');
   const secondCode = await second.getAttribute('data-upsell');
   const secondName = (await second.locator('.upsell__name').textContent())?.trim() ?? '';
 
+  // Searching must limit rendered forms without removing valid pairing options.
+  await page.getByRole('searchbox', { name: /Search dishes/ }).fill(firstCode ?? '');
+  await page.getByRole('form', { name: 'Filter suggestions' }).getByRole('button', { name: /Search/ }).click();
+  const first = page.locator(`[data-upsell="${firstCode}"]`);
+  await expect(first).toBeVisible();
+  await expect(first.locator('select[name="pairsWith"]').first().locator(`option[value="${secondCode}"]`)).toHaveCount(1);
   await first.locator('select[name="pairsWith"]').first().selectOption(secondCode ?? '');
   await first.getByLabel('New').check();
   await first.getByRole('button', { name: /Save/ }).click();
   await expect(first.getByRole('status')).toContainText('Saved');
+  await page.reload();
+  await expect(first.locator('select[name="pairsWith"]').first()).toHaveValue(secondCode ?? '');
 
   await page.goto('/m/DEM006?lang=ar');
   const card = page.locator(`#menu-items-container [data-item="${firstCode}"]`);
@@ -46,4 +54,16 @@ test('a dish suggests what the restaurant pairs with it, and new dishes are mark
   await again.getByLabel('New').uncheck();
   await again.getByRole('button', { name: /Save/ }).click();
   await expect(again.getByRole('status')).toContainText('Saved');
+});
+
+test('unknown suggestion search shows a clear empty state', async ({ page }) => {
+  await signIn(page);
+  await upsellPage(page);
+  await page.getByRole('searchbox', { name: /Search dishes/ }).fill('NO-SUCH-DISH-TEST-987654321');
+  await page.getByRole('form', { name: 'Filter suggestions' }).getByRole('button', { name: /Search/ }).click();
+  await expect(page.locator('[data-upsell]')).toHaveCount(0);
+  await expect(page.getByText('لا توجد نتائج · No matching dishes')).toBeVisible();
+  await page.getByRole('link', { name: /Clear/ }).click();
+  await expect(page.locator('[data-upsell]').first()).toBeVisible();
+  expect(await page.locator('[data-upsell]').count()).toBeLessThanOrEqual(12);
 });
