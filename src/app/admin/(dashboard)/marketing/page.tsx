@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { requireUser } from '@/server/auth/current-user';
 import { getCentralizedMarketingHub } from '@/server/marketing/integrations';
@@ -25,9 +27,7 @@ export default async function CentralizedMarketingHubPage({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">
-            مركز التسويق والتكاملات الموحد · Centralized Marketing &amp; Integrations Center
-          </h1>
+          <h1 className="admin__title"><AdminText ar={"مركز التسويق والتكاملات الموحد"} en={"Centralized Marketing & Integrations Center"} both={"مركز التسويق والتكاملات الموحد · Centralized Marketing & Integrations Center"} /></h1>
           <p className="admin__subtitle">
             إدارة مستقلة للتتبع والتسويق (GA4, GTM, Google Ads, GSC, Meta, TikTok, Snapchat, Clarity, WhatsApp Business)
             ومقارنة الزيارات والتفاعل لجميع المطاعم دون ربطها بالطلبات أو الإيرادات.
@@ -97,7 +97,7 @@ export default async function CentralizedMarketingHubPage({
 
       {/* Per-Restaurant Breakdown Table */}
       <section className="admin__panel">
-        <h2 className="admin__panel-title">أداء التسويق والتكاملات حسب العلامة / المطعم · Brand Isolation Overview</h2>
+        <h2 className="admin__panel-title"><AdminText ar={"أداء التسويق والتكاملات حسب العلامة / المطعم"} en={"Brand Isolation Overview"} both={"أداء التسويق والتكاملات حسب العلامة / المطعم · Brand Isolation Overview"} /></h2>
         <div className="admin__table-scroll">
           <table className="admin__table">
             <thead>

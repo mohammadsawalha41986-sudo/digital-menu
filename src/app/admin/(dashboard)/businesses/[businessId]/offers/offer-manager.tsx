@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useState } from 'react';
 
 import { ActionButton, ActionForm, CheckboxField, SelectField, TextArea, TextField } from '../../../components';
@@ -51,7 +53,7 @@ export function OfferManager({
   return (
     <>
       <section className="admin__panel">
-        <header className="admin__panel-head"><h2 className="admin__panel-title">العروض الحالية · Current offers</h2>
+        <header className="admin__panel-head"><h2 className="admin__panel-title"><AdminText ar={"العروض الحالية"} en={"Current offers"} both={"العروض الحالية · Current offers"} /></h2>
           <button type="button" className="admin__button" onClick={() => { setEditing(null); setImageChoice('keep'); document.getElementById('offer-editor')?.scrollIntoView(); }}>إضافة عرض</button>
         </header>
         {offers.length === 0 ? (

@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { requireUser } from '@/server/auth/current-user';
 import { getCentralizedDeliveryPlatformsDashboard } from '@/server/channels/platforms';
@@ -19,7 +21,7 @@ export default async function CentralizedDeliveryPlatformsPage() {
     <div lang="ar" dir="rtl" className="rws__content">
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">إدارة منصات التوصيل وقنوات البيع · Delivery Platforms Hub</h1>
+          <h1 className="admin__title"><AdminText ar={"إدارة منصات التوصيل وقنوات البيع"} en={"Delivery Platforms Hub"} both={"إدارة منصات التوصيل وقنوات البيع · Delivery Platforms Hub"} /></h1>
           <p className="admin__subtitle">
             لوحة مركزية لإدارة جميع منصات التوصيل وقنوات البيع المباشر لجميع المطاعم والفروع المصرح لك بها، مع عزل كامل لبيانات كل مطعم وفرع وفصل تام بين النقرات الصادرة والطلبات الفعلية المؤكدة.
           </p>
@@ -38,7 +40,7 @@ export default async function CentralizedDeliveryPlatformsPage() {
       <section className="admin__cards" aria-label="ملخص منصات التوصيل">
         <div className="admin__card">
           <span className="admin__metric">{restaurants.length}</span>
-          <span className="admin__metric-label">المطاعم المتاحة · Restaurants</span>
+          <span className="admin__metric-label"><AdminText ar={"المطاعم المتاحة"} en={"Restaurants"} both={"المطاعم المتاحة · Restaurants"} /></span>
         </div>
         <div className="admin__card">
           <span className="admin__metric">{SALES_CHANNELS.length}+</span>
@@ -46,15 +48,15 @@ export default async function CentralizedDeliveryPlatformsPage() {
         </div>
         <div className="admin__card">
           <span className="admin__metric">{totalEnabledPairs}</span>
-          <span className="admin__metric-label">قنوات مفعّلة · Active Channels</span>
+          <span className="admin__metric-label"><AdminText ar={"قنوات مفعّلة"} en={"Active Channels"} both={"قنوات مفعّلة · Active Channels"} /></span>
         </div>
         <div className="admin__card">
           <span className="admin__metric">{totalClicks}</span>
-          <span className="admin__metric-label">نقرات صادرة (30 يوم) · Outbound Clicks</span>
+          <span className="admin__metric-label"><AdminText ar={"نقرات صادرة (30 يوم)"} en={"Outbound Clicks"} both={"نقرات صادرة (30 يوم) · Outbound Clicks"} /></span>
         </div>
         <div className="admin__card">
           <span className="admin__metric">{totalOrders}</span>
-          <span className="admin__metric-label">طلبات مباشرة مؤكدة (30 يوم) · Confirmed Orders</span>
+          <span className="admin__metric-label"><AdminText ar={"طلبات مباشرة مؤكدة (30 يوم)"} en={"Confirmed Orders"} both={"طلبات مباشرة مؤكدة (30 يوم) · Confirmed Orders"} /></span>
         </div>
       </section>
 
@@ -87,7 +89,7 @@ export default async function CentralizedDeliveryPlatformsPage() {
       </section>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">المطاعم والفروع · Multi-Restaurant Channel Overview</h2>
+        <h2 className="admin__panel-title"><AdminText ar={"المطاعم والفروع"} en={"Multi-Restaurant Channel Overview"} both={"المطاعم والفروع · Multi-Restaurant Channel Overview"} /></h2>
         <div className="admin__table-scroll">
           <table className="admin__table">
             <thead>

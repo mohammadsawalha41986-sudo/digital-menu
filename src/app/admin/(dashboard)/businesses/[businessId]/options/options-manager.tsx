@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { startTransition, useActionState, useEffect, useState } from 'react';
 import type { ActionState } from '@/server/admin/actions';
 
@@ -142,7 +144,7 @@ export function OptionsManager({
   return (
     <>
       <section className="admin__panel">
-        <h2 className="admin__panel-title">مجموعة جديدة · New group</h2>
+        <h2 className="admin__panel-title"><AdminText ar={"مجموعة جديدة"} en={"New group"} both={"مجموعة جديدة · New group"} /></h2>
         <div className="options__presets">
           {PRESETS.map((preset) => (
             <button
@@ -230,9 +232,7 @@ export function OptionsManager({
                     }}
                   >
                     <input type="hidden" name="key" value={group.key} />
-                    <button type="submit" className="admin__button admin__button--small admin__button--secondary" disabled={copying}>
-                      نسخة مستقلة · Duplicate
-                    </button>
+                    <button type="submit" className="admin__button admin__button--small admin__button--secondary" disabled={copying}><AdminText ar={"نسخة مستقلة"} en={"Duplicate"} both={"نسخة مستقلة · Duplicate"} /></button>
                   </form>
                   <form
                     onSubmit={(event) => {
@@ -243,9 +243,7 @@ export function OptionsManager({
                     }}
                   >
                     <input type="hidden" name="key" value={group.key} />
-                    <button type="submit" className="admin__button admin__button--small admin__button--danger" disabled={deleting}>
-                      حذف · Delete
-                    </button>
+                    <button type="submit" className="admin__button admin__button--small admin__button--danger" disabled={deleting}><AdminText ar={"حذف"} en={"Delete"} both={"حذف · Delete"} /></button>
                   </form>
                 </div>
               </li>
@@ -327,7 +325,7 @@ function Editor({
 
         <div className="options__names">
           <label className="admin__field">
-            <span>الاسم · Name (AR)</span>
+            <span><AdminText ar={"الاسم"} en={"Name (AR)"} both={"الاسم · Name (AR)"} /></span>
             <input className="admin__input" value={group.nameAr} onChange={(event) => update({ nameAr: event.target.value })} required />
           </label>
           <label className="admin__field">
@@ -338,7 +336,7 @@ function Editor({
 
         <div className="options__names">
           <label className="admin__field">
-            <span>وصف قصير (اختياري) · Note (AR)</span>
+            <span><AdminText ar={"وصف قصير (اختياري)"} en={"Note (AR)"} both={"وصف قصير (اختياري) · Note (AR)"} /></span>
             <input
               className="admin__input"
               value={group.descriptionAr ?? ''}
@@ -397,7 +395,7 @@ function Editor({
         </div>
 
         <fieldset className="options__rows">
-          <legend>الخيارات · Options</legend>
+          <legend><AdminText ar={"الخيارات"} en={"Options"} both={"الخيارات · Options"} /></legend>
           <p className="admin__hint">
             السعر هو الزيادة على سعر الطبق ({currency}). اتركه فارغاً إذا كان مجانياً. مثال: الطبق 15 والكبير +5 = 20.
           </p>
@@ -523,9 +521,7 @@ function Editor({
           <button type="submit" className="admin__button" disabled={isPending}>
             {isPending ? '…' : 'حفظ · Save'}
           </button>
-          <button type="button" className="admin__button admin__button--secondary" onClick={onClose}>
-            إغلاق · Close
-          </button>
+          <button type="button" className="admin__button admin__button--secondary" onClick={onClose}><AdminText ar={"إغلاق"} en={"Close"} both={"إغلاق · Close"} /></button>
           {state.error ? (
             <span className="admin__message admin__message--error" role="alert">
               {state.error}

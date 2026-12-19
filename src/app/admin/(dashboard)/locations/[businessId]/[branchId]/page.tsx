@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { upgradeLegacyBranchAction } from '@/server/admin/duplicate-restaurant-action';
 import { copyBranchAction } from '@/server/admin/branch-lifecycle-actions';
 import { saveBranchDeliveryHours, saveDirectOrderPolicy } from '@/server/admin/direct-orders';
@@ -50,10 +52,10 @@ export default async function BranchWorkspace({ params, searchParams }: {
         <p>مساحة مستقلة · Independent workspace · {branch.workspaceBusiness.status}</p>
       </header>
       <div className="admin__actions">
-        {workspaceAccess && <Link href={`/admin/businesses/${branch.workspaceBusiness.id}`}>فتح إدارة الفرع · Open branch administration</Link>}
-        <Link href={`/admin/locations/${businessId}/${branchId}/orders`}>الطلبات السابقة · Previous branch orders</Link>
-        {workspaceAccess && <Link href={`/admin/preview/${branch.workspaceBusiness.id}`}>معاينة · Preview</Link>}
-        <a href={`/admin/businesses/${businessId}/qr/download?format=png&branch=${encodeURIComponent(branch.key)}`}>تنزيل QR · Download QR</a>
+        {workspaceAccess && <Link href={`/admin/businesses/${branch.workspaceBusiness.id}`}><AdminText ar={"فتح إدارة الفرع"} en={"Open branch administration"} both={"فتح إدارة الفرع · Open branch administration"} /></Link>}
+        <Link href={`/admin/locations/${businessId}/${branchId}/orders`}><AdminText ar={"الطلبات السابقة"} en={"Previous branch orders"} both={"الطلبات السابقة · Previous branch orders"} /></Link>
+        {workspaceAccess && <Link href={`/admin/preview/${branch.workspaceBusiness.id}`}><AdminText ar={"معاينة"} en={"Preview"} both={"معاينة · Preview"} /></Link>}
+        <a href={`/admin/businesses/${businessId}/qr/download?format=png&branch=${encodeURIComponent(branch.key)}`}><AdminText ar={"تنزيل QR"} en={"Download QR"} both={"تنزيل QR · Download QR"} /></a>
       </div>
       {tenant && roleAtLeast(tenant.role, 'MANAGER') && <section className="admin__panel">
         <ActionForm action={updateBranchAction.bind(null, businessId, branchId, branch.business.publicId)} submitLabel="حفظ حالة الرابط · Save link status">
@@ -108,18 +110,18 @@ export default async function BranchWorkspace({ params, searchParams }: {
   return <>
     <header className="admin__header">
       <div><h1>{branch.nameAr}{branch.nameEn ? ` · ${branch.nameEn}` : ''}</h1>
-      {branch.deletedAt && <p>فرع محذوف · Deleted branch</p>}
+      {branch.deletedAt && <p><AdminText ar={"فرع محذوف"} en={"Deleted branch"} both={"فرع محذوف · Deleted branch"} /></p>}
       <p>{branch.business.nameEn ?? branch.business.nameAr} · {branch.independentMenuId ? 'منيو مستقل · Independent menu' : 'منيو مشترك · Shared menu'}</p></div>
       <div className="admin__actions">
-        <Link href={`/admin/locations/${businessId}/${branchId}/preview`}>معاينة الفرع · Branch preview</Link>
-        {branch.isActive && <Link href={publicHref}>المنيو المنشور · Live menu</Link>}
+        <Link href={`/admin/locations/${businessId}/${branchId}/preview`}><AdminText ar={"معاينة الفرع"} en={"Branch preview"} both={"معاينة الفرع · Branch preview"} /></Link>
+        {branch.isActive && <Link href={publicHref}><AdminText ar={"المنيو المنشور"} en={"Live menu"} both={"المنيو المنشور · Live menu"} /></Link>}
         <a href={`/admin/businesses/${businessId}/qr/download?format=png&branch=${encodeURIComponent(branch.key)}`}>QR</a>
-        {tenant && <Link href={`/admin/businesses/${businessId}/branches`}>إدارة الفروع · Manage branches</Link>}
+        {tenant && <Link href={`/admin/businesses/${businessId}/branches`}><AdminText ar={"إدارة الفروع"} en={"Manage branches"} both={"إدارة الفروع · Manage branches"} /></Link>}
       </div>
     </header>
     {!branch.deletedAt && tenant && roleAtLeast(tenant.role, 'MANAGER') && <section className="admin__panel">
-      <h2>إدارة الفرع · Branch management</h2>
-      <details><summary>نسخ الفرع بالكامل · Duplicate branch</summary>
+      <h2><AdminText ar={"إدارة الفرع"} en={"Branch management"} both={"إدارة الفرع · Branch management"} /></h2>
+      <details><summary><AdminText ar={"نسخ الفرع بالكامل"} en={"Duplicate branch"} both={"نسخ الفرع بالكامل · Duplicate branch"} /></summary>
         <ActionForm action={copyBranchAction.bind(null, businessId, branchId, false)} submitLabel="إنشاء نسخة مستقلة · Create independent copy">
           <TextField name="nameAr" label="اسم الفرع بالعربية · Arabic branch name" defaultValue={branch.nameAr} required />
           <TextField name="nameEn" label="اسم الفرع بالإنجليزية · English branch name" defaultValue={branch.nameEn} />
@@ -134,7 +136,7 @@ export default async function BranchWorkspace({ params, searchParams }: {
         confirm={`إغلاق رابط ${branch.nameAr} وإيقاف الطلبات الجديدة مع حفظ الطلبات السابقة؟ · Close this branch link and preserve its orders?`} />}
     </section>}
     <section className="admin__panel">
-      <h2>آخر 30 يومًا · Last 30 days</h2>
+      <h2><AdminText ar={"آخر 30 يومًا"} en={"Last 30 days"} both={"آخر 30 يومًا · Last 30 days"} /></h2>
       <dl className="admin__grid">
         <div><dt>زيارات الفرع · Branch visits</dt><dd>{visits}</dd></div>
         <div><dt>طلبات الفرع المسجلة · Recorded branch orders</dt><dd>{orderTotals._count}</dd></div>
@@ -143,11 +145,11 @@ export default async function BranchWorkspace({ params, searchParams }: {
       </dl>
     </section>
     <nav className="admin__actions" aria-label="Branch tools">
-      <Link href={`/admin/locations/${businessId}/${branchId}/orders`}>الطلبات · Orders</Link>
-      <a href="#branch-menu">المنيو · Menu</a><a href="#branch-delivery">التوصيل · Delivery</a><a href="#branch-hours">أوقات العمل · Hours</a>
+      <Link href={`/admin/locations/${businessId}/${branchId}/orders`}><AdminText ar={"الطلبات"} en={"Orders"} both={"الطلبات · Orders"} /></Link>
+      <a href="#branch-menu"><AdminText ar={"المنيو"} en={"Menu"} both={"المنيو · Menu"} /></a><a href="#branch-delivery"><AdminText ar={"التوصيل"} en={"Delivery"} both={"التوصيل · Delivery"} /></a><a href="#branch-hours"><AdminText ar={"أوقات العمل"} en={"Hours"} both={"أوقات العمل · Hours"} /></a>
     </nav>
     {manager && !branch.deletedAt && <section className="admin__panel">
-      <h2>بيانات الفرع والنشر · Branch contact and publication</h2>
+      <h2><AdminText ar={"بيانات الفرع والنشر"} en={"Branch contact and publication"} both={"بيانات الفرع والنشر · Branch contact and publication"} /></h2>
       <ActionForm action={updateBranchAction.bind(null, businessId, branchId, branch.business.publicId)} submitLabel="حفظ الفرع · Save branch">
         <input type="hidden" name="key" value={branch.key} />
         <input type="hidden" name="sortOrder" value={branch.sortOrder} />
@@ -166,9 +168,9 @@ export default async function BranchWorkspace({ params, searchParams }: {
       </ActionForm>
     </section>}
     <section className="admin__panel" id="branch-menu">
-      <h2>أقسام وأصناف الفرع · Branch categories and dishes</h2>
+      <h2><AdminText ar={"أقسام وأصناف الفرع"} en={"Branch categories and dishes"} both={"أقسام وأصناف الفرع · Branch categories and dishes"} /></h2>
       {branch.independentMenuId && editor && <div className="admin__actions">
-        {tenant && roleAtLeast(tenant.role, 'EDITOR') && <Link href={`/admin/businesses/${businessId}/manage?menu=${branch.independentMenuId}`}>تحرير المنيو المستقل · Edit independent menu</Link>}
+        {tenant && roleAtLeast(tenant.role, 'EDITOR') && <Link href={`/admin/businesses/${businessId}/manage?menu=${branch.independentMenuId}`}><AdminText ar={"تحرير المنيو المستقل"} en={"Edit independent menu"} both={"تحرير المنيو المستقل · Edit independent menu"} /></Link>}
         <ActionButton action={publishMenuAction.bind(null, businessId, branch.independentMenuId, branch.business.publicId, branchId)} label="نشر المنيو المستقل · Publish independent menu" />
       </div>}
       {menus.map((menu) => <details key={menu.id}><summary>{menu.titleAr} · {menu.status}</summary>
@@ -178,7 +180,7 @@ export default async function BranchWorkspace({ params, searchParams }: {
         <form className="admin__actions" aria-label="Branch dish and channel">
           <SelectField name="item" label="الصنف · Dish" defaultValue={selected.id} options={items.map(({ id, nameAr }) => ({ value: id, label: nameAr }))} />
           <SelectField name="channel" label="القناة · Channel" defaultValue={channel} options={SALES_CHANNELS.map((value) => ({ value, label: value }))} />
-          <button type="submit" className="admin__button">عرض · Show</button>
+          <button type="submit" className="admin__button"><AdminText ar={"عرض"} en={"Show"} both={"عرض · Show"} /></button>
         </form>
         <p>{selected.nameAr} · {shownPrice == null ? 'السعر غير محدد · No price set' : `${formatMinorAsDecimal(shownPrice, selected.currency)} ${selected.currency}`}</p>
         {editor && <ActionForm key={selected.id} action={saveBranchDishOverrideAction.bind(null, businessId, branchId)} submitLabel="حفظ السعر والتوفر · Save branch price and availability">
@@ -188,7 +190,7 @@ export default async function BranchWorkspace({ params, searchParams }: {
             { value: '', label: 'من المنيو · Inherit' }, ...['AVAILABLE', 'UNAVAILABLE', 'SEASONAL', 'HIDDEN'].map((value) => ({ value, label: value })),
           ]} />
         </ActionForm>}
-        <h2>خصم الصنف لهذا الفرع · Branch dish discount</h2>
+        <h2><AdminText ar={"خصم الصنف لهذا الفرع"} en={"Branch dish discount"} both={"خصم الصنف لهذا الفرع · Branch dish discount"} /></h2>
         <p>{branchDiscount === null ? 'إعدادات المطعم · Restaurant default' : branchDiscount.enabled ? 'خصم مستقل · Branch discount' : 'معطّل لهذا الفرع · Disabled at this branch'}</p>
         {manager && <ActionForm key={selected.id}
           action={saveBranchDiscountAction.bind(null, businessId, branchId)} submitLabel="حفظ خصم الفرع · Save branch discount">
@@ -210,7 +212,7 @@ export default async function BranchWorkspace({ params, searchParams }: {
             <label className="admin__field">إلى · Ends ({zone})<input className="admin__input" name="endsAt" type="datetime-local" defaultValue={formatLocalDateTime(branchDiscount?.endsAt ?? null, zone)} /></label>
           </div>
         </ActionForm>}
-        <h2>تسعير قناة الفرع · Branch channel pricing</h2>
+        <h2><AdminText ar={"تسعير قناة الفرع"} en={"Branch channel pricing"} both={"تسعير قناة الفرع · Branch channel pricing"} /></h2>
         <p>{channel} · {channelOverride ? 'تسعير مستقل · Branch override' : 'تسعير المطعم · Restaurant default'}</p>
         {profit && <p>صافي الإيراد · Net revenue: {formatMinorAsDecimal(profit.settlementMinor, selected.currency)} {selected.currency}</p>}
         {manager && <ActionForm key={`${selected.id}:${channel}`}
@@ -238,7 +240,7 @@ export default async function BranchWorkspace({ params, searchParams }: {
       </>}
     </section>
     <section className="admin__panel" id="branch-delivery">
-      <h2>الطلبات المباشرة · Direct ordering</h2>
+      <h2><AdminText ar={"الطلبات المباشرة"} en={"Direct ordering"} both={"الطلبات المباشرة · Direct ordering"} /></h2>
       {manager && <ActionForm action={saveDirectOrderPolicy.bind(null, businessId, branchId)} submitLabel="حفظ الطلبات المباشرة · Save direct ordering">
         <label><input type="checkbox" name="directEnabled" defaultChecked={direct?.enabled ?? false} /> تفعيل الطلب من المنيو · Accept orders through the menu</label>
         <label><input type="checkbox" name="deliveryEnabled" defaultChecked={direct?.deliveryEnabled ?? false} /> تفعيل التوصيل المباشر · Enable direct delivery</label>
@@ -254,10 +256,10 @@ export default async function BranchWorkspace({ params, searchParams }: {
         <label><input type="checkbox" name="payment" value="CASH" defaultChecked={direct?.paymentMethods.includes('CASH') ?? true} /> نقدًا عند الاستلام · Cash on receipt</label>
         <label><input type="checkbox" name="payment" value="CARD_ON_RECEIPT" defaultChecked={direct?.paymentMethods.includes('CARD_ON_RECEIPT') ?? false} /> بطاقة عند الاستلام · Card on receipt</label>
       </ActionForm>}
-      {manager && <details><summary>أوقات التوصيل · Delivery hours</summary>
+      {manager && <details><summary><AdminText ar={"أوقات التوصيل"} en={"Delivery hours"} both={"أوقات التوصيل · Delivery hours"} /></summary>
         <HoursForm action={saveBranchDeliveryHours.bind(null, businessId, branchId)} hours={parseWorkingHours(branch.deliveryHours)} timezones={TIMEZONE_OPTIONS} />
       </details>}
-      <h2>توصيل الفرع · Branch delivery</h2>
+      <h2><AdminText ar={"توصيل الفرع"} en={"Branch delivery"} both={"توصيل الفرع · Branch delivery"} /></h2>
       <p>{branch.deliveryOverride ? 'إعدادات مستقلة · Branch override' : 'إعدادات المطعم · Inherited from restaurant'}</p>
       {delivery.canEdit && branch.deliveryOverride !== null && <ActionButton
         action={inheritDeliveryAction.bind(null, businessId, branchId)} label="استرجاع إعدادات المطعم · Inherit restaurant delivery" />}
@@ -267,9 +269,9 @@ export default async function BranchWorkspace({ params, searchParams }: {
         }))} />
     </section>
     <section className="admin__panel" id="branch-hours">
-      <h2>أوقات عمل الفرع · Branch working hours</h2>
+      <h2><AdminText ar={"أوقات عمل الفرع"} en={"Branch working hours"} both={"أوقات عمل الفرع · Branch working hours"} /></h2>
       {manager ? <HoursForm action={updateWorkingHoursAction.bind(null, businessId, { kind: 'branch', branchId })}
-        hours={parseWorkingHours(branch.workingHours)} timezones={TIMEZONE_OPTIONS} /> : <Link href="/admin/locations">أوقات العمل · Branch hours</Link>}
+        hours={parseWorkingHours(branch.workingHours)} timezones={TIMEZONE_OPTIONS} /> : <Link href="/admin/locations"><AdminText ar={"أوقات العمل"} en={"Branch hours"} both={"أوقات العمل · Branch hours"} /></Link>}
     </section>
   </>;
 }

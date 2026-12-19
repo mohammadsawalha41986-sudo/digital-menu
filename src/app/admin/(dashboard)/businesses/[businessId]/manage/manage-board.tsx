@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import Link from 'next/link';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
@@ -532,17 +534,13 @@ export function ManageBoard({ businessId, view, picker }: Props) {
         <div className="mg__actions">
           {view.canEdit ? (
             <>
-              <button type="button" className="admin__button" onClick={openAddDish}>
-                + إضافة صنف · Add dish
-              </button>
+              <button type="button" className="admin__button" onClick={openAddDish}><AdminText ar={"+ إضافة صنف"} en={"Add dish"} both={"+ إضافة صنف · Add dish"} /></button>
               <button type="button" className="admin__button admin__button--secondary" onClick={() => setAddingSection(true)}>
                 + إضافة قسم · Add section
               </button>
             </>
           ) : null}
-          <Link className="admin__button admin__button--secondary" href={`/admin/businesses/${businessId}/data`}>
-            استيراد من إكسل · Import from Excel
-          </Link>
+          <Link className="admin__button admin__button--secondary" href={`/admin/businesses/${businessId}/data`}><AdminText ar={"استيراد من إكسل"} en={"Import from Excel"} both={"استيراد من إكسل · Import from Excel"} /></Link>
           <button type="button" className="admin__button admin__button--secondary" onClick={() => setMenuManagerOpen(true)}>
             المنيوهات والمحذوفات · Menus &amp; deleted
           </button>
@@ -551,7 +549,7 @@ export function ManageBoard({ businessId, view, picker }: Props) {
 
       <div className="mg__filters" role="toolbar" aria-label="Filter dishes">
         <label className="mg__search">
-          <span className="admin__hint">بحث · Search</span>
+          <span className="admin__hint"><AdminText ar={"بحث"} en={"Search"} both={"بحث · Search"} /></span>
           <input
             type="search"
             className="admin__input"
@@ -561,18 +559,18 @@ export function ManageBoard({ businessId, view, picker }: Props) {
           />
         </label>
         <label>
-          <span className="admin__hint">المنيو · Menu</span>
+          <span className="admin__hint"><AdminText ar={"المنيو"} en={"Menu"} both={"المنيو · Menu"} /></span>
           <select className="admin__select" value={activeMenu} onChange={(event) => { setActiveMenu(event.target.value); setActiveSection('all'); }}>
-            <option value="all">كل المنيوهات · All menus</option>
+            <option value="all"><AdminText ar={"كل المنيوهات"} en={"All menus"} both={"كل المنيوهات · All menus"} /></option>
             {menus.map((menu) => (
               <option key={menu.id} value={menu.id}>{menu.title}{menu.isLive ? ' · live' : ''}</option>
             ))}
           </select>
         </label>
         <label>
-          <span className="admin__hint">التوفر · Availability</span>
+          <span className="admin__hint"><AdminText ar={"التوفر"} en={"Availability"} both={"التوفر · Availability"} /></span>
           <select className="admin__select" value={availabilityFilter} onChange={(event) => setAvailabilityFilter(event.target.value)}>
-            <option value="all">الكل · All</option>
+            <option value="all"><AdminText ar={"الكل"} en={"All"} both={"الكل · All"} /></option>
             {Object.keys(AVAILABILITY_LABEL).map((key) => (
               <option key={key} value={key}>{AVAILABILITY_LABEL[key]!.ar} · {AVAILABILITY_LABEL[key]!.en}</option>
             ))}
@@ -623,7 +621,7 @@ export function ManageBoard({ businessId, view, picker }: Props) {
             );
           })}
           {reorderOn && view.canEdit && !arranging ? (
-            <p className="mg__drop-hint">لنقل صنف إلى قسم آخر، اسحبه إلى اسم القسم هنا. · To move a dish, drag it onto a section here.</p>
+            <p className="mg__drop-hint"><AdminText ar={"لنقل صنف إلى قسم آخر، اسحبه إلى اسم القسم هنا."} en={"To move a dish, drag it onto a section here."} both={"لنقل صنف إلى قسم آخر، اسحبه إلى اسم القسم هنا. · To move a dish, drag it onto a section here."} /></p>
           ) : null}
           {view.canEdit ? (
             <button type="button" className="mg__add-section" onClick={() => setAddingSection(true)}>
@@ -647,7 +645,7 @@ export function ManageBoard({ businessId, view, picker }: Props) {
             <div className="mg__arranger" data-arranger="">
               <div className="mg__arranger-head">
                 <div>
-                  <h3>ترتيب الأقسام وإظهارها · Arrange sections</h3>
+                  <h3><AdminText ar={"ترتيب الأقسام وإظهارها"} en={"Arrange sections"} both={"ترتيب الأقسام وإظهارها · Arrange sections"} /></h3>
                   <p className="admin__hint">
                     اسحب القسم إلى مكانه أو استخدم ▲▼. القسم المخفي لا يراه العملاء ويبقى بأطباقه. · Drag a section or use ▲▼.
                     A hidden section keeps its dishes.
@@ -698,7 +696,7 @@ export function ManageBoard({ businessId, view, picker }: Props) {
             </div>
           ) : noSections ? (
             <div className="mg__start" data-manage-start="">
-              <h3>ابدأ منيو مطعمك · Start your menu</h3>
+              <h3><AdminText ar={"ابدأ منيو مطعمك"} en={"Start your menu"} both={"ابدأ منيو مطعمك · Start your menu"} /></h3>
               <p className="admin__hint">
                 أضف قسماً ثم أطباقه، أو ارفع ملف إكسل فيه كل الأصناف بأقسامها. لا تحتاج لإنشاء منيو أولاً: يُنشأ تلقائياً.
                 · Add a section and its dishes, or upload a spreadsheet. The menu is created for you.
@@ -708,12 +706,8 @@ export function ManageBoard({ businessId, view, picker }: Props) {
                   <button type="button" className="admin__button" onClick={() => setAddingSection(true)}>
                     + أضف قسماً · Add a section
                   </button>
-                  <button type="button" className="admin__button admin__button--secondary" onClick={openAddDish}>
-                    + أضف صنفاً · Add a dish
-                  </button>
-                  <Link className="admin__button admin__button--secondary" href={`/admin/businesses/${businessId}/data`}>
-                    ارفع ملف إكسل · Upload Excel
-                  </Link>
+                  <button type="button" className="admin__button admin__button--secondary" onClick={openAddDish}><AdminText ar={"+ أضف صنفاً"} en={"Add a dish"} both={"+ أضف صنفاً · Add a dish"} /></button>
+                  <Link className="admin__button admin__button--secondary" href={`/admin/businesses/${businessId}/data`}><AdminText ar={"ارفع ملف إكسل"} en={"Upload Excel"} both={"ارفع ملف إكسل · Upload Excel"} /></Link>
                 </div>
               ) : null}
               {hasDeletedMenu ? (
@@ -734,12 +728,12 @@ export function ManageBoard({ businessId, view, picker }: Props) {
               <table className="admin__table mg__table">
                 <thead>
                   <tr>
-                    <th scope="col"><span className="visually-hidden">تحديد · Select</span></th>
-                    <th scope="col">الصنف · Dish</th>
-                    <th scope="col" className="mg__col-section">القسم · Section</th>
-                    <th scope="col">السعر · Price</th>
-                    <th scope="col">التوفر · Availability</th>
-                    <th scope="col">إجراءات · Actions</th>
+                    <th scope="col"><span className="visually-hidden"><AdminText ar={"تحديد"} en={"Select"} both={"تحديد · Select"} /></span></th>
+                    <th scope="col"><AdminText ar={"الصنف"} en={"Dish"} both={"الصنف · Dish"} /></th>
+                    <th scope="col" className="mg__col-section"><AdminText ar={"القسم"} en={"Section"} both={"القسم · Section"} /></th>
+                    <th scope="col"><AdminText ar={"السعر"} en={"Price"} both={"السعر · Price"} /></th>
+                    <th scope="col"><AdminText ar={"التوفر"} en={"Availability"} both={"التوفر · Availability"} /></th>
+                    <th scope="col"><AdminText ar={"إجراءات"} en={"Actions"} both={"إجراءات · Actions"} /></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -826,16 +820,16 @@ export function ManageBoard({ businessId, view, picker }: Props) {
               <button type="button" className="admin__button admin__button--secondary" onClick={() => setAvailabilityOfSelected('UNAVAILABLE')}>غير متوفر · Out</button>
               <button type="button" className="admin__button admin__button--secondary" onClick={() => setAvailabilityOfSelected('HIDDEN')}>إخفاء · Hide</button>
               <label className="mg__inline">
-                <span className="visually-hidden">نقل إلى قسم · Move to section</span>
+                <span className="visually-hidden"><AdminText ar={"نقل إلى قسم"} en={"Move to section"} both={"نقل إلى قسم · Move to section"} /></span>
                 <select className="admin__select" value={moveTarget} onChange={(event) => setMoveTarget(event.target.value)}>
-                  <option value="">نقل إلى · Move to…</option>
+                  <option value=""><AdminText ar={"نقل إلى"} en={"Move to…"} both={"نقل إلى · Move to…"} /></option>
                   {menus.flatMap((menu) => menu.sections).map((section) => (
                     <option key={section.id} value={section.id}>{section.nameAr}</option>
                   ))}
                 </select>
               </label>
-              <button type="button" className="admin__button admin__button--secondary" disabled={!moveTarget || busy} onClick={moveSelected}>نقل · Move</button>
-              <button type="button" className="admin__button admin__button--secondary" disabled={!moveTarget || busy} onClick={copySelected}>نسخ · Copy</button>
+              <button type="button" className="admin__button admin__button--secondary" disabled={!moveTarget || busy} onClick={moveSelected}><AdminText ar={"نقل"} en={"Move"} both={"نقل · Move"} /></button>
+              <button type="button" className="admin__button admin__button--secondary" disabled={!moveTarget || busy} onClick={copySelected}><AdminText ar={"نسخ"} en={"Copy"} both={"نسخ · Copy"} /></button>
             </>
           ) : null}
           {view.canManage ? (
@@ -872,41 +866,41 @@ export function ManageBoard({ businessId, view, picker }: Props) {
               );
             }}
           >
-            <h3>إضافة صنف · Add a dish</h3>
+            <h3><AdminText ar={"إضافة صنف"} en={"Add a dish"} both={"إضافة صنف · Add a dish"} /></h3>
             <label className="admin__field">
-              <span className="admin__label">الاسم بالعربي · Name (Arabic)</span>
+              <span className="admin__label"><AdminText ar={"الاسم بالعربي"} en={"Name (Arabic)"} both={"الاسم بالعربي · Name (Arabic)"} /></span>
               <input name="nameAr" className="admin__input" required maxLength={120} value={newDishName} onChange={(event) => setNewDishName(event.target.value)} />
             </label>
             <label className="admin__field">
-              <span className="admin__label">السعر · Price</span>
+              <span className="admin__label"><AdminText ar={"السعر"} en={"Price"} both={"السعر · Price"} /></span>
               <input name="price" className="admin__input" inputMode="decimal" placeholder="0.00" />
             </label>
             <label className="admin__field">
-              <span className="admin__label">القسم · Section</span>
+              <span className="admin__label"><AdminText ar={"القسم"} en={"Section"} both={"القسم · Section"} /></span>
               <select name="section" className="admin__select" value={dishSection || NEW_SECTION} onChange={(event) => setDishSection(event.target.value)}>
                 {allSections.map((section) => (
                   <option key={section.id} value={section.id}>{section.nameAr}{section.nameEn ? ` · ${section.nameEn}` : ''}</option>
                 ))}
-                <option value={NEW_SECTION}>＋ قسم جديد… · New section…</option>
+                <option value={NEW_SECTION}><AdminText ar={"＋ قسم جديد…"} en={"New section…"} both={"＋ قسم جديد… · New section…"} /></option>
               </select>
             </label>
             {(dishSection || NEW_SECTION) === NEW_SECTION ? (
               <label className="admin__field">
-                <span className="admin__label">اسم القسم الجديد · New section name</span>
+                <span className="admin__label"><AdminText ar={"اسم القسم الجديد"} en={"New section name"} both={"اسم القسم الجديد · New section name"} /></span>
                 <input name="newSection" className="admin__input" required maxLength={120} placeholder="مثال: المشويات · e.g. Grills" />
               </label>
             ) : null}
             <label className="admin__field">
-              <span className="admin__label">التوفر · Availability</span>
+              <span className="admin__label"><AdminText ar={"التوفر"} en={"Availability"} both={"التوفر · Availability"} /></span>
               <select name="availability" className="admin__select" defaultValue="AVAILABLE">
-                <option value="AVAILABLE">متوفر · Available</option>
-                <option value="UNAVAILABLE">غير متوفر الآن · Out right now</option>
-                <option value="HIDDEN">مخفي من المنيو · Hidden</option>
+                <option value="AVAILABLE"><AdminText ar={"متوفر"} en={"Available"} both={"متوفر · Available"} /></option>
+                <option value="UNAVAILABLE"><AdminText ar={"غير متوفر الآن"} en={"Out right now"} both={"غير متوفر الآن · Out right now"} /></option>
+                <option value="HIDDEN"><AdminText ar={"مخفي من المنيو"} en={"Hidden"} both={"مخفي من المنيو · Hidden"} /></option>
               </select>
             </label>
             <div className="admin__actions">
               <button type="button" className="admin__button admin__button--secondary" onClick={() => setCreating(false)}>إلغاء · Cancel</button>
-              <button type="submit" className="admin__button" disabled={busy}>إضافة · Add</button>
+              <button type="submit" className="admin__button" disabled={busy}><AdminText ar={"إضافة"} en={"Add"} both={"إضافة · Add"} /></button>
             </div>
           </form>
         </div>
@@ -927,21 +921,21 @@ export function ManageBoard({ businessId, view, picker }: Props) {
               );
             }}
           >
-            <h3>إضافة قسم · Add a section</h3>
+            <h3><AdminText ar={"إضافة قسم"} en={"Add a section"} both={"إضافة قسم · Add a section"} /></h3>
             <p className="admin__hint">
               مثل: المشويات، المشروبات، الحلويات.{menus.length === 0 ? ' سيُنشأ المنيو تلقائياً.' : ''} · For example: Grills, Drinks, Desserts.
             </p>
             <label className="admin__field">
-              <span className="admin__label">اسم القسم بالعربي · Section name (Arabic)</span>
+              <span className="admin__label"><AdminText ar={"اسم القسم بالعربي"} en={"Section name (Arabic)"} both={"اسم القسم بالعربي · Section name (Arabic)"} /></span>
               <input name="sectionAr" className="admin__input" required maxLength={120} />
             </label>
             <label className="admin__field">
-              <span className="admin__label">بالإنجليزي (اختياري) · English (optional)</span>
+              <span className="admin__label"><AdminText ar={"بالإنجليزي (اختياري)"} en={"English (optional)"} both={"بالإنجليزي (اختياري) · English (optional)"} /></span>
               <input name="sectionEn" className="admin__input" maxLength={120} />
             </label>
             {menus.length > 1 ? (
               <label className="admin__field">
-                <span className="admin__label">المنيو · Menu</span>
+                <span className="admin__label"><AdminText ar={"المنيو"} en={"Menu"} both={"المنيو · Menu"} /></span>
                 <select name="sectionMenu" className="admin__select" defaultValue={activeMenu !== 'all' ? activeMenu : menus[0]?.id}>
                   {menus.map((menu) => (
                     <option key={menu.id} value={menu.id}>{menu.title}</option>
@@ -951,7 +945,7 @@ export function ManageBoard({ businessId, view, picker }: Props) {
             ) : null}
             <div className="admin__actions">
               <button type="button" className="admin__button admin__button--secondary" onClick={() => setAddingSection(false)}>إلغاء · Cancel</button>
-              <button type="submit" className="admin__button" disabled={busy}>إضافة القسم · Add section</button>
+              <button type="submit" className="admin__button" disabled={busy}><AdminText ar={"إضافة القسم"} en={"Add section"} both={"إضافة القسم · Add section"} /></button>
             </div>
           </form>
         </div>
@@ -982,7 +976,7 @@ function StatusBadge({ status, error, onRetry }: { status: SaveStatus; error: st
       {status === 'error' ? (
         <>
           <span className="mg__status-detail"> — {error ?? 'Try again.'}</span>
-          <button type="button" className="mg__retry" onClick={onRetry}>إعادة المحاولة · Retry</button>
+          <button type="button" className="mg__retry" onClick={onRetry}><AdminText ar={"إعادة المحاولة"} en={"Retry"} both={"إعادة المحاولة · Retry"} /></button>
         </>
       ) : null}
     </span>
@@ -1138,7 +1132,7 @@ function DishRowTable(
       </td>
       <td>
         <div className="mg__row-actions">
-          <button type="button" className="admin__button admin__button--secondary" onClick={onOpen}>تعديل · Edit</button>
+          <button type="button" className="admin__button admin__button--secondary" onClick={onOpen}><AdminText ar={"تعديل"} en={"Edit"} both={"تعديل · Edit"} /></button>
           {view.canEdit ? (
             <>
               <button type="button" className="mg__icon" onClick={() => onMove(-1)} aria-label="Move up">▲</button>
@@ -1180,7 +1174,7 @@ function DishCard(props: RowProps) {
         <StatusBadge status={status} error={saves.errorOf(dish.id)} onRetry={() => saves.retry(dish.id)} />
         {status === 'conflict' ? <ConflictNote dishId={dish.id} saves={saves} onTake={() => props.onTakeTheirs(dish.id)} /> : null}
         <div className="mg__row-actions">
-          <button type="button" className="admin__button admin__button--secondary" onClick={onOpen}>تعديل · Edit</button>
+          <button type="button" className="admin__button admin__button--secondary" onClick={onOpen}><AdminText ar={"تعديل"} en={"Edit"} both={"تعديل · Edit"} /></button>
           {view.canEdit ? (
             <>
               <button type="button" className="mg__icon" onClick={() => onMove(-1)} aria-label="Move up">▲</button>
@@ -1210,8 +1204,8 @@ function Thumb({ url, name, large = false }: { url: string | null; name: string;
 function ConflictNote({ dishId, saves, onTake }: { dishId: string; saves: ReturnType<typeof useDishSaves>; onTake: () => void }) {
   return (
     <span className="mg__conflict" role="alert">
-      <span>تغيّر هذا الصنف في مكان آخر، ولم نحفظ تعديلك. · This dish was changed elsewhere; your edit was not saved.</span>
-      <button type="button" className="mg__retry" onClick={onTake}>أخذ النسخة الحالية · Use theirs</button>
+      <span><AdminText ar={"تغيّر هذا الصنف في مكان آخر، ولم نحفظ تعديلك."} en={"This dish was changed elsewhere; your edit was not saved."} both={"تغيّر هذا الصنف في مكان آخر، ولم نحفظ تعديلك. · This dish was changed elsewhere; your edit was not saved."} /></span>
+      <button type="button" className="mg__retry" onClick={onTake}><AdminText ar={"أخذ النسخة الحالية"} en={"Use theirs"} both={"أخذ النسخة الحالية · Use theirs"} /></button>
       <button type="button" className="mg__retry" onClick={() => saves.keepMine(dishId)}>الإبقاء على تعديلي · Keep mine</button>
     </span>
   );
@@ -1236,12 +1230,10 @@ function DeleteConfirm({
           {names.slice(0, 12).map((name, index) => (<li key={`${name}-${index}`}>{name}</li>))}
           {names.length > 12 ? <li>+ {names.length - 12} more</li> : null}
         </ul>
-        <p className="admin__hint">
-          يمكنك استعادتها من «المنيوهات والمحذوفات». · You can restore them from “Menus &amp; deleted”.
-        </p>
+        <p className="admin__hint"><AdminText ar={"يمكنك استعادتها من «المنيوهات والمحذوفات»."} en={"You can restore them from “Menus & deleted”."} both={"يمكنك استعادتها من «المنيوهات والمحذوفات». · You can restore them from “Menus & deleted”."} /></p>
         <div className="admin__actions">
-          <button type="button" className="admin__button admin__button--secondary" onClick={onCancel} autoFocus>إلغاء · Cancel</button>
-          <button type="button" className="admin__button admin__button--danger" onClick={onConfirm} disabled={busy}>حذف · Delete</button>
+          <button type="button" className="admin__button admin__button--secondary" onClick={onCancel} autoFocus><AdminText ar={"إلغاء"} en={"Cancel"} both={"إلغاء · Cancel"} /></button>
+          <button type="button" className="admin__button admin__button--danger" onClick={onConfirm} disabled={busy}><AdminText ar={"حذف"} en={"Delete"} both={"حذف · Delete"} /></button>
         </div>
       </div>
     </div>

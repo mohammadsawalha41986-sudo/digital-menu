@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { prisma } from '@/server/db/client';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -55,7 +57,7 @@ export default async function MediaPage({
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">مكتبة الصور · Media Library</h1>
+          <h1 className="admin__title"><AdminText ar={"مكتبة الصور"} en={"Media Library"} both={"مكتبة الصور · Media Library"} /></h1>
           <p className="admin__subtitle">
             Upload once, assign anywhere. Alt text is authored per language and never
             generated from a filename.

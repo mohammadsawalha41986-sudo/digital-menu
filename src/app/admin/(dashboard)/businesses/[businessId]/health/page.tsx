@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -90,7 +92,7 @@ export default async function HealthPage({
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Profile health</h1>
+          <h1 className="admin__title"><AdminText ar={"اكتمال الملف"} en={"Profile health"} both={"Profile health"} /></h1>
           <p className="admin__subtitle">
             {report.businessName}
           </p>

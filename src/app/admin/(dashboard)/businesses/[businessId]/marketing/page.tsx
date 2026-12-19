@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -48,9 +50,7 @@ export default async function BusinessMarketingIntegrationsPage({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">
-            مركز التسويق والتكاملات · Marketing Integrations &amp; Attribution
-          </h1>
+          <h1 className="admin__title"><AdminText ar={"مركز التسويق والتكاملات"} en={"Marketing Integrations & Attribution"} both={"مركز التسويق والتكاملات · Marketing Integrations & Attribution"} /></h1>
           <p className="admin__subtitle">
             {workspace.business.nameAr} ({workspace.business.publicId}) — إعداد مستقل لخدمات التتبع والتسويق المباشرة ( GA4, GTM, Google Ads, GSC, Meta, TikTok, Snapchat, Clarity, WhatsApp Business) {report.nonFinancialMarketing ? 'وتقارير الزيارات والتفاعل والإنفاق الإعلاني فقط.' : 'وتقارير أداء الحملات والعائد الفعلي.'}
           </p>
@@ -178,7 +178,7 @@ export default async function BusinessMarketingIntegrationsPage({
         </section>
 
         <section className="admin__panel">
-          <h2 className="admin__panel-title">أداء حملات UTM · UTM Campaign Performance</h2>
+          <h2 className="admin__panel-title"><AdminText ar={"أداء حملات UTM"} en={"UTM Campaign Performance"} both={"أداء حملات UTM · UTM Campaign Performance"} /></h2>
           {report.utmCampaigns.length === 0 ? (
             <p className="admin__subtitle">لا توجد زيارات أو نقرات بوسوم UTM خلال هذه الفترة.</p>
           ) : (
@@ -212,9 +212,7 @@ export default async function BusinessMarketingIntegrationsPage({
 
       {/* Channel financial analytics are excluded by the restaurant marketing policy. */}
       {!report.nonFinancialMarketing && <section className="admin__panel">
-        <h2 className="admin__panel-title">
-          عمولات القنوات وصافي التسويات وهامش المساهمة · Channel Economics vs Confirmed Transactions
-        </h2>
+        <h2 className="admin__panel-title"><AdminText ar={"عمولات القنوات وصافي التسويات وهامش المساهمة"} en={"Channel Economics vs Confirmed Transactions"} both={"عمولات القنوات وصافي التسويات وهامش المساهمة · Channel Economics vs Confirmed Transactions"} /></h2>
         <p className="admin__subtitle">
           تُعرض النقرات الصادرة بشكل منفصل تماماً عن الطلبات المؤكدة. متوسط العمولة وصافي التسوية والهامش مبني على بيانات التسعير والتكاليف الفعلية المدخلة في كتالوج القنوات.
         </p>
@@ -256,9 +254,7 @@ export default async function BusinessMarketingIntegrationsPage({
 
       {/* All 10 Marketing & Tracking Provider Cards */}
       <section style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-        <h2 className="admin__panel-title">
-          مزودو التتبع والتسويق المباشر · Marketing &amp; Tracking Providers
-        </h2>
+        <h2 className="admin__panel-title"><AdminText ar={"مزودو التتبع والتسويق المباشر"} en={"Marketing & Tracking Providers"} both={"مزودو التتبع والتسويق المباشر · Marketing & Tracking Providers"} /></h2>
         {workspace.providers.map((item) => (
           <MarketingProviderCard
             key={`${workspace.selectedBranchId ?? '__business__'}-${item.provider}`}

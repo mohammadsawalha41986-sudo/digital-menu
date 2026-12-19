@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { startTransition, useActionState } from 'react';
 import {
   saveBranchChannelConfigAction,
@@ -141,7 +143,7 @@ export function PlatformConfigCard({
               <strong>{platform.meta.nameAr}</strong>{' '}
               <span style={{ color: '#4b5563', fontSize: '0.85rem' }}>({platform.meta.nameEn})</span>
               {platform.isCustomPlatform ? (
-                <span className="v2-badge" style={{ marginInlineStart: '0.4rem' }}>منصة مخصصة · Custom</span>
+                <span className="v2-badge" style={{ marginInlineStart: '0.4rem' }}><AdminText ar={"منصة مخصصة"} en={"Custom"} both={"منصة مخصصة · Custom"} /></span>
               ) : null}
               <div style={{ fontSize: '0.75rem', color: '#4b5563' }}>
                 عمولة {fmtPct(platform.commissionBps)}% · دفع {fmtPct(platform.paymentBps)}% · ضريبة رسوم {fmtPct(platform.feeTaxBps)}%
@@ -230,34 +232,34 @@ export function PlatformConfigCard({
 
           <div className="admin__grid">
             <label className="admin__field">
-              <span className="admin__label">معرّف المطعم في المنصة · Platform Restaurant ID</span>
+              <span className="admin__label"><AdminText ar={"معرّف المطعم في المنصة"} en={"Platform Restaurant ID"} both={"معرّف المطعم في المنصة · Platform Restaurant ID"} /></span>
               <input name="platformRestaurantId" className="admin__input" dir="ltr" defaultValue={platform.platformRestaurantId} placeholder="e.g. HS-REST-4491" />
             </label>
             <label className="admin__field">
-              <span className="admin__label">معرّف الفرع في المنصة · Platform Branch ID</span>
+              <span className="admin__label"><AdminText ar={"معرّف الفرع في المنصة"} en={"Platform Branch ID"} both={"معرّف الفرع في المنصة · Platform Branch ID"} /></span>
               <input name="platformBranchId" className="admin__input" dir="ltr" defaultValue={platform.platformBranchId} placeholder="e.g. BR-RUH-01" />
             </label>
             <label className="admin__field">
-              <span className="admin__label">رابط المتجر · Store URL</span>
+              <span className="admin__label"><AdminText ar={"رابط المتجر"} en={"Store URL"} both={"رابط المتجر · Store URL"} /></span>
               <input name="storeUrl" type="url" className="admin__input" dir="ltr" defaultValue={platform.storeUrl} placeholder="https://..." />
             </label>
             <label className="admin__field">
-              <span className="admin__label">رابط الطلب المباشر · Ordering URL</span>
+              <span className="admin__label"><AdminText ar={"رابط الطلب المباشر"} en={"Ordering URL"} both={"رابط الطلب المباشر · Ordering URL"} /></span>
               <input name="orderingUrl" type="url" className="admin__input" dir="ltr" defaultValue={platform.orderingUrl} placeholder="https://..." />
             </label>
             <label className="admin__field">
-              <span className="admin__label">رابط شعار مخصص (اختياري) · Custom Logo URL</span>
+              <span className="admin__label"><AdminText ar={"رابط شعار مخصص (اختياري)"} en={"Custom Logo URL"} both={"رابط شعار مخصص (اختياري) · Custom Logo URL"} /></span>
               <input name="logoUrl" type="url" className="admin__input" dir="ltr" defaultValue={platform.logoUrl} placeholder="https://..." />
             </label>
           </div>
 
           <div className="admin__grid">
             <label className="admin__field">
-              <span className="admin__label">نسبة العمولة (%) · Commission</span>
+              <span className="admin__label"><AdminText ar={"نسبة العمولة (%)"} en={"Commission"} both={"نسبة العمولة (%) · Commission"} /></span>
               <input name="commission" className="admin__input" dir="ltr" inputMode="decimal" defaultValue={fmtPct(platform.commissionBps)} />
             </label>
             <label className="admin__field">
-              <span className="admin__label">رسوم الدفع الإلكتروني (%) · Payment Fee</span>
+              <span className="admin__label"><AdminText ar={"رسوم الدفع الإلكتروني (%)"} en={"Payment Fee"} both={"رسوم الدفع الإلكتروني (%) · Payment Fee"} /></span>
               <input name="payment" className="admin__input" dir="ltr" inputMode="decimal" defaultValue={fmtPct(platform.paymentBps)} />
             </label>
             <label className="admin__field">
@@ -265,7 +267,7 @@ export function PlatformConfigCard({
               <input name="fixedPayment" className="admin__input" dir="ltr" inputMode="decimal" defaultValue={fmtMoney(platform.fixedPaymentMinor)} />
             </label>
             <label className="admin__field">
-              <span className="admin__label">ضريبة الرسوم VAT (%) · Tax on Fees</span>
+              <span className="admin__label"><AdminText ar={"ضريبة الرسوم VAT (%)"} en={"Tax on Fees"} both={"ضريبة الرسوم VAT (%) · Tax on Fees"} /></span>
               <input name="feeTax" className="admin__input" dir="ltr" inputMode="decimal" defaultValue={fmtPct(platform.feeTaxBps)} />
             </label>
             <label className="admin__field">
@@ -273,7 +275,7 @@ export function PlatformConfigCard({
               <input name="deliveryCharge" className="admin__input" dir="ltr" inputMode="decimal" defaultValue={fmtMoney(platform.deliveryChargeMinor)} />
             </label>
             <label className="admin__field">
-              <span className="admin__label">مساهمة العروض (%) · Promo Contribution</span>
+              <span className="admin__label"><AdminText ar={"مساهمة العروض (%)"} en={"Promo Contribution"} both={"مساهمة العروض (%) · Promo Contribution"} /></span>
               <input name="promoContribution" className="admin__input" dir="ltr" inputMode="decimal" defaultValue={fmtPct(platform.promoContributionBps)} />
             </label>
             <label className="admin__field">
@@ -307,11 +309,11 @@ export function PlatformConfigCard({
 
           <div className="admin__grid">
             <label className="admin__field">
-              <span className="admin__label">نقطة API الرسمية · Official API Endpoint</span>
+              <span className="admin__label"><AdminText ar={"نقطة API الرسمية"} en={"Official API Endpoint"} both={"نقطة API الرسمية · Official API Endpoint"} /></span>
               <input name="apiEndpoint" type="url" className="admin__input" dir="ltr" defaultValue={platform.apiEndpoint} placeholder="https://api.partner.com/v1" />
             </label>
             <label className="admin__field">
-              <span className="admin__label">بادئة متغيرات الخادم · Server Env Prefix</span>
+              <span className="admin__label"><AdminText ar={"بادئة متغيرات الخادم"} en={"Server Env Prefix"} both={"بادئة متغيرات الخادم · Server Env Prefix"} /></span>
               <input name="apiEnvPrefix" className="admin__input" dir="ltr" defaultValue={platform.apiEnvPrefix} placeholder="DELIVERECT" />
             </label>
             <label className="admin__field">
@@ -496,13 +498,13 @@ export function CustomPlatformCreateForm({
       <input type="hidden" name="isEnabled" value="true" />
       <input type="hidden" name="showOnStorefront" value="true" />
 
-      <h3 className="admin__panel-title">إضافة منصة توصيل مخصصة · Add Custom Delivery Platform</h3>
+      <h3 className="admin__panel-title"><AdminText ar={"إضافة منصة توصيل مخصصة"} en={"Add Custom Delivery Platform"} both={"إضافة منصة توصيل مخصصة · Add Custom Delivery Platform"} /></h3>
       <p className="admin__subtitle">
         أضف أي تطبيق توصيل إقليمي أو منصة محلية إضافية بعمولة ورابط طلب وتتبع نقرات ورمز QR مستقل لهذا {branchId ? 'الفرع' : 'المطعم'}.
       </p>
       <div className="admin__grid">
         <label className="admin__field">
-          <span className="admin__label">المعرّف / الاسم (إنجليزي) · Channel Key</span>
+          <span className="admin__label"><AdminText ar={"المعرّف / الاسم (إنجليزي)"} en={"Channel Key"} both={"المعرّف / الاسم (إنجليزي) · Channel Key"} /></span>
           <input name="channel" required className="admin__input" dir="ltr" placeholder="e.g. Shgardi or Marsool-Local" />
         </label>
         <label className="admin__field">
@@ -514,15 +516,15 @@ export function CustomPlatformCreateForm({
           <input name="displayNameEn" className="admin__input" dir="ltr" placeholder="Shgardi" />
         </label>
         <label className="admin__field">
-          <span className="admin__label">رابط الطلب · Ordering URL</span>
+          <span className="admin__label"><AdminText ar={"رابط الطلب"} en={"Ordering URL"} both={"رابط الطلب · Ordering URL"} /></span>
           <input name="orderingUrl" type="url" className="admin__input" dir="ltr" placeholder="https://..." />
         </label>
         <label className="admin__field">
-          <span className="admin__label">نسبة العمولة (%) · Commission</span>
+          <span className="admin__label"><AdminText ar={"نسبة العمولة (%)"} en={"Commission"} both={"نسبة العمولة (%) · Commission"} /></span>
           <input name="commission" className="admin__input" dir="ltr" inputMode="decimal" defaultValue="18" />
         </label>
         <label className="admin__field">
-          <span className="admin__label">ضريبة الرسوم (%) · VAT on Fees</span>
+          <span className="admin__label"><AdminText ar={"ضريبة الرسوم (%)"} en={"VAT on Fees"} both={"ضريبة الرسوم (%) · VAT on Fees"} /></span>
           <input name="feeTax" className="admin__input" dir="ltr" inputMode="decimal" defaultValue="15" />
         </label>
       </div>

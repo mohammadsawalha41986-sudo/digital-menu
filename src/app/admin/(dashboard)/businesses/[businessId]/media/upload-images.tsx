@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useEffect, useRef, useState } from 'react';
 import { ActionForm } from '../../../components';
 import type { ActionState } from '@/server/admin/actions';
@@ -89,8 +91,8 @@ function CropPreview({ file, onCrop }: { file: File; onCrop: (file: File) => voi
         <label>أفقي · Horizontal <input type="range" value={x} onChange={(event) => setX(Number(event.target.value))} /></label>
         <label>عمودي · Vertical <input type="range" value={y} onChange={(event) => setY(Number(event.target.value))} /></label>
       </div>
-      <button type="button" className="admin__button admin__button--secondary" onClick={crop}>اعتماد القص · Apply crop</button>
-    </> : <p>صيغة غير مدعومة · Unsupported format</p>}
+      <button type="button" className="admin__button admin__button--secondary" onClick={crop}><AdminText ar={"اعتماد القص"} en={"Apply crop"} both={"اعتماد القص · Apply crop"} /></button>
+    </> : <p><AdminText ar={"صيغة غير مدعومة"} en={"Unsupported format"} both={"صيغة غير مدعومة · Unsupported format"} /></p>}
     {error && <p role="alert">{error}</p>}
   </details>;
 }

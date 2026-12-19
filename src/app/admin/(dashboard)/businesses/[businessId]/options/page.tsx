@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
@@ -41,16 +43,14 @@ export default async function OptionsPage({ params }: { params: Promise<{ busine
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">الخيارات والإضافات · Options & add-ons</h1>
+          <h1 className="admin__title"><AdminText ar={"الخيارات والإضافات"} en={"Options & add-ons"} both={"الخيارات والإضافات · Options & add-ons"} /></h1>
           <p className="admin__subtitle">
             الأحجام بأسعارها، الاختيارات الإجبارية مثل نوع الرز، الإضافات المدفوعة، والاستبدال مثل «رز بدل
             البطاطا». أنشئ المجموعة مرة واحدة وضعها على كل الأطباق التي تحتاجها.
           </p>
         </div>
         <div className="admin__actions">
-          <a href={`/m/${business.publicId}`} target="_blank" rel="noreferrer" className="admin__button admin__button--secondary">
-            معاينة المنيو · Preview
-          </a>
+          <a href={`/m/${business.publicId}`} target="_blank" rel="noreferrer" className="admin__button admin__button--secondary"><AdminText ar={"معاينة المنيو"} en={"Preview"} both={"معاينة المنيو · Preview"} /></a>
         </div>
       </header>
 

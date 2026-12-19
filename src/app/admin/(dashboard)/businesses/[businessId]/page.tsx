@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { RestaurantLifecycle } from '../restaurant-lifecycle';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -132,9 +134,7 @@ export default async function BusinessPage({
             (permanent link, used by the QR code)
           </p>
         </div>
-        <Link href={`/m/${business.publicId}`} target="_blank" rel="noreferrer" className="admin__button">
-          عرض المنيو · View menu
-        </Link>
+        <Link href={`/m/${business.publicId}`} target="_blank" rel="noreferrer" className="admin__button"><AdminText ar={"عرض المنيو"} en={"View menu"} both={"عرض المنيو · View menu"} /></Link>
       </header>
 
       {business.publicId === ASAD_MENU_ID ? <AsadDraftsForm businessId={business.id} /> : null}
@@ -181,7 +181,7 @@ export default async function BusinessPage({
       </div>
 
       <details className="hub__advanced">
-        <summary>أدوات متقدمة · More tools</summary>
+        <summary><AdminText ar={"أدوات متقدمة"} en={"More tools"} both={"أدوات متقدمة · More tools"} /></summary>
         <div className="hub__links">
           {advanced.map((link) => (
             <HubTile key={link.href} link={link} />
@@ -190,7 +190,7 @@ export default async function BusinessPage({
       </details>
 
       <section className="admin__panel" id="details">
-        <h2 className="admin__panel-title">الاسم والتواصل · Restaurant details</h2>
+        <h2 className="admin__panel-title"><AdminText ar={"الاسم والتواصل"} en={"Restaurant details"} both={"الاسم والتواصل · Restaurant details"} /></h2>
         <BusinessForm
           business={business}
           action={updateBusinessAction.bind(null, business.id)}

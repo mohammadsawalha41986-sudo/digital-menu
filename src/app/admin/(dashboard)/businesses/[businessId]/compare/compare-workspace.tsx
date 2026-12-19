@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import { Monitor, Smartphone, Tablet, RotateCw, ExternalLink, Eye } from 'lucide-react';
@@ -23,9 +25,9 @@ export function CompareWorkspace({ businessId, name, live, branches, menus, offe
   if (campaign) draft.set('campaign', campaign);
   const url = (query: URLSearchParams) => `/admin/preview/${businessId}?${query}`;
   return <>
-    <header className="admin__header"><div><h1 className="admin__title">معاينة ومقارنة · Preview & compare</h1>
+    <header className="admin__header"><div><h1 className="admin__title"><AdminText ar={"معاينة ومقارنة"} en={"Preview & compare"} both={"معاينة ومقارنة · Preview & compare"} /></h1>
       <p className="admin__subtitle" dir="auto">{name} — معاينة خاصة، دون إرسال طلبات أو نشر تغييرات.</p></div>
-      <Link className="admin__button" href={`/admin/businesses/${businessId}/design`}>استوديو التصميم · Visual Studio</Link>
+      <Link className="admin__button" href={`/admin/businesses/${businessId}/design`}><AdminText ar={"استوديو التصميم"} en={"Visual Studio"} both={"استوديو التصميم · Visual Studio"} /></Link>
     </header>
     <section className="admin__panel noriva-compare" aria-label="Preview controls">
       <div className="noriva-compare__toolbar">

@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ActionState } from '@/server/admin/actions';
@@ -149,15 +151,15 @@ export function DishImagePicker({
   if (!itemCode) {
     return (
       <section className="dish-photo" aria-label="Dish image" data-dish-photo="">
-        <h3 className="dish-photo__title">صورة الطبق · Dish image</h3>
-        <p className="admin__hint">احفظ الطبق أولاً، ثم أضف صورته هنا. · Save the dish first, then add its photo here.</p>
+        <h3 className="dish-photo__title"><AdminText ar={"صورة الطبق"} en={"Dish image"} both={"صورة الطبق · Dish image"} /></h3>
+        <p className="admin__hint"><AdminText ar={"احفظ الطبق أولاً، ثم أضف صورته هنا."} en={"Save the dish first, then add its photo here."} both={"احفظ الطبق أولاً، ثم أضف صورته هنا. · Save the dish first, then add its photo here."} /></p>
       </section>
     );
   }
 
   return (
     <section className="dish-photo" aria-label="Dish image" data-dish-photo={itemCode}>
-      <h3 className="dish-photo__title">صورة الطبق · Dish image</h3>
+      <h3 className="dish-photo__title"><AdminText ar={"صورة الطبق"} en={"Dish image"} both={"صورة الطبق · Dish image"} /></h3>
 
       <div
         className={`dish-photo__frame${dragging ? ' dish-photo__frame--drop' : ''}`}
@@ -298,13 +300,13 @@ export function DishImagePicker({
               onChange={(event) => setQuery(event.target.value)}
             />
             <select className="admin__select" value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} aria-label="Filter photos">
-              <option value="all">الكل · All</option>
-              <option value="unused">غير مستخدمة · Unused</option>
-              <option value="used">مستخدمة · In use</option>
+              <option value="all"><AdminText ar={"الكل"} en={"All"} both={"الكل · All"} /></option>
+              <option value="unused"><AdminText ar={"غير مستخدمة"} en={"Unused"} both={"غير مستخدمة · Unused"} /></option>
+              <option value="used"><AdminText ar={"مستخدمة"} en={"In use"} both={"مستخدمة · In use"} /></option>
             </select>
           </div>
           {shown.length === 0 ? (
-            <p className="admin__empty">لا توجد صور مطابقة · No matching photos</p>
+            <p className="admin__empty"><AdminText ar={"لا توجد صور مطابقة"} en={"No matching photos"} both={"لا توجد صور مطابقة · No matching photos"} /></p>
           ) : (
             <ul className="dish-photo__grid">
               {shown.map((photo) => (

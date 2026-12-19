@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -39,7 +41,7 @@ export default async function OnlineSalesChannelsPage({
     <div lang="ar" dir="rtl" className="rws__content">
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">منصات التوصيل وقنوات البيع · Delivery Platforms & Sales Channels</h1>
+          <h1 className="admin__title"><AdminText ar={"منصات التوصيل وقنوات البيع"} en={"Delivery Platforms & Sales Channels"} both={"منصات التوصيل وقنوات البيع · Delivery Platforms & Sales Channels"} /></h1>
           <p className="admin__subtitle">
             إعداد مستقل لكل مطعم ولكل فرع عبر 14 منصة وقناة بيع (هنقرستيشن، جاهز، كيتا، نينجا، ذا شيفز، نون فود، تويو، كريم، مرسول، Deliverect، الموقع، واتساب، التوصيل المباشر، الاستلام من الفرع).
           </p>
@@ -56,7 +58,7 @@ export default async function OnlineSalesChannelsPage({
 
       {/* Branch Scope Selector */}
       <section className="admin__panel">
-        <h2 className="admin__panel-title">نطاق الإعداد · Restaurant / Branch Scope</h2>
+        <h2 className="admin__panel-title"><AdminText ar={"نطاق الإعداد"} en={"Restaurant / Branch Scope"} both={"نطاق الإعداد · Restaurant / Branch Scope"} /></h2>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
           <Link
             href={base}
@@ -80,15 +82,15 @@ export default async function OnlineSalesChannelsPage({
       <section className="admin__cards" aria-label="ملخص أداء القنوات">
         <div className="admin__card">
           <span className="admin__metric">{enabledCount} / {SALES_CHANNELS.length}</span>
-          <span className="admin__metric-label">القنوات المفعّلة · Enabled Platforms</span>
+          <span className="admin__metric-label"><AdminText ar={"القنوات المفعّلة"} en={"Enabled Platforms"} both={"القنوات المفعّلة · Enabled Platforms"} /></span>
         </div>
         <div className="admin__card">
           <span className="admin__metric">{totalOutboundClicks}</span>
-          <span className="admin__metric-label">نقرات صادرة (30 يوم) · Outbound Clicks</span>
+          <span className="admin__metric-label"><AdminText ar={"نقرات صادرة (30 يوم)"} en={"Outbound Clicks"} both={"نقرات صادرة (30 يوم) · Outbound Clicks"} /></span>
         </div>
         <div className="admin__card">
           <span className="admin__metric">{totalConfirmedOrders}</span>
-          <span className="admin__metric-label">طلبات مؤكدة فعلياً (30 يوم) · Confirmed Orders</span>
+          <span className="admin__metric-label"><AdminText ar={"طلبات مؤكدة فعلياً (30 يوم)"} en={"Confirmed Orders"} both={"طلبات مؤكدة فعلياً (30 يوم) · Confirmed Orders"} /></span>
         </div>
         <div className="admin__card">
           <span className="admin__metric">{formatMinorAsDecimal(totalActualRevenue, currency)}</span>
@@ -98,7 +100,7 @@ export default async function OnlineSalesChannelsPage({
 
       {/* Performance Comparison Table */}
       <section className="admin__panel">
-        <h2 className="admin__panel-title">مقارنة أداء قنوات البيع (آخر 30 يوماً) · Channel Performance Comparison</h2>
+        <h2 className="admin__panel-title"><AdminText ar={"مقارنة أداء قنوات البيع (آخر 30 يوماً)"} en={"Channel Performance Comparison"} both={"مقارنة أداء قنوات البيع (آخر 30 يوماً) · Channel Performance Comparison"} /></h2>
         <p className="admin__subtitle">
           تُعرض النقرات الصادرة (Outbound Clicks) في عمود مستقل عن الطلبات المؤكدة والإيرادات الفعلية (Confirmed Orders & Actual Revenue).
         </p>
@@ -185,7 +187,7 @@ export default async function OnlineSalesChannelsPage({
 
       {/* UTM Campaign Attribution Table */}
       <section className="admin__panel">
-        <h2 className="admin__panel-title">تتبع حملات UTM للروابط الصادرة · UTM Campaign Attribution (30d)</h2>
+        <h2 className="admin__panel-title"><AdminText ar={"تتبع حملات UTM للروابط الصادرة"} en={"UTM Campaign Attribution (30d)"} both={"تتبع حملات UTM للروابط الصادرة · UTM Campaign Attribution (30d)"} /></h2>
         {workspace.utmCampaigns.length === 0 ? (
           <p className="admin__subtitle">لا توجد نقرات مسجلة بوسوم UTM خلال آخر 30 يوماً بعد.</p>
         ) : (
@@ -218,7 +220,7 @@ export default async function OnlineSalesChannelsPage({
 
       {/* Sync Runs Audit Ledger */}
       <section className="admin__panel">
-        <h2 className="admin__panel-title">سجل عمليات المزامنة والمطابقة · Official API Sync Audit Log</h2>
+        <h2 className="admin__panel-title"><AdminText ar={"سجل عمليات المزامنة والمطابقة"} en={"Official API Sync Audit Log"} both={"سجل عمليات المزامنة والمطابقة · Official API Sync Audit Log"} /></h2>
         {workspace.syncRuns.length === 0 ? (
           <p className="admin__subtitle">لم تُنفَّذ عمليات مزامنة بعد.</p>
         ) : (

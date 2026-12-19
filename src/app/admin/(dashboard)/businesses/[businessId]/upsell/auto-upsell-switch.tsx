@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { startTransition, useActionState } from 'react';
 import type { ActionState } from '@/server/admin/actions';
 
@@ -29,9 +31,7 @@ export function AutoUpsellSwitch({
         <input type="checkbox" name="autoUpsell" defaultChecked={enabled} />
         الاقتراحات التلقائية حسب نوع القسم · Automatic suggestions by section type
       </label>
-      <button type="submit" className="admin__button admin__button--small" disabled={pending}>
-        حفظ · Save
-      </button>
+      <button type="submit" className="admin__button admin__button--small" disabled={pending}><AdminText ar={"حفظ"} en={"Save"} both={"حفظ · Save"} /></button>
       {state.error ? (
         <span className="admin__message admin__message--error" role="alert">
           {state.error}

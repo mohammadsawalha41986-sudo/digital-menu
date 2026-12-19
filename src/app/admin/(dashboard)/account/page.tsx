@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { requireUser } from '@/server/auth/current-user';
 import { prisma } from '@/server/db/client';
 import { changePasswordAction } from '@/server/admin/user-actions';
@@ -18,7 +20,7 @@ export default async function AccountPage() {
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Your account</h1>
+          <h1 className="admin__title"><AdminText ar={"حسابك"} en={"Your account"} both={"Your account"} /></h1>
           <p className="admin__subtitle">
             {profile.name} · {profile.email} ·{' '}
             {profile.role === 'SUPER_ADMIN' ? 'Super admin' : 'Staff'}

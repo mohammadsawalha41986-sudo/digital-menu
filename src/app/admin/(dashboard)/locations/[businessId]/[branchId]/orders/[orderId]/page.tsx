@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/server/db/client';
 import { requireUser } from '@/server/auth/current-user';
@@ -29,15 +31,15 @@ export default async function OrderReceipt({ params }: { params: Promise<{ busin
   const point = details?.location ? parseLatLng(`${details.location.lat},${details.location.lng}`) : null;
   const money = (amount: number) => `${formatMinorAsDecimal(amount, order.currency)} ${order.currency}`;
   return <article className="admin__panel branch-order-receipt">
-    <h1>إيصال الطلب · Order receipt</h1><p>{branch.nameAr} · {order.id}</p>
+    <h1><AdminText ar={"إيصال الطلب"} en={"Order receipt"} both={"إيصال الطلب · Order receipt"} /></h1><p>{branch.nameAr} · {order.id}</p>
     <p>{order.createdAt.toISOString()} · {order.orderType} · {order.customerName} · {order.customerPhone}</p>
     {order.tableNumber && <p>الطاولة · Table: {order.tableNumber}</p>}
     {details?.address && <p>{details.address} {details.apartment}</p>}
-    {point && <a href={mapLink(point)} rel="noreferrer">موقع التوصيل · Delivery location</a>}
+    {point && <a href={mapLink(point)} rel="noreferrer"><AdminText ar={"موقع التوصيل"} en={"Delivery location"} both={"موقع التوصيل · Delivery location"} /></a>}
     {details?.notes && <p>ملاحظات · Notes: {details.notes}</p>}
     {details?.payment && <p>الدفع عند الاستلام · Payment on receipt: {details.payment === 'CASH' ? 'نقدًا · Cash' : 'بطاقة · Card'}</p>}
     <table className="admin__table">
-      <thead><tr><th>الصنف · Item</th><th>الكمية · Quantity</th><th>المبلغ · Amount</th></tr></thead>
+      <thead><tr><th><AdminText ar={"الصنف"} en={"Item"} both={"الصنف · Item"} /></th><th><AdminText ar={"الكمية"} en={"Quantity"} both={"الكمية · Quantity"} /></th><th><AdminText ar={"المبلغ"} en={"Amount"} both={"المبلغ · Amount"} /></th></tr></thead>
       <tbody>{order.items.map((item) => <tr key={item.id}><td>{item.nameAr}
         {Array.isArray(item.selections) && item.selections.length > 0 && <ul>
           {(item.selections as { nameAr: string; options: { nameAr: string; quantity: number }[] }[]).map((group, index) => (
@@ -54,7 +56,7 @@ export default async function OrderReceipt({ params }: { params: Promise<{ busin
     <strong>الإجمالي · Total: {money(order.totalMinor)}</strong>
     <div className="admin__actions"><PrintOrder /></div>
     {history.length > 0 && <section className="branch-order-history">
-      <h2>طلبات العميل السابقة في الفرع · Customer order history for this branch</h2>
+      <h2><AdminText ar={"طلبات العميل السابقة في الفرع"} en={"Customer order history for this branch"} both={"طلبات العميل السابقة في الفرع · Customer order history for this branch"} /></h2>
       <ul>{history.map((entry) => <li key={entry.id}><a href={`/admin/locations/${businessId}/${branchId}/orders/${entry.id}`}>
         {entry.createdAt.toISOString().slice(0, 10)} · {formatMinorAsDecimal(entry.totalMinor, entry.currency)} {entry.currency}
       </a></li>)}</ul>

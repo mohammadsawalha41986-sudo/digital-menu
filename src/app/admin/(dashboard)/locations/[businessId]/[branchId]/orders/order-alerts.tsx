@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -57,8 +59,8 @@ export function OrderAlerts({ latest }: { latest: string | null }) {
     <button type="button" className="admin__button" disabled={enabled} onClick={() => void enable()}>
       {enabled ? 'التنبيه الصوتي مفعّل · Sound alerts on' : 'تفعيل التنبيه الصوتي · Enable sound alerts'}
     </button>
-    {notice && <p role="status">طلب جديد · New order</p>}
-    {soundError && <p role="status">التنبيه الصوتي غير متاح · Sound alerts unavailable</p>}
+    {notice && <p role="status"><AdminText ar={"طلب جديد"} en={"New order"} both={"طلب جديد · New order"} /></p>}
+    {soundError && <p role="status"><AdminText ar={"التنبيه الصوتي غير متاح"} en={"Sound alerts unavailable"} both={"التنبيه الصوتي غير متاح · Sound alerts unavailable"} /></p>}
   </div>;
 }
 

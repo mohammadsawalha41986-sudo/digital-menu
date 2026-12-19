@@ -1,5 +1,6 @@
 'use client';
 
+import { useAdminLocale } from '../locale';
 import { startTransition, useActionState, useId } from 'react';
 import { useFormStatus } from 'react-dom';
 import type { ReactNode } from 'react';
@@ -126,12 +127,13 @@ function SubmitButton({
   /** For forms submitted by hand, where the form status cannot see it. */
   pending?: boolean;
 }) {
+  const { t } = useAdminLocale();
   const status = useFormStatus();
   const pending = pendingOverride ?? status.pending;
 
   return (
     <button type="submit" className={className} disabled={pending}>
-      {pending ? (pendingLabel ?? `${label}…`) : label}
+      {pending ? (pendingLabel ? t(pendingLabel) : `${t(label)}…`) : t(label)}
     </button>
   );
 }
@@ -154,15 +156,16 @@ export function Field({
   /** Receives the generated id to put on the control. */
   children: (id: string) => ReactNode;
 }) {
+  const { t } = useAdminLocale();
   const id = useId();
 
   return (
     <div className="admin__field">
       <label className="admin__label" htmlFor={id}>
-        {label}
+        {t(label)}
       </label>
       {children(id)}
-      {hint ? <span className="admin__hint">{hint}</span> : null}
+      {hint ? <span className="admin__hint">{t(hint)}</span> : null}
     </div>
   );
 }
@@ -268,18 +271,19 @@ export function CheckboxField({
   defaultChecked?: boolean;
   hint?: string;
 }) {
+  const { t } = useAdminLocale();
   const id = useId();
 
   return (
     <div className="admin__field">
       <label className="admin__label" htmlFor={id}>
-        {label}
+        {t(label)}
       </label>
       <div className="admin__actions">
         {/* A hidden companion so an unchecked box still posts a value. */}
         <input type="hidden" name={name} value="" />
         <input id={id} name={name} type="checkbox" value="true" defaultChecked={defaultChecked} />
-        {hint ? <span className="admin__hint">{hint}</span> : null}
+        {hint ? <span className="admin__hint">{t(hint)}</span> : null}
       </div>
     </div>
   );

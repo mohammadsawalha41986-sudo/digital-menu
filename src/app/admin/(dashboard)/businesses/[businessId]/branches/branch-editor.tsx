@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { ActionButton, ActionForm, SelectField, TextField } from '../../../components';
 import type { ActionState } from '@/server/admin/actions';
 
@@ -73,7 +75,7 @@ export function BranchEditor({
                     </td>
                     <td>
                       <details>
-                        <summary>تعديل الفرع · Edit branch</summary>
+                        <summary><AdminText ar={"تعديل الفرع"} en={"Edit branch"} both={"تعديل الفرع · Edit branch"} /></summary>
                         <ActionForm action={branch.save} submitLabel="حفظ الفرع · Save branch">
                           <input type="hidden" name="key" value={branch.key} />
                           <TextField name="nameAr" label="Name (Arabic)" required defaultValue={branch.nameAr} />
@@ -90,7 +92,7 @@ export function BranchEditor({
                         </ActionForm>
                       </details>
                       {branch.dishes.length > 0 && <details>
-                        <summary>سعر وتوفر هذا الفرع · Branch price and availability</summary>
+                        <summary><AdminText ar={"سعر وتوفر هذا الفرع"} en={"Branch price and availability"} both={"سعر وتوفر هذا الفرع · Branch price and availability"} /></summary>
                         <ActionForm action={branch.saveOverride} submitLabel="حفظ لهذا الفرع · Save for this branch">
                           <SelectField name="itemId" label="الصنف · Dish" options={branch.dishes} />
                           <TextField name="price" label="سعر الفرع · Branch price" hint="Leave empty to inherit the menu price." />
@@ -100,7 +102,7 @@ export function BranchEditor({
                           ]} />
                         </ActionForm>
                       </details>}
-                      <a href={`/admin/locations/${businessId}/${branch.id}`}>مساحة الفرع · Branch workspace</a>
+                      <a href={`/admin/locations/${businessId}/${branch.id}`}><AdminText ar={"مساحة الفرع"} en={"Branch workspace"} both={"مساحة الفرع · Branch workspace"} /></a>
                       <a href={`/admin/businesses/${businessId}/qr/download?format=png&branch=${encodeURIComponent(branch.key)}`}>QR</a>
                       <ActionButton
                         action={deleteBranch.bind(null, businessId, branch.id, publicId)}
@@ -134,7 +136,7 @@ export function BranchEditor({
               ...menus.map((menu) => ({ ...menu, label: `نسخ مستقل · Independent copy: ${menu.label}` })),
             ]} />
             <fieldset>
-              <legend>بيانات النسخة المستقلة · Independent copy contents</legend>
+              <legend><AdminText ar={"بيانات النسخة المستقلة"} en={"Independent copy contents"} both={"بيانات النسخة المستقلة · Independent copy contents"} /></legend>
               <input type="hidden" name="copyPreferences" value="1" />
               <label><input type="checkbox" name="copyImages" defaultChecked /> الصور · Images</label>
               <label><input type="checkbox" name="copyModifiers" defaultChecked /> الإضافات · Modifiers</label>

@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { WelcomeForm } from './welcome-form';
 import { notFound } from 'next/navigation';
@@ -49,7 +51,7 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">التصميم واستوديو NORIVA · Design &amp; Visual Studio</h1>
+          <h1 className="admin__title"><AdminText ar={"التصميم واستوديو NORIVA"} en={"Design & Visual Studio"} both={"التصميم واستوديو NORIVA · Design & Visual Studio"} /></h1>
           <p className="admin__subtitle">
             10 قوالب احترافية، ألوان، خطوط، تخطيط، معاينة متعددة الأجهزة، وحفظ المسودات واستعادة الإصدارات لمطعم{' '}
             {business.nameEn ?? business.nameAr} دون تغيير رابط المنيو أو رمز QR.
@@ -80,13 +82,13 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
       ) : null}
 
       <details open className="admin__panel noriva-legacy-design">
-        <summary>إعدادات التصميم المتقدمة والمباشرة · Advanced live settings</summary>
+        <summary><AdminText ar={"إعدادات التصميم المتقدمة والمباشرة"} en={"Advanced live settings"} both={"إعدادات التصميم المتقدمة والمباشرة · Advanced live settings"} /></summary>
         <p className="admin__message">تنبيه: إعدادات هذا القسم تحفظ مباشرة على المنيو المنشور. استخدم استوديو التصميم أعلاه للتعديلات التي تتطلب مسودة ومعاينة.</p>
       <div className="design__layout">
         <div className="design__controls">
           {canEditAsadHomepage ? (
             <section className="admin__panel" aria-labelledby="storefront-settings">
-              <h2 id="storefront-settings" className="admin__panel-title">واجهة المنيو السريعة · Quick Homepage Toggles</h2>
+              <h2 id="storefront-settings" className="admin__panel-title"><AdminText ar={"واجهة المنيو السريعة"} en={"Quick Homepage Toggles"} both={"واجهة المنيو السريعة · Quick Homepage Toggles"} /></h2>
               <ActionForm action={saveStorefrontAction.bind(null, business.id)} submitLabel="Save homepage settings" keepValues>
                 <label className="admin__field">القالب · Menu template
                   <select name="preset" className="admin__select" defaultValue={storefrontConfig.preset}>
@@ -137,7 +139,7 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
           </section>
 
           <section className="admin__panel">
-            <h2 className="admin__panel-title">صورة الترحيب · Welcome figure</h2>
+            <h2 className="admin__panel-title"><AdminText ar={"صورة الترحيب"} en={"Welcome figure"} both={"صورة الترحيب · Welcome figure"} /></h2>
             <div className="design__logo">
               {welcome ? (
                 // eslint-disable-next-line @next/next/no-img-element

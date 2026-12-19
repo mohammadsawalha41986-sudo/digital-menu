@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useState } from 'react';
 import { UploadImages } from './upload-images';
 import { ActionButton, ActionForm, SelectField, TextField } from '../../../components';
@@ -124,7 +126,7 @@ export function MediaLibrary({
       </section>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Library · مراجعة الوسائط</h2>
+        <h2 className="admin__panel-title"><AdminText ar={"مراجعة الوسائط"} en={"Library"} both={"Library · مراجعة الوسائط"} /></h2>
         <div className="admin__actions" role="group" aria-label="Media review">
           {MEDIA_REVIEW_FILTERS.map(({ key, label }) => (
             <button key={key} type="button" className="admin__button admin__button--secondary"
@@ -152,7 +154,7 @@ export function MediaLibrary({
           </label>
           <label className="admin__field">القسم · Category
             <select className="admin__select" value={category} onChange={(event) => setCategory(event.target.value)}>
-              <option value="">كل الأقسام · All categories</option>
+              <option value=""><AdminText ar={"كل الأقسام"} en={"All categories"} both={"كل الأقسام · All categories"} /></option>
               {linkedCategories.map((name) => <option key={name}>{name}</option>)}
             </select>
           </label>

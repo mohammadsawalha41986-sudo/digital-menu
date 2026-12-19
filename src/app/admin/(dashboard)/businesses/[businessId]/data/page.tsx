@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
@@ -44,7 +46,7 @@ export default async function DataPage({
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Import and export</h1>
+          <h1 className="admin__title"><AdminText ar={"الاستيراد والتصدير"} en={"Import and export"} both={"Import and export"} /></h1>
           <p className="admin__subtitle">
             Export, edit prices in the spreadsheet, re-import. Items are matched on their code,
             so edits update in place — and the QR never changes.

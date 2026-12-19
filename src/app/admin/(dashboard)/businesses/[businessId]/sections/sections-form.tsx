@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { startTransition, useActionState, useState } from 'react';
 import type { ActionState } from '@/server/admin/actions';
 import { SECTION_STYLES, resolveSectionLayout, type SectionStyle } from '@/templates/street-food/sabah/section-layout';
@@ -73,7 +75,7 @@ export function SectionsForm({
                 </span>
               </div>
               <label className="sections__pick">
-                <span className="admin__hint">نوع القسم للاقتراحات · Section type for suggestions</span>
+                <span className="admin__hint"><AdminText ar={"نوع القسم للاقتراحات"} en={"Section type for suggestions"} both={"نوع القسم للاقتراحات · Section type for suggestions"} /></span>
                 <select
                   name={`role:${section.id}`}
                   defaultValue={section.role}
@@ -93,7 +95,7 @@ export function SectionsForm({
                 إظهار في المنيو · Show on menu
               </label>
               <label className="sections__pick">
-                <span className="admin__visually-hidden">شكل العرض · Layout</span>
+                <span className="admin__visually-hidden"><AdminText ar={"شكل العرض"} en={"Layout"} both={"شكل العرض · Layout"} /></span>
                 <select
                   name={`style:${section.id}`}
                   value={style}

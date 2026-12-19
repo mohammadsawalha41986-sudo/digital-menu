@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useActionState, useState } from 'react';
 import {
   createStaffLinkAction,
@@ -20,7 +22,7 @@ export function StaffLinks({ businessId, links }: { businessId: string; links: S
 
   return (
     <section className="admin__panel">
-      <h2 className="admin__panel-title">Staff link · رابط الموظف</h2>
+      <h2 className="admin__panel-title"><AdminText ar={"رابط الموظف"} en={"Staff link"} both={"Staff link · رابط الموظف"} /></h2>
       <p className="admin__hint">
         Give a person on the floor or in the kitchen a link. It opens a page of this
         restaurant&apos;s dishes, where they can mark each one out right now, or hidden

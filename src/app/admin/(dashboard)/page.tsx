@@ -1,3 +1,5 @@
+
+import { AdminText, AdminLabel } from '@/app/admin/locale';
 import Link from 'next/link';
 import { requireUser } from '@/server/auth/current-user';
 import { prisma } from '@/server/db/client';
@@ -85,15 +87,15 @@ export default async function DashboardPage() {
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">NORIVA HQ · Dashboard</h1>
-          <p className="admin__subtitle" dir="rtl">إدارة جميع مطاعمك ومنيوهاتك من مكان واحد</p>
+          <h1 className="admin__title"><AdminText ar={"NORIVA HQ · لوحة التحكم"} en={"NORIVA HQ · Dashboard"} both={"NORIVA HQ · Dashboard"} /></h1>
+          <p className="admin__subtitle" ><AdminText ar="إدارة جميع مطاعمك ومنيوهاتك من مكان واحد" en="Manage all restaurants and menus in one place" both="إدارة جميع مطاعمك ومنيوهاتك من مكان واحد" /></p>
         </div>
         <div className="admin__actions">
           <Link href="/admin/create" className="admin__button">
-            Create digital menu
+            <AdminLabel value="Create digital menu" />
           </Link>
           <Link href="/admin/businesses/new" className="admin__button admin__button--secondary">
-            Detailed form
+            <AdminLabel value="Detailed form" />
           </Link>
         </div>
       </header>
@@ -114,7 +116,7 @@ export default async function DashboardPage() {
           counts above the problems buries them. */}
       <section className="admin__panel" aria-labelledby="attention-heading">
         <h2 className="admin__panel-title" id="attention-heading">
-          Needs attention
+          <AdminLabel value="Needs attention" />
         </h2>
 
         {attention.length === 0 ? (
@@ -153,7 +155,7 @@ export default async function DashboardPage() {
                 </span>
                 {item.href ? (
                   <Link href={item.href} className="admin__button admin__button--secondary">
-                    Open
+                    <AdminLabel value="Open" />
                   </Link>
                 ) : null}
               </li>
@@ -175,18 +177,18 @@ export default async function DashboardPage() {
       }))} />
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Recent activity</h2>
+        <h2 className="admin__panel-title"><AdminLabel value="Recent activity" /></h2>
         {recentAudits.length === 0 ? (
-          <p className="admin__empty">No recorded changes yet.</p>
+          <p className="admin__empty"><AdminLabel value="No recorded changes yet." /></p>
         ) : (
           <div className="admin__table-scroll">
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">Business</th>
-                  <th scope="col">Action</th>
-                  <th scope="col">By</th>
+                  <th scope="col"><AdminLabel value="When" /></th>
+                  <th scope="col"><AdminLabel value="Business" /></th>
+                  <th scope="col"><AdminLabel value="Action" /></th>
+                  <th scope="col"><AdminLabel value="By" /></th>
                 </tr>
               </thead>
               <tbody>
@@ -221,7 +223,7 @@ function Metric({ label, value }: { label: string; value: number }) {
   return (
     <div className="admin__card">
       <span className="admin__metric">{value}</span>
-      <span className="admin__metric-label">{label}</span>
+      <span className="admin__metric-label"><AdminLabel value={label} /></span>
     </div>
   );
 }

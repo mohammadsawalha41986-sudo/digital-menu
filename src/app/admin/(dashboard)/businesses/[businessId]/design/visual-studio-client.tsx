@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { startTransition, useActionState, useState } from 'react';
 import {
   listNorivaV5Themes,
@@ -98,9 +100,7 @@ export function NorivaVisualStudio({
     <section className="admin__panel noriva-studio" aria-labelledby="noriva-visual-studio-title" data-v5-visual-studio="">
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '1rem' }}>
         <div>
-          <h2 id="noriva-visual-studio-title" className="admin__panel-title" style={{ marginBottom: '0.25rem' }}>
-            NORIVA Visual Studio · استوديو التصميم والمعاينة
-          </h2>
+          <h2 id="noriva-visual-studio-title" className="admin__panel-title" style={{ marginBottom: '0.25rem' }}><AdminText ar={"استوديو التصميم والمعاينة"} en={"NORIVA Visual Studio"} both={"NORIVA Visual Studio · استوديو التصميم والمعاينة"} /></h2>
           <p className="admin__hint" style={{ margin: 0 }}>
             الإصدار المنشور حالياً: <strong>v{publishedVersion}</strong> · القالب النشط:{' '}
             <strong>{live.storefrontConfig.themePreset}</strong>{' '}
@@ -152,9 +152,7 @@ export function NorivaVisualStudio({
                 });
               }}
             >
-              <button type="submit" className="admin__button admin__button--secondary" disabled={discarding}>
-                تجاهل المسودة · Discard Draft
-              </button>
+              <button type="submit" className="admin__button admin__button--secondary" disabled={discarding}><AdminText ar={"تجاهل المسودة"} en={"Discard Draft"} both={"تجاهل المسودة · Discard Draft"} /></button>
             </form>
           ) : null}
         </div>
@@ -282,9 +280,7 @@ export function NorivaVisualStudio({
           });
         }}
       >
-        <h3 style={{ fontSize: '1rem', fontWeight: 800, marginBottom: '0.6rem' }}>
-          2 · تخصيص التخطيط والبيع الذكي وحفظ المسودة (Draft Controls)
-        </h3>
+        <h3 style={{ fontSize: '1rem', fontWeight: 800, marginBottom: '0.6rem' }}><AdminText ar={"تخصيص التخطيط والبيع الذكي وحفظ المسودة (Draft Controls)"} en={"2"} both={"2 · تخصيص التخطيط والبيع الذكي وحفظ المسودة (Draft Controls)"} /></h3>
         <input type="hidden" name="themePreset" value={working.storefrontConfig.themePreset} />
         <PageSectionOrder key={'order-' + (draftUpdatedAt ?? publishedVersion)}
           initial={working.storefrontConfig.pageSectionOrder ?? readPageSectionOrder(legacySectionOrder) ?? [...NORIVA_PAGE_SECTIONS]} />
@@ -318,7 +314,7 @@ export function NorivaVisualStudio({
 
         <div className="admin__grid">
           <label className="admin__field">
-            <span className="admin__label">شكل عرض الأقسام · Category Style</span>
+            <span className="admin__label"><AdminText ar={"شكل عرض الأقسام"} en={"Category Style"} both={"شكل عرض الأقسام · Category Style"} /></span>
             <select name="categoryStyle" className="admin__select" defaultValue={working.storefrontConfig.categoryStyle}>
               <option value="circles">صور دائرية (Circular Visual Rail)</option>
               <option value="tiles">بطاقات مصورة شبكية (Visual Tiles)</option>
@@ -327,26 +323,26 @@ export function NorivaVisualStudio({
           </label>
 
           <label className="admin__field">
-            <span className="admin__label">شكل بطاقات الأصناف · Card Style</span>
+            <span className="admin__label"><AdminText ar={"شكل بطاقات الأصناف"} en={"Card Style"} both={"شكل بطاقات الأصناف · Card Style"} /></span>
             <select name="cardStyle" className="admin__select" defaultValue={working.storefrontConfig.cardStyle}>
-              <option value="elevated">مرتفعة بظل ناعم · Elevated</option>
-              <option value="bordered">إطار واضح · Bordered</option>
-              <option value="glass">زجاجي شفاف · Glass</option>
-              <option value="minimal">بسيط · Minimal</option>
+              <option value="elevated"><AdminText ar={"مرتفعة بظل ناعم"} en={"Elevated"} both={"مرتفعة بظل ناعم · Elevated"} /></option>
+              <option value="bordered"><AdminText ar={"إطار واضح"} en={"Bordered"} both={"إطار واضح · Bordered"} /></option>
+              <option value="glass"><AdminText ar={"زجاجي شفاف"} en={"Glass"} both={"زجاجي شفاف · Glass"} /></option>
+              <option value="minimal"><AdminText ar={"بسيط"} en={"Minimal"} both={"بسيط · Minimal"} /></option>
             </select>
           </label>
 
           <label className="admin__field">
-            <span className="admin__label">شكل الأزرار · Button Geometry</span>
+            <span className="admin__label"><AdminText ar={"شكل الأزرار"} en={"Button Geometry"} both={"شكل الأزرار · Button Geometry"} /></span>
             <select name="buttonStyle" className="admin__select" defaultValue={working.storefrontConfig.buttonStyle}>
-              <option value="pill">دائري كبسولي · Pill</option>
-              <option value="rounded">حواف ناعمة · Rounded</option>
-              <option value="sharp">حواف مستقيمة · Sharp</option>
+              <option value="pill"><AdminText ar={"دائري كبسولي"} en={"Pill"} both={"دائري كبسولي · Pill"} /></option>
+              <option value="rounded"><AdminText ar={"حواف ناعمة"} en={"Rounded"} both={"حواف ناعمة · Rounded"} /></option>
+              <option value="sharp"><AdminText ar={"حواف مستقيمة"} en={"Sharp"} both={"حواف مستقيمة · Sharp"} /></option>
             </select>
           </label>
 
           <label className="admin__field">
-            <span className="admin__label">تخطيط عرض المنتجات · Default View</span>
+            <span className="admin__label"><AdminText ar={"تخطيط عرض المنتجات"} en={"Default View"} both={"تخطيط عرض المنتجات · Default View"} /></span>
             <select name="variantKey" className="admin__select" defaultValue={working.variantKey}>
               <option value="a">شبكة بطاقات (Grid View)</option>
               <option value="b">قائمة سريعة (List View)</option>
@@ -504,9 +500,7 @@ export function NorivaVisualStudio({
                           className="admin__button admin__button--secondary"
                           disabled={restoring}
                           style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}
-                        >
-                          استعادة · Restore
-                        </button>
+                        ><AdminText ar={"استعادة"} en={"Restore"} both={"استعادة · Restore"} /></button>
                       </form>
                     </td>
                   </tr>

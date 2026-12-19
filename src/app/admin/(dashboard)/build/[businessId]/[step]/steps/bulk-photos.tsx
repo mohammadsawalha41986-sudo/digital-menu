@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ActionState } from '@/server/admin/actions';
@@ -123,7 +125,7 @@ export function BulkPhotos({
 
   return (
     <section className="build__card bulk-photos" data-bulk-photos>
-      <h2 className="build__step-title">رفع كل الصور مرة واحدة · All photos at once</h2>
+      <h2 className="build__step-title"><AdminText ar={"رفع كل الصور مرة واحدة"} en={"All photos at once"} both={"رفع كل الصور مرة واحدة · All photos at once"} /></h2>
       <p className="admin__hint">
         اختر كل صور الأطباق معاً. سمِّ كل صورة باسم الطبق (مثل «كرواسون زبدة.jpg») أو برقمه (مثل
         BK-010.jpg) وسنضعها على طبقها تلقائياً. تُصغَّر الصور وتتحول إلى WebP قبل الرفع.
@@ -167,7 +169,7 @@ export function BulkPhotos({
                   onChange={(event) => setRow(row.id, { code: event.target.value })}
                   aria-label={`${row.file.name} — الطبق`}
                 >
-                  <option value="">— المكتبة فقط · library only —</option>
+                  <option value=""><AdminText ar={"— المكتبة فقط"} en={"library only —"} both={"— المكتبة فقط · library only —"} /></option>
                   {dishes.map((dish) => (
                     <option key={dish.code} value={dish.code}>
                       {dish.nameAr}

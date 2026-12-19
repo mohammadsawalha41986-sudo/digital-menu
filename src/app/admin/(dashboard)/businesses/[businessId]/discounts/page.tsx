@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -96,16 +98,14 @@ export default async function DiscountsPage({
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">الخصومات والعروض · Discounts & offers</h1>
+          <h1 className="admin__title"><AdminText ar={"الخصومات والعروض"} en={"Discounts & offers"} both={"الخصومات والعروض · Discounts & offers"} /></h1>
           <p className="admin__subtitle">
             أي صنف عليه خصم نشط يظهر تلقائياً في قسم «العروض والتوفير» في المنيو، وفي قسمه الأصلي أيضاً. لا تحتاج إلى
             نسخ الصنف ولا إلى نشر المنيو من جديد.
           </p>
         </div>
         <div className="admin__actions">
-          <a href={`/m/${business.publicId}`} target="_blank" rel="noreferrer" className="admin__button admin__button--secondary">
-            معاينة المنيو · Preview
-          </a>
+          <a href={`/m/${business.publicId}`} target="_blank" rel="noreferrer" className="admin__button admin__button--secondary"><AdminText ar={"معاينة المنيو"} en={"Preview"} both={"معاينة المنيو · Preview"} /></a>
         </div>
       </header>
 
@@ -134,15 +134,15 @@ export default async function DiscountsPage({
       />
 
       <section className="admin__panel" aria-label="Discount history">
-        <h2 className="admin__panel-title">سجل التعديلات · History</h2>
+        <h2 className="admin__panel-title"><AdminText ar={"سجل التعديلات"} en={"History"} both={"سجل التعديلات · History"} /></h2>
         {history.length === 0 ? (
-          <p className="admin__empty">لا توجد تعديلات بعد. · No changes yet.</p>
+          <p className="admin__empty"><AdminText ar={"لا توجد تعديلات بعد."} en={"No changes yet."} both={"لا توجد تعديلات بعد. · No changes yet."} /></p>
         ) : (
           <table className="admin__table">
             <thead>
               <tr>
-                <th>التاريخ · When</th>
-                <th>التعديل · Change</th>
+                <th><AdminText ar={"التاريخ"} en={"When"} both={"التاريخ · When"} /></th>
+                <th><AdminText ar={"التعديل"} en={"Change"} both={"التعديل · Change"} /></th>
               </tr>
             </thead>
             <tbody>

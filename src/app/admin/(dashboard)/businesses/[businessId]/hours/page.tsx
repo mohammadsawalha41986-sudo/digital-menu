@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getHoursForAdmin } from '@/server/admin/business-service';
@@ -35,7 +37,7 @@ export default async function HoursPage({
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Opening hours</h1>
+          <h1 className="admin__title"><AdminText ar={"ساعات العمل"} en={"Opening hours"} both={"Opening hours"} /></h1>
           <p className="admin__subtitle">
             {business.nameEn ?? business.nameAr}
           </p>

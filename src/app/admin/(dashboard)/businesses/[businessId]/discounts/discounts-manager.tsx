@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { startTransition, useActionState, useState } from 'react';
 import type { ActionState } from '@/server/admin/actions';
 
@@ -88,7 +90,7 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
   return (
     <>
       <section className="admin__panel" aria-label="Offers settings">
-        <h2 className="admin__panel-title">قسم «العروض والتوفير» · Offers section</h2>
+        <h2 className="admin__panel-title"><AdminText ar={"قسم «العروض والتوفير»"} en={"Offers section"} both={"قسم «العروض والتوفير» · Offers section"} /></h2>
         <p className="admin__hint">
           يظهر القسم تلقائياً عند وجود أصناف بخصم نشط، ويختفي عند عدم وجودها. · The section appears by itself while any dish
           has a live discount, and disappears when none does.
@@ -96,7 +98,7 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
         <form onSubmit={send(saveSettings)} className="admin__grid">
           <input type="hidden" name="order" value={orderCodes()} />
           <label className="admin__field">
-            <span>الترتيب · Order</span>
+            <span><AdminText ar={"الترتيب"} en={"Order"} both={"الترتيب · Order"} /></span>
             <select
               name="sort"
               className="admin__select"
@@ -115,9 +117,7 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
             تطبيق النسبة على الإضافات والخيارات المدفوعة أيضاً · Apply a % discount to paid options too
           </label>
           <div className="build__actions">
-            <button type="submit" className="admin__button" disabled={savingSettings}>
-              حفظ · Save
-            </button>
+            <button type="submit" className="admin__button" disabled={savingSettings}><AdminText ar={"حفظ"} en={"Save"} both={"حفظ · Save"} /></button>
             <Message state={settings} />
           </div>
         </form>
@@ -130,7 +130,7 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
       </section>
 
       <section className="admin__panel" aria-label="Discounts">
-        <h2 className="admin__panel-title">الخصومات حسب الصنف · Dish discounts</h2>
+        <h2 className="admin__panel-title"><AdminText ar={"الخصومات حسب الصنف"} en={"Dish discounts"} both={"الخصومات حسب الصنف · Dish discounts"} /></h2>
 
         <form id="bulk-discount" onSubmit={send(applyBulk)} className="options__rules" aria-label="Apply to selected dishes">
           <p className="admin__hint">
@@ -142,7 +142,7 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
             تفعيل الخصم · Discount on
           </label>
           <label className="admin__field">
-            <span>نوع الخصم · Type</span>
+            <span><AdminText ar={"نوع الخصم"} en={"Type"} both={"نوع الخصم · Type"} /></span>
             <select name="mode" className="admin__select" value={mode} onChange={(event) => setMode(event.target.value)}>
               {MODES.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -167,7 +167,7 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
           </label>
           <fieldset className="options__dishes">
             <legend>الفروع · Branches (فارغ = كل الفروع · empty = all)</legend>
-            {branches.length === 0 ? <p className="admin__hint">لا توجد فروع · No branches</p> : null}
+            {branches.length === 0 ? <p className="admin__hint"><AdminText ar={"لا توجد فروع"} en={"No branches"} both={"لا توجد فروع · No branches"} /></p> : null}
             {branches.map((branch) => (
               <label key={branch.key} className="options__check">
                 <input type="checkbox" name="branchKeys" value={branch.key} />
@@ -184,7 +184,7 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
         </form>
 
         {rows.length === 0 ? (
-          <p className="admin__empty">لا توجد أصناف في هذه المجموعة. · No dishes in this view.</p>
+          <p className="admin__empty"><AdminText ar={"لا توجد أصناف في هذه المجموعة."} en={"No dishes in this view."} both={"لا توجد أصناف في هذه المجموعة. · No dishes in this view."} /></p>
         ) : (
           <div className="admin__table-scroll">
             <table className="admin__table">
@@ -200,15 +200,15 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
                       }
                     />
                   </th>
-                  <th>الصنف · Dish</th>
-                  <th>السعر · Price</th>
-                  <th>بعد الخصم · Sale</th>
+                  <th><AdminText ar={"الصنف"} en={"Dish"} both={"الصنف · Dish"} /></th>
+                  <th><AdminText ar={"السعر"} en={"Price"} both={"السعر · Price"} /></th>
+                  <th><AdminText ar={"بعد الخصم"} en={"Sale"} both={"بعد الخصم · Sale"} /></th>
                   <th>% </th>
-                  <th>الحالة · Status</th>
-                  <th>المدة · Window</th>
-                  <th>الفروع · Branches</th>
-                  <th>ترتيب · Rank</th>
-                  <th>تشغيل · On/off</th>
+                  <th><AdminText ar={"الحالة"} en={"Status"} both={"الحالة · Status"} /></th>
+                  <th><AdminText ar={"المدة"} en={"Window"} both={"المدة · Window"} /></th>
+                  <th><AdminText ar={"الفروع"} en={"Branches"} both={"الفروع · Branches"} /></th>
+                  <th><AdminText ar={"ترتيب"} en={"Rank"} both={"ترتيب · Rank"} /></th>
+                  <th><AdminText ar={"تشغيل"} en={"On/off"} both={"تشغيل · On/off"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -264,7 +264,7 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
 
 function RowToggle({ row, action }: { row: ManagerRow; action: Action }) {
   const [state, submit, pending] = useActionState(action, {});
-  if (!row.hasRule) return <span className="admin__hint">أضفه من الصنف · set it on the dish</span>;
+  if (!row.hasRule) return <span className="admin__hint"><AdminText ar={"أضفه من الصنف"} en={"set it on the dish"} both={"أضفه من الصنف · set it on the dish"} /></span>;
   return (
     <form onSubmit={send(submit)}>
       <input type="hidden" name="itemCode" value={row.itemCode} />

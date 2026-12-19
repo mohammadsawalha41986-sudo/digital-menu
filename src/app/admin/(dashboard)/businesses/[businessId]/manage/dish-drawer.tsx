@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useEffect, useRef, useState } from 'react';
 import { DishImagePicker, type LibraryPhoto } from '@/app/admin/(dashboard)/build/[businessId]/[step]/steps/dish-image-picker';
 import { duplicateDishAction } from '@/server/admin/actions';
@@ -162,13 +164,13 @@ export function DishDrawer({
 
       <div className="mg__drawer-feedback">
         <div className="mg__drawer-status" aria-live="polite">
-          {status !== 'idle' ? <span className={`mg__status mg__status--${status}`}>{STATUS_TEXT[status]}{error ? ` — ${error}` : ''}</span> : <span className="admin__hint">كل التعديلات تُحفظ تلقائياً · Changes save automatically</span>}
+          {status !== 'idle' ? <span className={`mg__status mg__status--${status}`}>{STATUS_TEXT[status]}{error ? ` — ${error}` : ''}</span> : <span className="admin__hint"><AdminText ar={"كل التعديلات تُحفظ تلقائياً"} en={"Changes save automatically"} both={"كل التعديلات تُحفظ تلقائياً · Changes save automatically"} /></span>}
           {status === 'error' ? <button type="button" className="mg__retry" onClick={() => saves.retry(dish.id)}>إعادة المحاولة · Retry</button> : null}
         </div>
 
         {status === 'conflict' && current ? (
           <div className="mg__conflict-box" role="alert">
-            <p>تغيّر هذا الصنف في مكان آخر، ولم نحفظ تعديلك. · This dish was changed elsewhere, and your edit was not saved.</p>
+            <p><AdminText ar={"تغيّر هذا الصنف في مكان آخر، ولم نحفظ تعديلك."} en={"This dish was changed elsewhere, and your edit was not saved."} both={"تغيّر هذا الصنف في مكان آخر، ولم نحفظ تعديلك. · This dish was changed elsewhere, and your edit was not saved."} /></p>
             <p className="admin__hint">الآن: {current.nameAr} · {current.priceMinor === null ? 'no price' : formatMinorAsDecimal(current.priceMinor, currency)} {currency} · {current.availability}</p>
             <div className="admin__actions">
               <button type="button" className="admin__button admin__button--secondary" onClick={() => onTakeTheirs(dish.id)}>أخذ النسخة الحالية · Use theirs</button>
@@ -192,35 +194,35 @@ export function DishDrawer({
 
         <fieldset key={revision} className="mg__fields" disabled={!canEdit}>
           <label className="admin__field">
-            <span className="admin__label">الاسم بالعربي · Name (Arabic)</span>
+            <span className="admin__label"><AdminText ar={"الاسم بالعربي"} en={"Name (Arabic)"} both={"الاسم بالعربي · Name (Arabic)"} /></span>
             <input ref={firstField} className="admin__input" dir="rtl" defaultValue={dish.nameAr} maxLength={120} onChange={(event) => field('nameAr', event.target.value)} onBlur={() => saves.retry(dish.id)} />
           </label>
           <label className="admin__field">
-            <span className="admin__label">الاسم بالإنجليزي · Name (English)</span>
+            <span className="admin__label"><AdminText ar={"الاسم بالإنجليزي"} en={"Name (English)"} both={"الاسم بالإنجليزي · Name (English)"} /></span>
             <input className="admin__input" defaultValue={dish.nameEn ?? ''} maxLength={120} onChange={(event) => field('nameEn', event.target.value)} onBlur={() => saves.retry(dish.id)} />
           </label>
           <label className="admin__field">
-            <span className="admin__label">الوصف بالعربي · Description (Arabic)</span>
+            <span className="admin__label"><AdminText ar={"الوصف بالعربي"} en={"Description (Arabic)"} both={"الوصف بالعربي · Description (Arabic)"} /></span>
             <textarea className="admin__input" dir="rtl" rows={3} defaultValue={dish.descriptionAr ?? ''} maxLength={500} onChange={(event) => field('descriptionAr', event.target.value)} onBlur={() => saves.retry(dish.id)} />
           </label>
           <label className="admin__field">
-            <span className="admin__label">الوصف بالإنجليزي · Description (English)</span>
+            <span className="admin__label"><AdminText ar={"الوصف بالإنجليزي"} en={"Description (English)"} both={"الوصف بالإنجليزي · Description (English)"} /></span>
             <textarea className="admin__input" rows={3} defaultValue={dish.descriptionEn ?? ''} maxLength={500} onChange={(event) => field('descriptionEn', event.target.value)} onBlur={() => saves.retry(dish.id)} />
           </label>
           <div className="mg__two">
             <PriceInput dish={dish} currency={currency} saves={saves} />
             <label className="admin__field">
-              <span className="admin__label">التوفر · Availability</span>
+              <span className="admin__label"><AdminText ar={"التوفر"} en={"Availability"} both={"التوفر · Availability"} /></span>
               <select className="admin__select" value={dish.availability} onChange={(event) => saves.queue(dish.id, { availability: event.target.value as 'AVAILABLE' })}>
-                <option value="AVAILABLE">متوفر · Available</option>
-                <option value="UNAVAILABLE">غير متوفر الآن · Out right now</option>
-                <option value="HIDDEN">مخفي من المنيو · Hidden from menu</option>
-                <option value="SEASONAL">موسمي · Seasonal</option>
+                <option value="AVAILABLE"><AdminText ar={"متوفر"} en={"Available"} both={"متوفر · Available"} /></option>
+                <option value="UNAVAILABLE"><AdminText ar={"غير متوفر الآن"} en={"Out right now"} both={"غير متوفر الآن · Out right now"} /></option>
+                <option value="HIDDEN"><AdminText ar={"مخفي من المنيو"} en={"Hidden from menu"} both={"مخفي من المنيو · Hidden from menu"} /></option>
+                <option value="SEASONAL"><AdminText ar={"موسمي"} en={"Seasonal"} both={"موسمي · Seasonal"} /></option>
               </select>
             </label>
           </div>
           <label className="admin__field">
-            <span className="admin__label">القسم · Section</span>
+            <span className="admin__label"><AdminText ar={"القسم"} en={"Section"} both={"القسم · Section"} /></span>
             <select className="admin__select" value={sectionId} onChange={(event) => void move(event.target.value)} disabled={busy}>
               {sections.map((section) => (
                 <option key={section.id} value={section.id}>{section.label} · {section.menuTitle}</option>
@@ -246,7 +248,7 @@ export function DishDrawer({
         ) : null}
         {confirmDelete ? (
           <span className="mg__confirm-inline" role="alert">
-            <span>حذف هذا الصنف؟ يمكن استعادته لاحقاً. · Delete this dish? It can be restored later.</span>
+            <span><AdminText ar={"حذف هذا الصنف؟ يمكن استعادته لاحقاً."} en={"Delete this dish? It can be restored later."} both={"حذف هذا الصنف؟ يمكن استعادته لاحقاً. · Delete this dish? It can be restored later."} /></span>
             <button type="button" className="admin__button admin__button--secondary" onClick={() => setConfirmDelete(false)}>إلغاء · Cancel</button>
             <button type="button" className="admin__button admin__button--danger" onClick={() => void remove()} disabled={busy}>حذف · Delete</button>
           </span>

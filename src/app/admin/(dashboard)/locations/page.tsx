@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { requireUser } from '@/server/auth/current-user';
 import { prisma } from '@/server/db/client';
@@ -28,7 +30,7 @@ export default async function LocationsPage() {
 
   return (
     <>
-      <h1 className="admin__title">Branch hours · أوقات الفروع</h1>
+      <h1 className="admin__title"><AdminText ar={"أوقات الفروع"} en={"Branch hours"} both={"Branch hours · أوقات الفروع"} /></h1>
       {branches.length === 0 ? <p>No branches assigned. لا توجد فروع معيّنة.</p> : null}
       {branches.map((branch) => {
         const hours = parseWorkingHours(branch.workingHours);
