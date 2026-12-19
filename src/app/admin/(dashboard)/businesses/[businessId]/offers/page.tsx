@@ -1,4 +1,5 @@
 
+import { randomUUID } from 'node:crypto';
 import { AdminLabel } from '@/app/admin/locale';
 
 import { AdminText } from '@/app/admin/locale';
@@ -40,10 +41,12 @@ export default async function OffersPage({
       </header>
 
       <OfferManager
+        initialKey={"daily-" + randomUUID().slice(0, 12)}
         businessId={business.id}
         publicId={business.publicId}
         currency={business.currency}
         media={media.filter(row => row.contentType.startsWith('image/')).map(row => ({ id: row.id, label: row.altAr || row.altEn || row.originalName || row.id, url: row.url }))}
+        dishes={business.menus.flatMap(menu => menu.categories.filter(cat => cat.isActive && !cat.archivedAt).flatMap(cat => cat.items.filter(item => item.availability === "AVAILABLE").map(item => ({ id: item.id, nameAr: item.nameAr, nameEn: item.nameEn, descriptionAr: item.descriptionAr, descriptionEn: item.descriptionEn, price: item.priceMinor === null ? null : formatMinorAsDecimal(item.priceMinor, item.currency), imageMediaId: item.imageMediaId, categoryAr: cat.nameAr, categoryEn: cat.nameEn }))))}
         offers={offers.map((offer) => ({
           id: offer.id,
           key: offer.key,

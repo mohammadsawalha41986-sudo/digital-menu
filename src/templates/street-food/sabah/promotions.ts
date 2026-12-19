@@ -41,3 +41,11 @@ export function promotionPlacements(
 export function choosePopupOffer(offers: MenuOffer[], preferred: string | null): MenuOffer | undefined {
   return offers.find(offer => offer.key === preferred) ?? offers[0];
 }
+
+/** Featured campaigns are daily meal cards; banners have their own placements. */
+export function dailyCampaigns(offers: MenuOffer[]): MenuOffer[] {
+  return offers.filter(offer => !offer.placement || offer.placement === 'FEATURED');
+}
+export function sectionCampaigns(offers: MenuOffer[]): MenuOffer[] {
+  return offers.filter(offer => offer.placement === 'SECTION' || offer.placement === 'HERO');
+}

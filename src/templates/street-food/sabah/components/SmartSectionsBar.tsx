@@ -66,8 +66,8 @@ export function SmartSectionsBar({
       if (offerItems.length > 0) {
         out.push({
           id: 'smart-offers',
-          titleAr: 'عروض اليوم',
-          titleEn: 'Today’s Offers',
+          titleAr: 'مختارات التوفير',
+          titleEn: 'Savings picks',
           badgeAr: 'عرض',
           badgeEn: 'Deal',
           icon: <Tag className="w-4 h-4 text-amber-500" aria-hidden="true" />,

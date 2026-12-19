@@ -44,7 +44,7 @@ import { matchesSearch } from '@/lib/search-text';
 import type { OfferSort } from '@/lib/discount';
 import { OffersStrip } from './components/OffersStrip';
 import { PromotionBanner, PromotionPopup } from './components/PromotionCampaign';
-import { activePromotionOffers, choosePopupOffer, promotionPlacements } from './promotions';
+import { activePromotionOffers, dailyCampaigns, sectionCampaigns, choosePopupOffer, promotionPlacements } from './promotions';
 import { CustomerReviewsSection } from './components/CustomerReviewsSection';
 import { GoogleLocationSection } from './components/GoogleLocationSection';
 import { CaloriesTableModal } from './components/CaloriesTableModal';
@@ -539,6 +539,8 @@ export default function App({
   // The first section on screen: its first photos are above the fold, so
   // they load at once instead of waiting their turn.
   const activeOffers = activePromotionOffers(offers, minute === null ? 0 : minute * 60_000);
+  const dailyOffers = dailyCampaigns(activeOffers);
+  const stripOffers = sectionCampaigns(activeOffers);
   const preferredOffer = choosePopupOffer(activeOffers, storefrontConfig.popupOfferKey);
   const firstDeal = deals[0];
   const popupOffer = preferredOffer ?? (firstDeal ? {
@@ -553,7 +555,7 @@ export default function App({
   const placements = !categoryPage && selectedCategory === 'all' && activeFilter === 'all' && !searchQuery.trim()
     ? promotionPlacements(activeOffers, placementCategories, storefrontConfig) : new Map<string, MenuOffer[]>();
   const goToOffers = () => {
-    const target = document.querySelector('[data-offers-strip]') ?? document.getElementById(DEALS_ID) ?? document.getElementById('menu-items-container');
+    const target = document.getElementById('daily-offers') ?? document.querySelector('[data-offers-strip]') ?? document.getElementById(DEALS_ID) ?? document.getElementById('menu-items-container');
     target?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
   const pageBanners = Object.fromEntries(['top','after-hero','after-menu','before-location','bottom'].map(slot => [slot,
@@ -566,7 +568,7 @@ export default function App({
     : categoriesToDisplay.find((cat) => filteredItems.some((item) => belongsToCategory(item, cat.id, isAsad)))?.id;
 
   const isAr = lang === 'ar';
-  const offersHref = offers.length > 0 && (offersInsideMenu || sectionOrder.includes('offers'))
+  const offersHref = dailyOffers.length > 0 && !categoryPage && !itemPage && selectedCategory === 'all' && activeFilter === 'all' && !searchQuery.trim() ? '#daily-offers' : stripOffers.length > 0 && (offersInsideMenu || sectionOrder.includes('offers'))
     ? '#asad-offers'
     : showDeals ? `#${DEALS_ID}` : undefined;
 
@@ -725,8 +727,11 @@ export default function App({
             </label>
           ) : null}
 
-          {isAsad && !categoryPage && offersInsideMenu && offers.length > 0 ? (
-            <div id="asad-offers" className="asad-offer-wrap sf-scroll-target"><OffersStrip lang={lang} /></div>
+          {!categoryPage && selectedCategory === 'all' && activeFilter === 'all' && !searchQuery.trim() && dailyOffers.length > 0 ? (
+            <div className="max-w-[1400px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-4"><OffersStrip lang={lang} offers={dailyOffers} daily /></div>
+          ) : null}
+          {isAsad && !categoryPage && offersInsideMenu && stripOffers.length > 0 ? (
+            <div id="asad-offers" className="asad-offer-wrap sf-scroll-target"><OffersStrip lang={lang} offers={stripOffers} /></div>
           ) : null}
           {/* 5. Menu Items Display */}
           <div id="menu-items-container" className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-6 sm:py-10 space-y-8 sm:space-y-12">
@@ -815,7 +820,7 @@ export default function App({
                   />
                 </section>
                 {placements.get(cat.id)?.map(offer => <PromotionBanner key={offer.key} offer={offer} lang={lang} currency={RESTAURANT_INFO.currency} preview={preview} onSeeOffer={goToOffers} />)}
-                {showOffersAfter ? <OffersStrip lang={lang} /> : null}
+                {showOffersAfter ? <OffersStrip lang={lang} offers={stripOffers} /> : null}
                 </React.Fragment>
               );
             })}
@@ -853,9 +858,9 @@ export default function App({
         </div>
       </>
     ),
-    offers: offersInsideMenu ? null : (
+    offers: offersInsideMenu || stripOffers.length === 0 ? null : (
       <div id={isAsad ? "asad-offers" : undefined} className="sf-scroll-target max-w-[1400px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
-        <OffersStrip lang={lang} />
+        <OffersStrip lang={lang} offers={stripOffers} />
       </div>
     ),
     reviews: (
