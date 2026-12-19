@@ -8,6 +8,7 @@ import { useState, useTransition } from 'react';
 import { ActionButton, ActionForm, SelectField, TextField } from '../../../components';
 import { duplicateCategoryAction } from '@/server/admin/structure-actions';
 import type { ActionState } from '@/server/admin/actions';
+import { SECTION_STYLES, SECTION_DEVICES, type SectionStyle, type DeviceSectionStyles, type SectionBannerPosition } from '@/templates/street-food/sabah/section-layout';
 
 type FormAction = (state: ActionState, data: FormData) => Promise<ActionState>;
 type Image = { id: string; url: string; label: string };
@@ -17,6 +18,9 @@ type Category = {
   isActive: boolean; isFeatured: boolean; parentId: string | null;
   imageMediaId: string | null; hasDishPhoto: boolean; archived: boolean; sortOrder: number;
   items: { id: string; nameAr: string; itemCode: string }[];
+  displayStyle: SectionStyle; deviceStyles: DeviceSectionStyles;
+  sectionBannerMediaId: string | null; sectionBannerPosition: SectionBannerPosition;
+  saveLayout: FormAction; saveBanner: FormAction;
   save: FormAction; archive: () => Promise<ActionState>; remove: () => Promise<ActionState>;
 };
 
@@ -101,6 +105,21 @@ export function CategoryWorkspace({ businessId, categories, images, create, reor
               </label>
             </ActionForm>
           </details>}
+          {canEdit && !category.archived && <details>
+            <summary><AdminText ar="طريقة عرض الأصناف حسب الجهاز" en="Dish layout by device" /></summary>
+            <ActionForm action={category.saveLayout} submitLabel="حفظ ونشر شكل الأصناف · Publish dish layout" keepValues>
+              <div className="admin__grid">
+                <LayoutSelect name="displayStyle" label="الشكل الأساسي · Default layout" value={category.displayStyle} />
+                {SECTION_DEVICES.map(device => <LayoutSelect key={device} name={device}
+                  label={{mobile:'الجوال · Mobile',tablet:'التابلت · Tablet',desktop:'الكمبيوتر · Desktop'}[device]}
+                  value={category.deviceStyles[device]} inherit />)}
+              </div>
+            </ActionForm>
+          </details>}
+          {canEdit && !category.archived && <details>
+            <summary><AdminText ar="بانر القسم" en="Section banner" /></summary>
+            <SectionBannerEditor category={category} images={images} />
+          </details>}
           {canEdit && category.items.length > 0 && matches.length > 0 && categories.some((entry) => entry.id !== category.id && !entry.archived) && <details>
             <summary><AdminText ar={"نقل الأصناف"} en={"Move dishes"} both={"نقل الأصناف · Move dishes"} /></summary>
             <ActionForm action={move} submitLabel="نقل · Move">
@@ -154,4 +173,46 @@ function CategoryFields({ category, images, parents }: { category?: Category; im
       <img src={cover.url} alt={cover.label} loading="lazy" />
     </div>}
   </>;
+}
+
+const layoutLabels: Record<SectionStyle, string> = {
+  auto: 'تلقائي · Auto', grid: 'بطاقات · Cards', large: 'صور كبيرة · Large photos',
+  list: 'قائمة · List', carousel: 'سلايدر · Slider', featured: 'طبق مميز أولاً · Featured first',
+};
+function LayoutSelect({ name, label, value, inherit = false }: { name: string; label: string; value: SectionStyle | 'inherit'; inherit?: boolean }) {
+  return <label className="admin__field"><AdminLabel value={label} />
+    <select className="admin__select" name={name} defaultValue={value}>
+      {inherit ? <option value="inherit">حسب الشكل الأساسي · Inherit default</option> : null}
+      {SECTION_STYLES.map(style => <option key={style} value={style}>{layoutLabels[style]}</option>)}
+    </select>
+  </label>;
+}
+
+function SectionBannerEditor({ category, images }: { category: Category; images: Image[] }) {
+  const savedId = category.sectionBannerMediaId ?? '';
+  const [selection, setSelection] = useState({ saved: savedId, selected: savedId });
+  if (selection.saved !== savedId) setSelection({ saved: savedId, selected: savedId });
+  const mediaId = selection.saved === savedId ? selection.selected : savedId;
+  const image = images.find(item => item.id === mediaId);
+  return <ActionForm action={category.saveBanner} submitLabel="حفظ ونشر البانر · Publish banner">
+    <div className="admin__grid">
+      <label className="admin__field"><AdminText ar="اختيار صورة من المعرض" en="Choose image from library" />
+        <select className="admin__select" name="mediaId" value={mediaId} onChange={event => setSelection({ saved: savedId, selected: event.target.value })}>
+          <option value="">بدون بانر · No banner</option>
+          {images.map(image => <option key={image.id} value={image.id}>{image.label}</option>)}
+        </select>
+      </label>
+      <label className="admin__field"><AdminText ar="موضع البانر" en="Banner placement" />
+        <select className="admin__select" name="position" defaultValue={category.sectionBannerPosition}>
+          <option value="before">قبل الأصناف · Before dishes</option><option value="after">بعد القسم · After section</option><option value="hidden">مخفي · Hidden</option>
+        </select>
+      </label>
+      <label className="admin__field"><AdminText ar="أو رفع صورة جديدة" en="Or upload a new image" /><input className="admin__input" name="file" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+    </div>
+    {image ? <div className="admin__qr-preview">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={image.url} alt={image.label} loading="lazy" style={{ width: '100%', maxHeight: 180, objectFit: 'contain' }} />
+    </div> : null}
+    <p className="admin__hint"><AdminText ar="الصورة تعرض كاملة دون قص، واختيار ملف جديد يستبدل البانر دون حذف الصورة القديمة من المعرض." en="The entire image is visible; uploading a new file does not delete the old library image." /></p>
+  </ActionForm>;
 }

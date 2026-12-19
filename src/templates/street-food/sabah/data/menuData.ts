@@ -1,6 +1,6 @@
 import type { DirectOrderPolicy } from '@/lib/direct-order';
 import type { ChoiceGroup } from '../choices';
-import type { SectionStyle } from '../section-layout';
+import type { SectionStyle, DeviceSectionStyles, SectionBannerPosition } from '../section-layout';
 import type { WorkingHours } from '@/server/business/hours';
 import type { SectionRole } from '@/lib/upsell';
 export interface MenuItem {
@@ -80,6 +80,8 @@ export interface MenuCategory {
   descriptionEn?: string;
   /** How the section lays out its dishes; `auto` when not set. */
   displayStyle?: SectionStyle;
+  deviceStyles?: DeviceSectionStyles;
+  sectionBanner?: { image: string; srcSet?: string; altAr: string; altEn: string; position: SectionBannerPosition };
 }
 
 export interface RestaurantInfo {

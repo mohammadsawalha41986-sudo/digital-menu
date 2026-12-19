@@ -1010,6 +1010,11 @@
   .sf-root [data-hero-adaptive] { --sf-adaptive-cap: var(--sf-adaptive-desktop, 440px); }
 }
 
+/* Independent section creatives respect every viewport and preserve their full design. */
+.sf-root .sf-section-artwork { margin-inline: auto; width: 100%; border-radius: .75rem; overflow: hidden; background: var(--sf-ink-070c08); }
+.sf-root .sf-section-artwork img { display: block; width: 100%; height: auto; max-height: 360px; max-height: min(360px, 58svh); object-fit: contain; object-position: center; }
+@media (min-width: 640px) { .sf-root .sf-section-artwork img { max-height: min(400px, 58svh); } }
+@media (min-width: 1024px) { .sf-root .sf-section-artwork img { max-height: min(440px, 58svh); } }
 /* Daily meal cards are deliberately independent of wide advertising banners. */
 .sf-root .sf-daily-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
 @media (min-width: 640px) { .sf-root .sf-daily-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

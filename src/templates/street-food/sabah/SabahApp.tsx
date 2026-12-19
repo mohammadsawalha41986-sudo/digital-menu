@@ -34,7 +34,7 @@ import { HeroSection } from './components/HeroSection';
 import { CategoryNav } from './components/CategoryNav';
 import { MenuSearchAndFilter } from './components/MenuSearchAndFilter';
 import { SectionDishes } from './components/SectionDishes';
-import { resolveSectionLayout, type SectionLayout } from './section-layout';
+import { effectiveSectionStyle, resolveSectionLayout, sectionDevice, type SectionDevice, type SectionLayout } from './section-layout';
 import { selectionKey, stillValid } from './choices';
 import { useMinute } from './clock';
 import { InstallPrompt } from './components/InstallPrompt';
@@ -241,6 +241,9 @@ export default function App({
     setSectionViews({});
   };
 
+  const device = useSyncExternalStore(subscribeSectionDevice, currentSectionDevice, serverSectionDevice);
+  const configuredSectionStyle = (cat: MenuCategory) => effectiveSectionStyle(cat.displayStyle ?? 'auto', cat.deviceStyles, device);
+
   // What a section is drawn as: the visitor's choice, else the restaurant-wide
   // view, else the layout the restaurant chose for the section.
   const sectionLayout = (cat: MenuCategory, count: number): SectionLayout => {
@@ -249,7 +252,7 @@ export default function App({
     if (choice === 'cards') return resolveSectionLayout('grid', imageLayout === 'list' ? 'grid' : imageLayout, count);
     if (visitorView === 'list') return { kind: 'list' };
     return resolveSectionLayout(
-      cat.displayStyle ?? 'auto',
+      configuredSectionStyle(cat),
       visitorView === 'grid' && imageLayout === 'list' ? 'grid' : imageLayout,
       count,
     );
@@ -805,12 +808,13 @@ export default function App({
                     {itemsInThisCat.length > 1 ? (
                       <SectionViewSwitch
                         isAr={isAr}
-                        listed={sectionViews[cat.id] ? sectionViews[cat.id] === 'list' : visitorView === 'list' || cat.displayStyle === 'list'}
+                        listed={sectionViews[cat.id] ? sectionViews[cat.id] === 'list' : visitorView === 'list' || configuredSectionStyle(cat) === 'list'}
                         onChange={(next) => setSectionViews((current) => ({ ...current, [cat.id]: next }))}
                       />
                     ) : null}
                   </div>
 
+                  {!itemPage && !searchQuery.trim() && activeFilter === 'all' && cat.sectionBanner?.position === 'before' ? <SectionArtwork banner={cat.sectionBanner} lang={lang} /> : null}
                   <SectionDishes
                     layout={sectionLayout(cat, itemsInThisCat.length)}
                     dishes={itemsInThisCat}
@@ -819,6 +823,7 @@ export default function App({
                     eager={cat.id === firstSectionId ? FIRST_PHOTOS : 0}
                   />
                 </section>
+                {!itemPage && !searchQuery.trim() && activeFilter === 'all' && cat.sectionBanner?.position === 'after' ? <SectionArtwork banner={cat.sectionBanner} lang={lang} /> : null}
                 {placements.get(cat.id)?.map(offer => <PromotionBanner key={offer.key} offer={offer} lang={lang} currency={RESTAURANT_INFO.currency} preview={preview} onSeeOffer={goToOffers} />)}
                 {showOffersAfter ? <OffersStrip lang={lang} offers={stripOffers} /> : null}
                 </React.Fragment>
@@ -1247,5 +1252,20 @@ function SectionViewSwitch({
         {isAr ? 'قائمة' : 'List'}
       </button>
     </div>
+  );
+}
+
+function subscribeSectionDevice(callback: () => void) {
+  window.addEventListener('resize', callback);
+  return () => window.removeEventListener('resize', callback);
+}
+function currentSectionDevice(): SectionDevice { return sectionDevice(window.innerWidth); }
+function serverSectionDevice(): SectionDevice { return 'mobile'; }
+
+function SectionArtwork({ banner, lang }: { banner: NonNullable<MenuCategory['sectionBanner']>; lang: Language }) {
+  return (
+    <figure className="sf-section-artwork" data-section-banner={banner.position}>
+      <img src={banner.image} srcSet={banner.srcSet} sizes="(min-width: 1400px) 1400px, 100vw" alt={lang === 'ar' ? banner.altAr : banner.altEn} loading="lazy" decoding="async" />
+    </figure>
   );
 }

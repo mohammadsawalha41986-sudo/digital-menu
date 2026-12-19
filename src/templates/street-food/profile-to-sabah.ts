@@ -8,7 +8,7 @@ import type {
   RestaurantInfo,
 } from './sabah/data/menuData';
 import type { HeroSlide, MenuOffer } from './sabah/context';
-import { isSectionStyle } from './sabah/section-layout';
+import { isSectionStyle, readDeviceSectionStyles, readSectionBannerPosition } from './sabah/section-layout';
 
 /**
  * Map the platform's `PublicProfile` shape into the shape the Sabah El Lail
@@ -54,6 +54,14 @@ export function profileToSabah(profile: PublicProfile): {
       descriptionAr: category.descriptionAr ?? undefined,
       descriptionEn: category.descriptionEn ?? category.descriptionAr ?? undefined,
       displayStyle: isSectionStyle(category.displayStyle) ? category.displayStyle : 'auto',
+      deviceStyles: readDeviceSectionStyles(category.deviceStyles),
+      sectionBanner: category.sectionBanner ? {
+        image: category.sectionBanner.url,
+        srcSet: category.sectionBanner.srcSet ?? undefined,
+        altAr: category.sectionBanner.altAr ?? category.nameAr,
+        altEn: category.sectionBanner.altEn ?? category.nameEn ?? category.nameAr,
+        position: readSectionBannerPosition(category.sectionBannerPosition),
+      } : undefined,
     })),
   );
 
