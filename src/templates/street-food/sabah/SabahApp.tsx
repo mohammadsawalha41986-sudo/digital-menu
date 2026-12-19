@@ -53,6 +53,8 @@ import { CartDrawer } from './components/CartDrawer';
 import { OffersSignup } from './components/OffersSignup';
 import { QrCodeModal } from './components/QrCodeModal';
 import { Footer } from './components/Footer';
+import { CustomCategoryNavigation } from './components/CustomCategoryNavigation';
+import { hasCustomCategoryNavigation } from './category-navigation';
 import { VisualCategoryRail } from './components/VisualCategoryRail';
 import { SmartSectionsBar } from './components/SmartSectionsBar';
 import { ComboBuilderModal } from './components/ComboBuilderModal';
@@ -581,6 +583,24 @@ export default function App({
         lang={lang} onSelect={setSelectedCategory} hrefFor={categoryHref} />
     ) : null;
 
+  const navConfig = storefrontConfig.categoryNavigation;
+  const customNav = hasStorefront && hasCustomCategoryNavigation(navConfig);
+  const customCategories = storefrontConfig.onlyAvailableCategories
+    ? MENU_CATEGORIES.filter(({ id }) => MENU_ITEMS.some(item => !item.isUnavailable && belongsToCategory(item, id, isAsad)))
+    : MENU_CATEGORIES;
+  const customCategoryRail = customNav ? <CustomCategoryNavigation config={navConfig} fallbackStyle={storefrontConfig.categoryStyle}
+    categories={customCategories} selected={selectedCategory} lang={lang}
+    count={id => MENU_ITEMS.filter(item => !item.isUnavailable && belongsToCategory(item, id, isAsad)).length}
+    hrefFor={isAsad ? categoryHref : undefined}
+    onSelect={id => {
+      if (categoryPage) {
+        router.push(categoryHref(id) ?? `${homeHref}#${id === 'all' ? 'menu-section' : encodeURIComponent(id)}`);
+        return;
+      }
+      setSelectedCategory(id);
+      const el = document.getElementById('menu-items-container');
+      if (el) window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - stickyOffset(), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    }} /> : null;
   const sections: Record<string, React.ReactNode> = {
     hero: (
       <>
@@ -610,7 +630,10 @@ export default function App({
       <>
         {/* 3. Menu Category Sticky Bar */}
         <div id="menu-section" className="scroll-mt-14 sm:scroll-mt-18">
-          {v5Theme && !categoryPage && storefrontConfig.categoryStyle !== 'pills' ? (
+          {customNav ? <>
+            {navConfig.directory ? categoryDirectory : null}
+            {navConfig.position === 'menu' || categoryPage || !sectionOrder.includes('hero') ? customCategoryRail : null}
+          </> : v5Theme && !categoryPage && storefrontConfig.categoryStyle !== 'pills' ? (
             <VisualCategoryRail
               categories={MENU_CATEGORIES}
               selectedCategory={selectedCategory}
@@ -948,7 +971,9 @@ export default function App({
             {key === sectionOrder[0] ? pageBanners['top'] : null}
             {key === 'location' ? pageBanners['before-location'] : null}
             {isAsad && storefrontConfig.catering && key === 'location' ? <AsadCatering lang={lang} whatsapp={RESTAURANT_INFO.whatsappNumber} /> : null}
+            {key === 'hero' && customNav && navConfig.position === 'before-hero' ? customCategoryRail : null}
             {sections[key] ?? null}
+            {key === 'hero' && customNav && navConfig.position === 'after-hero' ? customCategoryRail : null}
             {key === 'hero' ? pageBanners['after-hero'] : null}
             {key === 'hero' && loyalty ? <section className="noriva-loyalty-card" data-noriva-loyalty dir={isAr ? 'rtl' : 'ltr'}>
               <div><strong>{isAr ? 'برنامج الولاء والمكافآت' : 'Loyalty & rewards'}</strong>
@@ -1182,7 +1207,7 @@ export default function App({
 
 /** The height of the sticky bars (header and category rail) a scroll target must clear, plus a little air. */
 function stickyOffset(): number {
-  const bars = Array.from(document.querySelectorAll<HTMLElement>('[data-sticky-bar]'));
+  const bars = Array.from(document.querySelectorAll<HTMLElement>('[data-sticky-bar]')).filter(bar => getComputedStyle(bar).position === 'sticky' || getComputedStyle(bar).position === 'fixed');
   const bottom = Math.max(0, ...bars.map((bar) => bar.getBoundingClientRect().height + (parseFloat(getComputedStyle(bar).top) || 0)));
   return Math.ceil(bottom) + 12;
 }

@@ -20,6 +20,8 @@ import {
   saveVisualStudioDraftAction,
 } from '@/server/admin/visual-studio-actions';
 
+import { CategoryNavigationFields } from './category-navigation-fields';
+
 const THEMES = listNorivaV5Themes();
 
 interface VersionRow {
@@ -308,6 +310,7 @@ export function NorivaVisualStudio({
           <a className="admin__button admin__button--secondary" href={'/admin/businesses/' + businessId + '/offers'}><AdminLabel value={"إدارة محتوى العروض"} /></a>
         </fieldset>
 
+        <CategoryNavigationFields config={working.storefrontConfig.categoryNavigation} />
         <div className="admin__grid">
           <label className="admin__field">
             <span className="admin__label"><AdminText ar={"شكل عرض الأقسام"} en={"Category Style"} both={"شكل عرض الأقسام · Category Style"} /></span>
