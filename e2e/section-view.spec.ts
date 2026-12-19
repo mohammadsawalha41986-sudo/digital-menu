@@ -57,7 +57,12 @@ test('a visitor can show one section as a list and back as cards, without changi
 test('a manager chooses independent dish layouts and a full-image banner per section', async ({ page }) => {
   await signIn(page);
   await sectionsPage(page);
-  const card = page.locator('li.admin__card').filter({ hasText: SECTION }).first();
+  // Category names also appear in hidden parent and move-target selects on
+  // every card. Match the actual category heading, not descendant text.
+  const card = page.locator('li.admin__card').filter({
+    has: page.locator('strong').filter({ hasText: new RegExp(`^${SECTION}(?: · |$)`) }),
+  });
+  await expect(card).toHaveCount(1);
   // Find the uniquely named details directly, rather than the bulk section settings.
   const layoutDetails = card.locator('details').filter({ hasText: /طريقة عرض الأصناف حسب الجهاز|Dish layout by device/ });
   await layoutDetails.locator('summary').click();
@@ -80,6 +85,12 @@ test('a manager chooses independent dish layouts and a full-image banner per sec
   await position.selectOption('before');
   await banner.locator('button[type="submit"]').click();
   await expect(banner.getByRole('status')).toContainText('Section banner saved');
+  await page.reload();
+  await layoutDetails.locator('summary').click();
+  await expect(mobile).toHaveValue('list');
+  await expect(desktop).toHaveValue('grid');
+  await banner.locator('summary').click();
+  await expect(position).toHaveValue('before');
 
   const visitor = await page.context().newPage();
   try {
