@@ -1,3 +1,4 @@
+import { readCategoryNavigation, type CategoryNavigation } from './category-navigation';
 import {
   isNorivaV5ThemeKey,
   type ButtonStyle,
@@ -36,6 +37,7 @@ export interface StorefrontConfig extends Record<StorefrontBooleanKey, boolean> 
   themePreset: StorefrontThemeKey;
   /** How categories are rendered in the sticky / top rail. */
   categoryStyle: CategoryRailStyle;
+  categoryNavigation: CategoryNavigation;
   /** Visual styling of dish cards. */
   cardStyle: ProductCardStyle;
   /** Corner geometry of buttons & CTAs. */
@@ -142,6 +144,7 @@ export function readStorefrontConfig(value: unknown): StorefrontConfig {
     pageSectionOrder: readPageSectionOrder(fields.pageSectionOrder),
     themePreset,
     categoryStyle,
+    categoryNavigation: readCategoryNavigation(fields.categoryNavigation),
     cardStyle,
     buttonStyle,
   };
