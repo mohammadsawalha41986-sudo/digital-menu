@@ -3988,3 +3988,59 @@
   border-color: #fcd34d;
   color: #78350f;
 }
+
+/* NORIVA V6: focused workspace, without changing the operation of legacy forms. */
+.noriva-studio { padding: clamp(.75rem, 2vw, 1.5rem); }
+.noriva-studio__workspace { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; }
+.noriva-studio__settings { grid-row: 2; min-width: 0; }
+.noriva-studio__preview { grid-row: 1; min-width: 0; }
+.noriva-studio__themes { grid-row: 3; min-width: 0; }
+.noriva-studio__frame { overflow-x: auto; padding: 1rem; border-radius: 1rem; background: #eef1f5; display: grid; justify-items: center; gap: .75rem; border: 1px solid #dfe3e8; }
+.noriva-studio__promotions { display: grid; gap: .65rem; border: 1px solid #cbd5e1; border-radius: .75rem; padding: 1rem; background: #fff; }
+.noriva-studio__promotions legend { padding-inline: .4rem; font-weight: 800; color: #10233d; }
+.noriva-legacy-design summary { cursor: pointer; font-weight: 700; }
+@media (min-width: 90rem) {
+  .noriva-studio__workspace { grid-template-columns: minmax(19rem, .9fr) minmax(0, 1.4fr); }
+  .noriva-studio__settings { grid-row: 1; grid-column: 1; }
+  .noriva-studio__preview { grid-row: 1; grid-column: 2; }
+  .noriva-studio__themes { grid-row: 2; grid-column: 1 / -1; }
+}
+
+/* HQ shell and restaurant cards: keep the global navigation and existing URL contracts. */
+.noriva-hq-shell { --admin-accent: #132743; --admin-accent-ink: #fff; --admin-bg: #f6f7fa; }
+.noriva-hq-shell > .admin__sidebar { background: #132339; color: #fff; border-color: #223550; overflow: auto; }
+.noriva-hq-shell .admin__brand { color: #f1c668; font-size: 1.4rem; font-weight: 800; letter-spacing: .06em; }
+.noriva-hq-shell .admin__nav-link { color: #e9eef7; border-radius: .7rem; }
+.noriva-hq-shell .admin__nav-link:hover { background: #273d5a; }
+.noriva-hq-shell .admin__nav-link[aria-current='page'] { background: #f0c468; color: #10233d; font-weight: 700; }
+.noriva-hq-shell .admin__sidebar .admin__button--secondary { background: #fff; color: #132339; }
+.noriva-hq-shell .admin__main { background: #f6f7fa; }
+.noriva-hq-shell .admin__card { border-radius: .95rem; box-shadow: 0 3px 14px #182c4410; }
+.noriva-workspace-panel { border-radius: 1rem; }
+.noriva-workspace-filters { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 1rem; align-items: center; }
+.noriva-workspace-search { flex: 1 1 15rem; display: flex; align-items: center; gap: .5rem; }
+.noriva-workspace-search input { flex: 1; min-width: 0; }
+.noriva-workspace-filters select { flex: 0 1 11rem; }
+.noriva-workspace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.noriva-workspace-card { overflow: hidden; border: 1px solid #dfe3e8; border-radius: 1rem; box-shadow: 0 4px 12px #13233912; background: white; min-width: 0; }
+.noriva-workspace-card__cover { position: relative; aspect-ratio: 2.4; background: var(--workspace-color,#132339); border-bottom: 5px solid var(--workspace-color,#132339); }
+.noriva-workspace-card__cover > img:not(.noriva-workspace-card__logo) { width: 100%; height: 100%; object-fit: cover; }
+.noriva-workspace-card__cover .noriva-workspace-card__logo { position: absolute; inset-inline-start: .75rem; bottom: .75rem; width: 3.25rem; height: 3.25rem; border-radius: .65rem; object-fit: contain; padding: .2rem; background: white; }
+.noriva-workspace-card__fallback { display: grid; place-items: center; height: 100%; color: #fff; background: #0002; }
+.noriva-workspace-card__body { padding: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.noriva-workspace-card__name { font-weight: 800; font-size: 1.02rem; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.noriva-workspace-card__body p { flex-basis: 100%; margin: 0; }
+.noriva-workspace-status { background: #fff1cd; color: #784d00; border-radius: 1rem; padding: .2rem .65rem; font-size: .75rem; font-weight: 700; }
+.noriva-workspace-status.is-live { background: #ddf5e4; color: #176136; }
+.noriva-workspace-card__actions { display: flex; gap: .35rem; flex-wrap: wrap; width: 100%; }
+.noriva-workspace-card__actions a { gap: .35rem; flex: 1 1 auto; font-size: .77rem; }
+@media (min-width: 60rem) {
+ .noriva-hq-shell { grid-template-columns: minmax(0,1fr) 15rem; grid-template-areas: "main sidebar"; }
+ .noriva-hq-shell > .admin__sidebar { grid-area: sidebar; border-inline-end: 0; border-inline-start: 1px solid #223550; }
+ .noriva-hq-shell > .admin__main { grid-area: main; }
+}
+.noriva-section-order { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.noriva-section-order li { display: flex; align-items: center; gap: .5rem; border: 1px solid #dfe3e8; border-radius: .6rem; padding: .4rem .65rem; cursor: grab; }
+.noriva-section-order strong { flex: 1; font-size: .88rem; }
+.noriva-section-order button { display: grid; place-items: center; min-height: 36px; min-width: 36px; border: 1px solid #dfe3e8; border-radius: .5rem; background: #f6f7fa; }
+.noriva-section-order button:disabled { opacity: .35; }

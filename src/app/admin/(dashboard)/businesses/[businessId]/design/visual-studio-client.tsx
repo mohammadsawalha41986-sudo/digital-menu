@@ -5,7 +5,7 @@ import {
   listNorivaV5Themes,
   type NorivaV5ThemeKey,
 } from '@/design/noriva-v5-themes';
-import { STOREFRONT_CONTROLS } from '@/templates/street-food/sabah/storefront-config';
+import { STOREFRONT_CONTROLS, NORIVA_PAGE_SECTIONS, readPageSectionOrder } from '@/templates/street-food/sabah/storefront-config';
 import type { ActionState } from '@/server/admin/actions';
 import type { VisualStudioSnapshot } from '@/server/admin/visual-studio';
 import {
@@ -35,6 +35,7 @@ export function NorivaVisualStudio({
   draftUpdatedAt,
   publishedVersion,
   versions,
+  promotionOffers, promotionCategories, previewBranches, legacySectionOrder,
 }: {
   businessId: string;
   publicId: string;
@@ -44,10 +45,16 @@ export function NorivaVisualStudio({
   draftUpdatedAt: string | null;
   publishedVersion: number;
   versions: VersionRow[];
+  promotionOffers: { key: string; titleAr: string; state: string; placement: string }[];
+  promotionCategories: { key: string; name: string }[];
+  previewBranches: { key: string; name: string }[];
+  legacySectionOrder: string[];
 }) {
   const working = draft ?? live;
 
   const [device, setDevice] = useState<'mobile' | 'tablet' | 'desktop'>('mobile');
+  const [previewCampaign, setPreviewCampaign] = useState('');
+  const [previewBranch, setPreviewBranch] = useState('');
   const [previewLang, setPreviewLang] = useState<'ar' | 'en'>('ar');
   const [previewSource, setPreviewSource] = useState<'draft' | 'live'>(hasDraft ? 'draft' : 'live');
   const [previewTone, setPreviewTone] = useState<'auto' | 'light' | 'dark'>('auto');
@@ -81,16 +88,18 @@ export function NorivaVisualStudio({
     ...(previewSource === 'draft' ? { draft: '1' } : {}),
     ...(previewThemeOverride ? { v5Theme: previewThemeOverride } : {}),
     ...(previewTone !== 'auto' ? { previewTone } : {}),
-    r: String(reloadNonce),
+    ...(previewBranch ? { branch: previewBranch } : {}),
+    ...(previewCampaign ? { campaign: previewCampaign } : {}),
+    r: [reloadNonce, draftUpdatedAt ?? '', publishedVersion].join('-'),
   });
   const previewSrc = `/admin/preview/${businessId}?${previewParams.toString()}`;
 
   return (
-    <section className="admin__panel" aria-labelledby="noriva-visual-studio-title" data-v5-visual-studio="">
+    <section className="admin__panel noriva-studio" aria-labelledby="noriva-visual-studio-title" data-v5-visual-studio="">
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '1rem' }}>
         <div>
           <h2 id="noriva-visual-studio-title" className="admin__panel-title" style={{ marginBottom: '0.25rem' }}>
-            NORIVA Visual Studio V5 · استوديو القوالب والمعاينة والنشر
+            NORIVA Visual Studio · استوديو التصميم والمعاينة
           </h2>
           <p className="admin__hint" style={{ margin: 0 }}>
             الإصدار المنشور حالياً: <strong>v{publishedVersion}</strong> · القالب النشط:{' '}
@@ -109,6 +118,7 @@ export function NorivaVisualStudio({
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (!hasDraft || !window.confirm('هل راجعت المسودة؟ سيتم نشر التصميم للعملاء.')) return;
               const fd = new FormData(e.currentTarget);
               startTransition(() => {
                 submitPublish(fd);
@@ -125,7 +135,7 @@ export function NorivaVisualStudio({
               placeholder="وصف الإصدار (اختياري)"
               style={{ maxWidth: '13rem' }}
             />
-            <button type="submit" className="admin__button" disabled={publishing}>
+            <button type="submit" className="admin__button" disabled={publishing || !hasDraft || savingDraft || applyingPreset}>
               {publishing ? 'جارٍ النشر…' : 'نشر على المنيو الحي · Publish'}
             </button>
           </form>
@@ -161,8 +171,9 @@ export function NorivaVisualStudio({
         </p>
       ) : null}
 
+      <div className="noriva-studio__workspace">
       {/* 1. 10 Premium Themes Gallery */}
-      <div style={{ marginBottom: '1.25rem' }}>
+      <div className="noriva-studio__themes" style={{ marginBottom: '1.25rem' }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 800, marginBottom: '0.5rem' }}>
           1 · مكتبة القوالب العالمية (10 قوالب قابلة للتخصيص · NORIVA Premium Themes)
         </h3>
@@ -257,7 +268,8 @@ export function NorivaVisualStudio({
 
       {/* 2. Fine-Grained Layout, Geometry, Smart Selling & Draft Controls */}
       <form
-        className="admin__form"
+        className="admin__form noriva-studio__settings"
+        key={draftUpdatedAt ?? String(publishedVersion)}
         style={{ marginBottom: '1.25rem', padding: '1rem', borderRadius: '14px', border: '1px solid #e2e8f0', background: '#f8fafc' }}
         onSubmit={(e) => {
           e.preventDefault();
@@ -274,6 +286,29 @@ export function NorivaVisualStudio({
           2 · تخصيص التخطيط والبيع الذكي وحفظ المسودة (Draft Controls)
         </h3>
         <input type="hidden" name="themePreset" value={working.storefrontConfig.themePreset} />
+        <PageSectionOrder key={'order-' + (draftUpdatedAt ?? publishedVersion)}
+          initial={working.storefrontConfig.pageSectionOrder ?? readPageSectionOrder(legacySectionOrder) ?? [...NORIVA_PAGE_SECTIONS]} />
+        <fieldset className="noriva-studio__promotions" dir="rtl">
+          <legend>العروض والبانرات</legend>
+          <input type="hidden" name="promotionSettings" value="1" />
+          <label className="admin__field"><span><input type="checkbox" name="offerPopupEnabled" defaultChecked={working.storefrontConfig.offerPopupEnabled} /> إظهار عرض عند فتح المنيو</span></label>
+          <p className="admin__hint">يظهر العرض الفعّال مرة واحدة في جلسة التصفح. لا يظهر شيء إذا لم توجد عروض.</p>
+          <label className="admin__field">العرض المفضّل
+            <select className="admin__select" name="popupOfferKey" defaultValue={working.storefrontConfig.popupOfferKey ?? ''}>
+              <option value="">تلقائي – أول عرض فعّال</option>
+              {promotionOffers.map(offer => <option key={offer.key} value={offer.key}>{offer.titleAr} ({offer.state})</option>)}
+            </select>
+          </label>
+          <label className="admin__field"><span><input type="checkbox" name="promotionBannersEnabled" defaultChecked={working.storefrontConfig.promotionBannersEnabled} /> إظهار بانرات بين الأقسام</span></label>
+          {promotionOffers.map(offer => <label className="admin__field" key={offer.key}>
+            {offer.titleAr}
+            <select name={'promotionAfter:' + offer.key} className="admin__select" defaultValue={working.storefrontConfig.promotionBannerAfter[offer.key] ?? ''}>
+              <option value="">{offer.placement === 'BANNER' ? 'توزيع تلقائي' : 'بدون بانر بين الأقسام'}</option>
+              {promotionCategories.map(cat => <option value={cat.key} key={cat.key}>بعد {cat.name}</option>)}
+            </select>
+          </label>)}
+          <a className="admin__button admin__button--secondary" href={'/admin/businesses/' + businessId + '/offers'}>إدارة محتوى العروض</a>
+        </fieldset>
 
         <div className="admin__grid">
           <label className="admin__field">
@@ -339,12 +374,20 @@ export function NorivaVisualStudio({
       </form>
 
       {/* 3. Multi-Device Live Preview (Mobile / Tablet / Desktop, AR/EN, Light/Dark, Draft/Live) */}
-      <div style={{ marginBottom: '1.25rem' }}>
+      <div className="noriva-studio__preview" style={{ marginBottom: '1.25rem' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
           <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: 0 }}>
             3 · المعاينة التفاعلية المباشرة · Live Multi-Device Preview
           </h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+            <select aria-label="فرع المعاينة" className="admin__select" value={previewBranch} onChange={e => setPreviewBranch(e.target.value)}>
+              <option value="">المنيو الرئيسي</option>
+              {previewBranches.map(branch => <option key={branch.key} value={branch.key}>{branch.name}</option>)}
+            </select>
+            <select aria-label="محاكاة عرض" className="admin__select" value={previewCampaign} onChange={e => setPreviewCampaign(e.target.value)}>
+              <option value="">معاينة العرض حسب حالته</option>
+              {promotionOffers.map(offer => <option key={offer.key} value={offer.key}>محاكاة: {offer.titleAr}</option>)}
+            </select>
             {(['mobile', 'tablet', 'desktop'] as const).map((d) => (
               <button
                 key={d}
@@ -388,7 +431,9 @@ export function NorivaVisualStudio({
           </div>
         </div>
 
-        <div style={{ overflowX: 'auto', padding: '1rem', borderRadius: '16px', background: '#0f172a', textAlign: 'center' }}>
+        <div className="noriva-studio__frame">
+          {previewCampaign && <p className="admin__hint">محاكاة خاصة للعرض المحدد، حتى لو لم يكن فعّالاً. لا تؤثر على المنيو العام.</p>}
+          <a href={previewSrc} target="_blank" rel="noopener noreferrer" className="admin__button admin__button--secondary">فتح المعاينة في تبويب مستقل</a>
           <iframe
             key={previewSrc}
             src={previewSrc}
@@ -406,6 +451,7 @@ export function NorivaVisualStudio({
         </div>
       </div>
 
+      </div>
       {/* 4. Version History & One-Click Rollback */}
       <div>
         <h3 style={{ fontSize: '1rem', fontWeight: 800, marginBottom: '0.5rem' }}>
@@ -466,4 +512,31 @@ export function NorivaVisualStudio({
       </div>
     </section>
   );
+}
+
+const SECTION_NAMES: Record<string, string> = {
+  hero: 'البانر الرئيسي', menu: 'أقسام المنيو', offers: 'العروض', reviews: 'التقييمات', location: 'الموقع والتواصل',
+};
+
+function PageSectionOrder({ initial }: { initial: string[] }) {
+  const [order, setOrder] = useState(initial);
+  const move = (from: number, to: number) => {
+    if (from < 0 || to < 0 || from >= order.length || to >= order.length || from === to) return;
+    setOrder(current => {
+      const next = [...current]; const [item] = next.splice(from, 1); if (item === undefined) return current; next.splice(to, 0, item); return next;
+    });
+  };
+  return <fieldset className="noriva-studio__promotions" dir="rtl">
+    <legend>عناصر الصفحة</legend>
+    <p className="admin__hint">اسحب العناصر أو استخدم الأسهم لتغيير ترتيبها ثم احفظ المسودة. إذا كانت العروض مضمنة في المنيو، يتبع مكانها إعداد البانرات.</p>
+    <ol className="noriva-section-order">
+      {order.map((key,index) => <li key={key} draggable onDragStart={e=>e.dataTransfer.setData('text/plain',key)}
+        onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();move(order.indexOf(e.dataTransfer.getData('text/plain')),index);}}>
+        <input type="hidden" name="pageSectionOrder" value={key} />
+        <span aria-hidden="true">⠿</span><strong>{SECTION_NAMES[key]}</strong>
+        <button type="button" disabled={index===0} onClick={()=>move(index,index-1)} aria-label={'رفع ' + SECTION_NAMES[key]}>↑</button>
+        <button type="button" disabled={index===order.length-1} onClick={()=>move(index,index+1)} aria-label={'خفض ' + SECTION_NAMES[key]}>↓</button>
+      </li>)}
+    </ol>
+  </fieldset>;
 }

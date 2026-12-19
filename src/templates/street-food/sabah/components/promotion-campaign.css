@@ -1,0 +1,28 @@
+.noriva-promo-dialog {
+  position: fixed; inset: 0; margin: auto; padding: 0;
+  width: min(92vw, 28rem); max-height: 88dvh; overflow: auto;
+  border: 1px solid var(--brand-color-accent, #d9a438); border-radius: 1.25rem;
+  background: var(--brand-color-surface, #fff); color: var(--brand-color-text, #111827);
+  box-shadow: 0 22px 70px #0006;
+}
+.noriva-promo-dialog::backdrop { background: #0b1220aa; }
+.noriva-promo__header { padding: .85rem 1rem; display: flex; align-items: center; justify-content: space-between; background: var(--brand-color-primary, #10233d); color: var(--brand-color-on-primary, #fff); }
+.noriva-promo__header h2 { font-weight: 800; font-size: 1.2rem; margin: 0; }
+.noriva-promo__header button { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; }
+.noriva-promo__image { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.noriva-promo__copy { padding: 1rem; display: grid; gap: .5rem; min-width: 0; }
+.noriva-promo__copy h3 { margin: 0; font-size: clamp(1.05rem, 3vw, 1.4rem); font-weight: 800; color: inherit; overflow-wrap: anywhere; }
+.noriva-promo__copy p { margin: 0; font-size: .9rem; line-height: 1.6; overflow-wrap: anywhere; }
+.noriva-promo__price { display: flex; align-items: baseline; gap: .65rem; flex-wrap: wrap; }
+.noriva-promo__price s { font-size: .85em; opacity: .7; }
+.noriva-promo__actions { padding: 0 1rem 1rem; display: grid; gap: .5rem; }
+.noriva-promo__primary,.noriva-promo__secondary { padding: .65rem 1rem; min-height: 44px; border-radius: .7rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: .5rem; }
+.noriva-promo__primary { background: var(--brand-color-primary, #10233d); color: var(--brand-color-on-primary, #fff); }
+.noriva-promo__secondary { color: inherit; border: 1px solid currentColor; }
+.noriva-promo-banner { overflow: hidden; border: 1px solid var(--brand-color-accent, #d9a438); border-radius: 1rem; background: var(--brand-color-surface, #fff); color: var(--brand-color-text, #111827); display: grid; grid-template-columns: minmax(0,1fr); }
+.noriva-promo-banner .noriva-promo__image { aspect-ratio: 2.4 / 1; }
+@media (min-width: 640px) {
+ .noriva-promo-banner:has(img) { grid-template-columns: minmax(0, 42%) minmax(0, 1fr); align-items: center; }
+ .noriva-promo-banner .noriva-promo__image { grid-row: span 2; height: 100%; min-height: 12rem; }
+ .noriva-promo-banner .noriva-promo__actions { grid-column: -2 / -1; }
+}

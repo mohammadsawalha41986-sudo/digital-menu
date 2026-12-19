@@ -39,7 +39,9 @@ export default async function BuilderPreviewPage({
   const branchKey = typeof resolved.branch === 'string' ? resolved.branch : null;
   const menuKey = typeof resolved.menu === 'string' ? resolved.menu : null;
 
-  const profile = await getProfileForPreview(context.businessId, { branchKey, menuKey });
+  const campaignKey = typeof resolved.campaign === 'string' && /^[a-zA-Z0-9_-]{1,96}$/.test(resolved.campaign)
+    ? resolved.campaign : undefined;
+  const profile = await getProfileForPreview(context.businessId, { branchKey, menuKey, campaignKey });
   if (!profile) notFound();
 
   const template = typeof resolved.template === 'string' ? resolved.template : null;
@@ -130,6 +132,12 @@ export default async function BuilderPreviewPage({
     };
   }
 
+  if (campaignKey && previewProfile.offers.some(offer => offer.key === campaignKey)) {
+    previewProfile = { ...previewProfile, brand: { ...previewProfile.brand, storefrontConfig: {
+      ...readStorefrontConfig(previewProfile.brand.storefrontConfig),
+      offerPopupEnabled: true, popupOfferKey: campaignKey,
+    } } };
+  }
   return renderProfile(
     template || variant
       ? {

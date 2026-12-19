@@ -5,6 +5,8 @@ import { listOffersForAdmin } from '@/server/offers/service';
 import { TenantAccessError } from '@/server/tenancy/context';
 import { deleteOfferAction, upsertOfferAction } from '@/server/admin/offer-actions';
 import { formatMinorAsDecimal } from '@/lib/money';
+import { listMedia } from '@/server/media/service';
+import { formatLocalDateTime } from '@/server/offers/datetime';
 import { OfferManager } from './offer-manager';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +24,7 @@ export default async function OffersPage({
     throw error;
   });
 
-  const offers = await listOffersForAdmin(user, businessId);
+  const [offers, media] = await Promise.all([listOffersForAdmin(user, businessId), listMedia(user, businessId)]);
 
   return (
     <>
@@ -40,12 +42,20 @@ export default async function OffersPage({
         businessId={business.id}
         publicId={business.publicId}
         currency={business.currency}
+        media={media.filter(row => row.contentType.startsWith('image/')).map(row => ({ id: row.id, label: row.altAr || row.altEn || row.originalName || row.id, url: row.url }))}
         offers={offers.map((offer) => ({
           id: offer.id,
           key: offer.key,
           titleAr: offer.titleAr,
           titleEn: offer.titleEn,
           state: offer.state,
+          descriptionAr: offer.descriptionAr, descriptionEn: offer.descriptionEn,
+          ctaLabelAr: offer.ctaLabelAr, ctaLabelEn: offer.ctaLabelEn, ctaUrl: offer.ctaUrl,
+          originalPrice: offer.originalPriceMinor === null ? null : formatMinorAsDecimal(offer.originalPriceMinor, business.currency),
+          isActive: offer.isActive, isFeatured: offer.isFeatured, sortOrder: offer.sortOrder, timezone: offer.timezone,
+          startsLocal: formatLocalDateTime(offer.startsAt, offer.timezone),
+          endsLocal: formatLocalDateTime(offer.endsAt, offer.timezone),
+          imageMediaId: offer.imageMediaId, discountPercent: offer.discountPercent,
           placement: offer.placement,
           startsAt: offer.startsAt?.toISOString() ?? null,
           endsAt: offer.endsAt?.toISOString() ?? null,

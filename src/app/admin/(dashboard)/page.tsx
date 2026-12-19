@@ -3,6 +3,10 @@ import { requireUser } from '@/server/auth/current-user';
 import { prisma } from '@/server/db/client';
 import { listBusinessesForUser } from '@/server/admin/business-service';
 import { getAttention } from '@/server/quality/attention';
+import { RestaurantWorkspaces } from './restaurant-workspaces';
+import { liveOfferWhere } from '@/server/offers/scheduling';
+import { resolveMediaUrl } from '@/server/media/url';
+import { getStorage } from '@/server/storage';
 import { InstallSabahButton } from './install-sabah-button';
 
 /**
@@ -32,6 +36,8 @@ export default async function DashboardPage() {
     qrScans,
     recentAudits,
     sabahExists,
+    activeOffers,
+    covers,
   ] = await Promise.all([
     getAttention(user),
     prisma.business.count({ where: { id: { in: visibleIds }, status: 'ACTIVE' } }),
@@ -61,14 +67,26 @@ export default async function DashboardPage() {
       },
     }),
     prisma.business.findUnique({ where: { publicId: 'SBH001' }, select: { id: true } }),
+    prisma.offer.count({ where: { businessId: { in: visibleIds }, ...liveOfferWhere() } }),
+    prisma.business.findMany({
+      where: { id: { in: visibleIds } },
+      select: { id: true, heroBanners: {
+        where: { isVisible: true, AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: new Date() } }] }, { OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] }] },
+        orderBy: { sortOrder: 'asc' }, take: 1,
+        select: { media: { select: { storageKey: true, sourceUrl: true } } },
+      } },
+    }),
     ]);
 
+  const imageUrl = (media: { storageKey: string; sourceUrl: string | null } | null | undefined) =>
+    media ? resolveMediaUrl(media, key => getStorage().publicUrl(key)) : null;
+  const coverById = new Map(covers.map(row => [row.id, imageUrl(row.heroBanners[0]?.media)]));
   return (
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Dashboard</h1>
-          <p className="admin__subtitle">Managed profiles across the platform.</p>
+          <h1 className="admin__title">NORIVA HQ · Dashboard</h1>
+          <p className="admin__subtitle" dir="rtl">إدارة جميع مطاعمك ومنيوهاتك من مكان واحد</p>
         </div>
         <div className="admin__actions">
           <Link href="/admin/create" className="admin__button">
@@ -79,6 +97,17 @@ export default async function DashboardPage() {
           </Link>
         </div>
       </header>
+
+      <section className="admin__cards" aria-label="Overview">
+        <Metric label="Restaurants" value={businesses.length} />
+        <Metric label="Active profiles" value={activeProfiles} />
+        <Metric label="Branches" value={branches} />
+        <Metric label="Published menus" value={menus} />
+        <Metric label="Items" value={items} />
+        <Metric label="Profile views" value={profileViews} />
+        <Metric label="Active offers · العروض النشطة" value={activeOffers} />
+        <Metric label="QR scans" value={qrScans} />
+      </section>
 
       {/* Needs attention comes before the totals: §144 asks the dashboard to
           answer "what needs my attention?" first, and a row of healthy-looking
@@ -137,55 +166,13 @@ export default async function DashboardPage() {
         <InstallSabahButton installed={Boolean(sabahExists)} />
       ) : null}
 
-      <section className="admin__cards" aria-label="Overview">
-        <Metric label="Restaurants" value={businesses.length} />
-        <Metric label="Active profiles" value={activeProfiles} />
-        <Metric label="Branches" value={branches} />
-        <Metric label="Published menus" value={menus} />
-        <Metric label="Items" value={items} />
-        <Metric label="Profile views" value={profileViews} />
-        <Metric label="QR scans" value={qrScans} />
-      </section>
-
-      {businesses.length > 0 ? (
-        <section className="admin__panel" aria-labelledby="shortcuts-heading">
-          <header className="admin__panel-head">
-            <h2 className="admin__panel-title" id="shortcuts-heading">
-              Jump to a restaurant
-            </h2>
-            <Link href="/admin/businesses" className="admin__button admin__button--secondary admin__button--small">
-              See all
-            </Link>
-          </header>
-          <div className="dashboard-shortcuts">
-            {businesses.slice(0, 6).map((business) => {
-              const brand = business.brandTheme;
-              const chipStyle: Record<string, string> = brand
-                ? { '--chip-primary': brand.colorPrimary, '--chip-accent': brand.colorAccent }
-                : {};
-              return (
-                <Link
-                  key={business.id}
-                  href={`/admin/businesses/${business.id}`}
-                  className="dashboard-shortcut"
-                  data-status={business.status.toLowerCase()}
-                  style={chipStyle}
-                >
-                  <span className="dashboard-shortcut__swatch" aria-hidden="true" />
-                  <span className="dashboard-shortcut__text">
-                    <span className="dashboard-shortcut__name">
-                      {business.nameEn ?? business.nameAr}
-                    </span>
-                    <span className="dashboard-shortcut__meta">
-                      {business._count.menus} menus · {business._count.items} items
-                    </span>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
+      <RestaurantWorkspaces cards={businesses.map(business => ({
+        id: business.id, nameAr: business.nameAr, nameEn: business.nameEn, status: business.status,
+        color: business.brandTheme?.colorPrimary ?? '#10233d',
+        cover: coverById.get(business.id) ?? null, logo: imageUrl(business.logo),
+        menus: business._count.menus, items: business._count.items,
+        branches: business.branches.filter(branch => branch.isActive && !branch.deletedAt).length,
+      }))} />
 
       <section className="admin__panel">
         <h2 className="admin__panel-title">Recent activity</h2>

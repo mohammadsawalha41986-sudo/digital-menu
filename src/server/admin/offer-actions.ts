@@ -23,12 +23,14 @@ import type { ActionState } from './actions';
 
 const offerSchema = z.object({
   key: keySchema,
+  imageMediaId: z.string().trim().max(128).optional(),
   titleAr: z.string().trim().min(1).max(200),
   titleEn: z.string().trim().max(200).optional().transform((value) => value || null),
   descriptionAr: z.string().trim().max(1000).optional().transform((value) => value || null),
   descriptionEn: z.string().trim().max(1000).optional().transform((value) => value || null),
   originalPrice: z.string().trim().max(32).optional().transform((value) => value || null),
   offerPrice: z.string().trim().max(32).optional().transform((value) => value || null),
+  discountPercent: z.union([z.literal(""), z.coerce.number().int().min(1).max(99)]).optional(),
   ctaLabelAr: z.string().trim().max(80).optional().transform((value) => value || null),
   ctaLabelEn: z.string().trim().max(80).optional().transform((value) => value || null),
   ctaUrl: z
@@ -63,9 +65,11 @@ export async function upsertOfferAction(
   try {
     await upsertOffer(user, businessId, {
       ...parsed.data,
+      imageMediaId: parsed.data.imageMediaId === 'remove' ? null
+        : parsed.data.imageMediaId && parsed.data.imageMediaId !== 'keep' ? parsed.data.imageMediaId : undefined,
       startsAt: parseLocalDateTime(parsed.data.startsAt, parsed.data.timezone),
       endsAt: parseLocalDateTime(parsed.data.endsAt, parsed.data.timezone),
-      discountPercent: null,
+      discountPercent: typeof parsed.data.discountPercent === "number" ? parsed.data.discountPercent : null,
     });
 
     revalidatePath(`/admin/businesses/${businessId}/offers`);

@@ -40,11 +40,36 @@ export interface StorefrontConfig extends Record<StorefrontBooleanKey, boolean> 
   cardStyle: ProductCardStyle;
   /** Corner geometry of buttons & CTAs. */
   buttonStyle: ButtonStyle;
+  /** New promotions are opt-in and use the existing Visual Studio draft. */
+  offerPopupEnabled: boolean;
+  promotionBannersEnabled: boolean;
+  popupOfferKey: string | null;
+  /** Existing offer key -> existing category key; no database IDs or URLs. */
+  promotionBannerAfter: Record<string, string>;
+  pageSectionOrder: string[] | null;
+
 }
 
 const VALID_CATEGORY_STYLES: readonly CategoryRailStyle[] = ['circles', 'tiles', 'pills'];
 const VALID_CARD_STYLES: readonly ProductCardStyle[] = ['elevated', 'bordered', 'glass', 'minimal'];
 const VALID_BUTTON_STYLES: readonly ButtonStyle[] = ['pill', 'rounded', 'sharp'];
+
+const safeKey = (value: unknown): value is string =>
+  typeof value === 'string' && /^[a-zA-Z0-9_-]{1,96}$/.test(value) &&
+  !['__proto__', 'constructor', 'prototype'].includes(value);
+
+export function readPromotionBannerAfter(value: unknown): Record<string, string> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value)
+    .filter(([offer, category]) => safeKey(offer) && safeKey(category)).slice(0, 50)) as Record<string, string>;
+}
+
+export const NORIVA_PAGE_SECTIONS = ['hero', 'menu', 'offers', 'reviews', 'location'] as const;
+export function readPageSectionOrder(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length !== NORIVA_PAGE_SECTIONS.length ||
+    new Set(value).size !== value.length || !value.every(v => (NORIVA_PAGE_SECTIONS as readonly string[]).includes(v))) return null;
+  return [...value];
+}
 
 export function readStorefrontConfig(value: unknown): StorefrontConfig {
   const fields =
@@ -93,6 +118,11 @@ export function readStorefrontConfig(value: unknown): StorefrontConfig {
     smartSellingEnabled: fields.smartSellingEnabled !== false,
     deliveryChannelsBar: fields.deliveryChannelsBar !== false,
     cloudKitchenMode: fields.cloudKitchenMode === true,
+    offerPopupEnabled: fields.offerPopupEnabled === true,
+    promotionBannersEnabled: fields.promotionBannersEnabled === true,
+    popupOfferKey: safeKey(fields.popupOfferKey) ? fields.popupOfferKey : null,
+    promotionBannerAfter: readPromotionBannerAfter(fields.promotionBannerAfter),
+    pageSectionOrder: readPageSectionOrder(fields.pageSectionOrder),
     themePreset,
     categoryStyle,
     cardStyle,

@@ -42,6 +42,8 @@ import { DEALS_ID, dealsOf } from './deals';
 import { matchesSearch } from '@/lib/search-text';
 import type { OfferSort } from '@/lib/discount';
 import { OffersStrip } from './components/OffersStrip';
+import { PromotionBanner, PromotionPopup } from './components/PromotionCampaign';
+import { activePromotionOffers, choosePopupOffer, promotionPlacements } from './promotions';
 import { CustomerReviewsSection } from './components/CustomerReviewsSection';
 import { GoogleLocationSection } from './components/GoogleLocationSection';
 import { CaloriesTableModal } from './components/CaloriesTableModal';
@@ -531,6 +533,24 @@ export default function App({
 
   // The first section on screen: its first photos are above the fold, so
   // they load at once instead of waiting their turn.
+  const activeOffers = activePromotionOffers(offers, minute === null ? 0 : minute * 60_000);
+  const preferredOffer = choosePopupOffer(activeOffers, storefrontConfig.popupOfferKey);
+  const firstDeal = deals[0];
+  const popupOffer = preferredOffer ?? (firstDeal ? {
+    key: 'dish:' + firstDeal.id, titleAr: firstDeal.nameAr, titleEn: firstDeal.nameEn,
+    descriptionAr: firstDeal.descriptionAr ?? '', descriptionEn: firstDeal.descriptionEn ?? '',
+    image: firstDeal.image, imageSrcSet: firstDeal.imageSrcSet, price: firstDeal.price,
+    originalPrice: firstDeal.sale?.originalPrice, endsAt: firstDeal.sale?.endsAt, dish: firstDeal,
+  } : undefined);
+  const showPopup = Boolean(publicId && !categoryPage && !itemPage && storefrontConfig.offerPopupEnabled && popupOffer);
+  const placementCategories = categoriesToDisplay.filter(cat =>
+    filteredItems.some(item => belongsToCategory(item, cat.id, isAsad))).map(cat => cat.id);
+  const placements = !categoryPage && selectedCategory === 'all' && activeFilter === 'all' && !searchQuery.trim()
+    ? promotionPlacements(activeOffers, placementCategories, storefrontConfig) : new Map<string, MenuOffer[]>();
+  const goToOffers = () => {
+    const target = document.querySelector('[data-offers-strip]') ?? document.getElementById(DEALS_ID) ?? document.getElementById('menu-items-container');
+    target?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
   const showDeals = selectedCategory === 'all' && activeFilter === 'all' && searchQuery.trim() === '' && deals.length > 0;
   const firstSectionId = showDeals
     ? DEALS_ID
@@ -763,6 +783,7 @@ export default function App({
                     eager={cat.id === firstSectionId ? FIRST_PHOTOS : 0}
                   />
                 </section>
+                {placements.get(cat.id)?.map(offer => <PromotionBanner key={offer.key} offer={offer} lang={lang} currency={RESTAURANT_INFO.currency} preview={preview} onSeeOffer={goToOffers} />)}
                 {showOffersAfter ? <OffersStrip lang={lang} /> : null}
                 </React.Fragment>
               );
@@ -1122,7 +1143,11 @@ export default function App({
       ) : null}
 
       {/* The original templates retain their welcome message. */}
-      {publicId && !isAsad ? (
+      {showPopup && popupOffer ? (
+        <PromotionPopup key={popupOffer.key} offer={popupOffer} lang={lang} currency={RESTAURANT_INFO.currency} scope={[publicId, branchKey, menuKey].join(':')} preview={preview}
+          onSeeOffer={() => { if ('dish' in popupOffer && popupOffer.dish) openDish(popupOffer.dish as MenuItem); else goToOffers(); }} />
+      ) : null}
+      {publicId && !isAsad && !showPopup ? (
         <WelcomeGreeting
           lang={lang}
           publicId={publicId}
