@@ -1,4 +1,6 @@
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -42,17 +44,11 @@ export default async function OnlineSalesChannelsPage({
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"منصات التوصيل وقنوات البيع"} en={"Delivery Platforms & Sales Channels"} both={"منصات التوصيل وقنوات البيع · Delivery Platforms & Sales Channels"} /></h1>
-          <p className="admin__subtitle">
-            إعداد مستقل لكل مطعم ولكل فرع عبر 14 منصة وقناة بيع (هنقرستيشن، جاهز، كيتا، نينجا، ذا شيفز، نون فود، تويو، كريم، مرسول، Deliverect، الموقع، واتساب، التوصيل المباشر، الاستلام من الفرع).
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"إعداد مستقل لكل مطعم ولكل فرع عبر 14 منصة وقناة بيع (هنقرستيشن، جاهز، كيتا، نينجا، ذا شيفز، نون فود، تويو، كريم، مرسول، Deliverect، الموقع، واتساب، التوصيل المباشر، الاستلام من الفرع)."} /></p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <Link href={`/admin/businesses/${businessId}/channel-pricing`} className="admin__button">
-            كتالوج تسعير القنوات والربحية
-          </Link>
-          <Link href="/admin/delivery-platforms" className="admin__button admin__button--secondary">
-            اللوحة المركزية لكل المطاعم
-          </Link>
+          <Link href={`/admin/businesses/${businessId}/channel-pricing`} className="admin__button"><AdminLabel value={"كتالوج تسعير القنوات والربحية"} /></Link>
+          <Link href="/admin/delivery-platforms" className="admin__button admin__button--secondary"><AdminLabel value={"اللوحة المركزية لكل المطاعم"} /></Link>
         </div>
       </header>
 
@@ -63,23 +59,21 @@ export default async function OnlineSalesChannelsPage({
           <Link
             href={base}
             className={`admin__button ${!workspace.activeBranch ? '' : 'admin__button--secondary'}`}
-          >
-            الإعداد العام للمطعم ({workspace.business.nameAr})
+          ><AdminLabel value={"الإعداد العام للمطعم ("} />{workspace.business.nameAr})
           </Link>
           {workspace.branches.map((branch) => (
             <Link
               key={branch.id}
               href={`${base}?branchId=${encodeURIComponent(branch.id)}`}
               className={`admin__button ${workspace.activeBranch?.id === branch.id ? '' : 'admin__button--secondary'}`}
-            >
-              فرع: {branch.nameAr}
+            ><AdminLabel value={"فرع: "} />{branch.nameAr}
             </Link>
           ))}
         </div>
       </section>
 
       {/* KPI Strip separating Clicks from Confirmed Orders & Revenue */}
-      <section className="admin__cards" aria-label="ملخص أداء القنوات">
+      <AdminAttributes><section className="admin__cards" aria-label="ملخص أداء القنوات">
         <div className="admin__card">
           <span className="admin__metric">{enabledCount} / {SALES_CHANNELS.length}</span>
           <span className="admin__metric-label"><AdminText ar={"القنوات المفعّلة"} en={"Enabled Platforms"} both={"القنوات المفعّلة · Enabled Platforms"} /></span>
@@ -94,30 +88,28 @@ export default async function OnlineSalesChannelsPage({
         </div>
         <div className="admin__card">
           <span className="admin__metric">{formatMinorAsDecimal(totalActualRevenue, currency)}</span>
-          <span className="admin__metric-label">إيراد فعلي مؤكد ({currency}) · Actual Revenue</span>
+          <span className="admin__metric-label"><AdminLabel value={"إيراد فعلي مؤكد ("} />{currency}<AdminLabel value={") · Actual Revenue"} /></span>
         </div>
-      </section>
+      </section></AdminAttributes>
 
       {/* Performance Comparison Table */}
       <section className="admin__panel">
         <h2 className="admin__panel-title"><AdminText ar={"مقارنة أداء قنوات البيع (آخر 30 يوماً)"} en={"Channel Performance Comparison"} both={"مقارنة أداء قنوات البيع (آخر 30 يوماً) · Channel Performance Comparison"} /></h2>
-        <p className="admin__subtitle">
-          تُعرض النقرات الصادرة (Outbound Clicks) في عمود مستقل عن الطلبات المؤكدة والإيرادات الفعلية (Confirmed Orders & Actual Revenue).
-        </p>
+        <p className="admin__subtitle"><AdminLabel value={"تُعرض النقرات الصادرة (Outbound Clicks) في عمود مستقل عن الطلبات المؤكدة والإيرادات الفعلية (Confirmed Orders & Actual Revenue)."} /></p>
         <div className="admin__table-scroll">
           <table className="admin__table">
             <thead>
               <tr>
-                <th>القناة</th>
-                <th>الحالة</th>
-                <th>العمولة %</th>
-                <th>صافي تحويل لكل 100 {currency}</th>
-                <th>الأصناف المسعّرة</th>
-                <th>النقرات الصادرة</th>
-                <th>زوار فريدون (نقرات)</th>
-                <th>الطلبات المؤكدة</th>
-                <th>الإيراد الفعلي المؤكد</th>
-                <th>حالة API</th>
+                <th><AdminLabel value={"القناة"} /></th>
+                <th><AdminLabel value={"الحالة"} /></th>
+                <th><AdminLabel value={"العمولة %"} /></th>
+                <th><AdminLabel value={"صافي تحويل لكل 100 "} />{currency}</th>
+                <th><AdminLabel value={"الأصناف المسعّرة"} /></th>
+                <th><AdminLabel value={"النقرات الصادرة"} /></th>
+                <th><AdminLabel value={"زوار فريدون (نقرات)"} /></th>
+                <th><AdminLabel value={"الطلبات المؤكدة"} /></th>
+                <th><AdminLabel value={"الإيراد الفعلي المؤكد"} /></th>
+                <th><AdminLabel value={"حالة API"} /></th>
               </tr>
             </thead>
             <tbody>
@@ -128,7 +120,7 @@ export default async function OnlineSalesChannelsPage({
                   </td>
                   <td>
                     <span className={`v2-badge ${p.isEnabled ? 'v2-badge--ok' : ''}`}>
-                      {p.isEnabled ? 'مفعّل' : 'معطّل'}
+                      {p.isEnabled ? <AdminLabel value={"مفعّل"} /> : <AdminLabel value={"معطّل"} />}
                     </span>
                   </td>
                   <td className="admin__numeric">{(p.commissionBps / 100).toFixed(1)}%</td>
@@ -144,7 +136,7 @@ export default async function OnlineSalesChannelsPage({
                   <td className="admin__numeric">{money(p.metrics30d.actualRevenueMinor)}</td>
                   <td>
                     <span className={`v2-badge ${p.apiDiag.credentialsConfigured ? 'v2-badge--ok' : 'v2-badge--warn'}`}>
-                      {p.apiDiag.credentialsConfigured ? 'جاهز / مباشر' : 'CSV + روابط'}
+                      {p.apiDiag.credentialsConfigured ? <AdminLabel value={"جاهز / مباشر"} /> : 'CSV + روابط'}
                     </span>
                   </td>
                 </tr>
@@ -167,8 +159,7 @@ export default async function OnlineSalesChannelsPage({
 
       {/* Per-Platform Independent Settings Cards */}
       <section style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-        <h2 className="admin__panel-title">
-          إعدادات المنصات المستقلة ({workspace.activeBranch ? `فرع: ${workspace.activeBranch.nameAr}` : 'الإعداد العام للمطعم'})
+        <h2 className="admin__panel-title"><AdminLabel value={"إعدادات المنصات المستقلة ("} />{workspace.activeBranch ? `فرع: ${workspace.activeBranch.nameAr}` : <AdminLabel value={"الإعداد العام للمطعم"} />})
         </h2>
         {workspace.platforms.map((platform) => (
           <PlatformConfigCard
@@ -189,17 +180,17 @@ export default async function OnlineSalesChannelsPage({
       <section className="admin__panel">
         <h2 className="admin__panel-title"><AdminText ar={"تتبع حملات UTM للروابط الصادرة"} en={"UTM Campaign Attribution (30d)"} both={"تتبع حملات UTM للروابط الصادرة · UTM Campaign Attribution (30d)"} /></h2>
         {workspace.utmCampaigns.length === 0 ? (
-          <p className="admin__subtitle">لا توجد نقرات مسجلة بوسوم UTM خلال آخر 30 يوماً بعد.</p>
+          <p className="admin__subtitle"><AdminLabel value={"لا توجد نقرات مسجلة بوسوم UTM خلال آخر 30 يوماً بعد."} /></p>
         ) : (
           <div className="admin__table-scroll">
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th>القناة</th>
+                  <th><AdminLabel value={"القناة"} /></th>
                   <th>utm_source</th>
                   <th>utm_medium</th>
                   <th>utm_campaign</th>
-                  <th>النقرات الصادرة</th>
+                  <th><AdminLabel value={"النقرات الصادرة"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -222,18 +213,18 @@ export default async function OnlineSalesChannelsPage({
       <section className="admin__panel">
         <h2 className="admin__panel-title"><AdminText ar={"سجل عمليات المزامنة والمطابقة"} en={"Official API Sync Audit Log"} both={"سجل عمليات المزامنة والمطابقة · Official API Sync Audit Log"} /></h2>
         {workspace.syncRuns.length === 0 ? (
-          <p className="admin__subtitle">لم تُنفَّذ عمليات مزامنة بعد.</p>
+          <p className="admin__subtitle"><AdminLabel value={"لم تُنفَّذ عمليات مزامنة بعد."} /></p>
         ) : (
           <div className="admin__table-scroll">
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th>التاريخ</th>
-                  <th>القناة</th>
-                  <th>العملية</th>
-                  <th>الحالة</th>
-                  <th>التفاصيل</th>
-                  <th>السجلات</th>
+                  <th><AdminLabel value={"التاريخ"} /></th>
+                  <th><AdminLabel value={"القناة"} /></th>
+                  <th><AdminLabel value={"العملية"} /></th>
+                  <th><AdminLabel value={"الحالة"} /></th>
+                  <th><AdminLabel value={"التفاصيل"} /></th>
+                  <th><AdminLabel value={"السجلات"} /></th>
                 </tr>
               </thead>
               <tbody>

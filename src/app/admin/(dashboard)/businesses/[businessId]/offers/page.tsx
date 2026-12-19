@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -33,10 +35,7 @@ export default async function OffersPage({
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"العروض"} en={"Offers"} both={"Offers"} /></h1>
-          <p className="admin__subtitle">
-            Scheduling is enforced at read time, so an expired offer disappears from the profile
-            on its own — no job has to run for that to happen.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"Scheduling is enforced at read time, so an expired offer disappears from the profile on its own — no job has to run for that to happen."} /></p>
         </div>
       </header>
 

@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { useState, type FormEvent } from 'react';
 import { SALES_CHANNELS, type estimateChannelPricing } from '@/lib/channel-pricing';
 import { formatMinorAsDecimal } from '@/lib/money';
@@ -75,9 +77,8 @@ export function ChannelCalculator({ businessId, currency }: { businessId: string
 
   return (
     <>
-      <form className="admin__card" lang="ar" dir="rtl" onSubmit={calculate} aria-label="حاسبة تسعير القنوات">
-        <label className="admin__field">القناة
-          <select className="admin__input" name="channel" dir="ltr">{SALES_CHANNELS.map((channel) => <option key={channel}>{channel}</option>)}</select>
+      <AdminAttributes><form className="admin__card" lang="ar" dir="rtl" onSubmit={calculate} aria-label="حاسبة تسعير القنوات">
+        <label className="admin__field"><AdminLabel value={"القناة"} /><select className="admin__input" name="channel" dir="ltr">{SALES_CHANNELS.map((channel) => <option key={channel}>{channel}</option>)}</select>
         </label>
         <div className="admin__cards">
           {amountFields.map(([key, label]) => (
@@ -91,17 +92,17 @@ export function ChannelCalculator({ businessId, currency }: { businessId: string
             </label>
           ))}
         </div>
-        <button type="submit" className="admin__button" disabled={pending}>احسب وأضف للمقارنة</button>
+        <button type="submit" className="admin__button" disabled={pending}><AdminLabel value={"احسب وأضف للمقارنة"} /></button>
         {error ? <p role="alert">{error}</p> : null}
-      </form>
+      </form></AdminAttributes>
       {rows.length > 0 ? (
         <div className="admin__card" lang="ar" dir="rtl" style={{ overflowX: 'auto' }}>
-          <button type="button" className="admin__button" onClick={exportComparison}>تصدير المقارنة الداخلية CSV</button>
+          <button type="button" className="admin__button" onClick={exportComparison}><AdminLabel value={"تصدير المقارنة الداخلية CSV"} /></button>
           <table className="admin__table">
-            <caption>مقارنة تقديرات القنوات ({currency})</caption>
+            <caption><AdminLabel value={"مقارنة تقديرات القنوات ("} />{currency})</caption>
             <thead>
               <tr>
-                <th scope="col">القناة</th>
+                <th scope="col"><AdminLabel value={"القناة"} /></th>
                 {resultColumns.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}
               </tr>
             </thead>

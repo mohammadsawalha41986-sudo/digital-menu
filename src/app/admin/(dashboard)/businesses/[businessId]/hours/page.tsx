@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -43,20 +45,14 @@ export default async function HoursPage({
           </p>
         </div>
         {state && state.status !== 'unknown' ? (
-          <p className="admin__message admin__message--ok" role="status">
-            Right now this business reads as{' '}
-            <strong>{state.status === 'open' ? 'open' : 'closed'}</strong> on its public
-            profile.
-          </p>
+          <p className="admin__message admin__message--ok" role="status"><AdminLabel value={"Right now this business reads as"} />{' '}
+            <strong>{state.status === 'open' ? <AdminLabel value={"open"} /> : <AdminLabel value={"closed"} />}</strong><AdminLabel value={" on its public profile."} /></p>
         ) : null}
       </header>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Business hours</h2>
-        <p className="admin__hint">
-          Shown on the public profile, and used for the open/closed badge. These apply to
-          every branch that has not set its own.
-        </p>
+        <h2 className="admin__panel-title"><AdminLabel value={"Business hours"} /></h2>
+        <p className="admin__hint"><AdminLabel value={"Shown on the public profile, and used for the open/closed badge. These apply to every branch that has not set its own."} /></p>
         <HoursForm
           action={updateWorkingHoursAction.bind(null, business.id, { kind: 'business' })}
           hours={business.workingHours}
@@ -66,11 +62,9 @@ export default async function HoursPage({
 
       {business.branches.map((branch) => (
         <section className="admin__panel" key={branch.id} data-branch-hours={branch.key}>
-          <h2 className="admin__panel-title">
-            Branch — {branch.nameEn ?? branch.nameAr}
+          <h2 className="admin__panel-title"><AdminLabel value={"Branch — "} />{branch.nameEn ?? branch.nameAr}
           </h2>
-          <p className="admin__hint">
-            Shown at <code>/m/{business.publicId}/b/{branch.key}</code>.
+          <p className="admin__hint"><AdminLabel value={"Shown at "} /><code>/m/{business.publicId}/b/{branch.key}</code>.
           </p>
           <HoursForm
             action={updateWorkingHoursAction.bind(null, business.id, {

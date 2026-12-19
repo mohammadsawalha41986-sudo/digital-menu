@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { startTransition, useActionState, useState } from 'react';
@@ -70,7 +72,7 @@ export function SectionsForm({
                 <strong>{section.name}</strong>
                 <span className="admin__hint">
                   {section.nameEn ? `${section.nameEn} · ` : ''}
-                  {section.dishes} {section.dishes === 1 ? 'dish' : 'dishes'}
+                  {section.dishes} {section.dishes === 1 ? <AdminLabel value={"dish"} /> : <AdminLabel value={"dishes"} />}
                   {section.active ? '' : ' · مخفي · hidden'}
                 </span>
               </div>
@@ -91,9 +93,7 @@ export function SectionsForm({
                 </select>
               </label>
               <label className="sections__show">
-                <input type="checkbox" name={`show:${section.id}`} defaultChecked={section.active} />
-                إظهار في المنيو · Show on menu
-              </label>
+                <input type="checkbox" name={`show:${section.id}`} defaultChecked={section.active} /><AdminLabel value={"إظهار في المنيو · Show on menu"} /></label>
               <label className="sections__pick">
                 <span className="admin__visually-hidden"><AdminText ar={"شكل العرض"} en={"Layout"} both={"شكل العرض · Layout"} /></span>
                 <select
@@ -121,7 +121,7 @@ export function SectionsForm({
 
       <div className="sections__footer">
         <button type="submit" className="admin__button" disabled={isPending}>
-          {isPending ? '…' : 'حفظ · Save'}
+          {isPending ? '…' : <AdminLabel value={"حفظ · Save"} />}
         </button>
         {state.error ? (
           <span className="admin__message admin__message--error" role="alert">

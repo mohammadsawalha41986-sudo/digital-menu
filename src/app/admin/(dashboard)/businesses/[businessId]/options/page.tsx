@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -44,10 +46,7 @@ export default async function OptionsPage({ params }: { params: Promise<{ busine
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"الخيارات والإضافات"} en={"Options & add-ons"} both={"الخيارات والإضافات · Options & add-ons"} /></h1>
-          <p className="admin__subtitle">
-            الأحجام بأسعارها، الاختيارات الإجبارية مثل نوع الرز، الإضافات المدفوعة، والاستبدال مثل «رز بدل
-            البطاطا». أنشئ المجموعة مرة واحدة وضعها على كل الأطباق التي تحتاجها.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"الأحجام بأسعارها، الاختيارات الإجبارية مثل نوع الرز، الإضافات المدفوعة، والاستبدال مثل «رز بدل البطاطا». أنشئ المجموعة مرة واحدة وضعها على كل الأطباق التي تحتاجها."} /></p>
         </div>
         <div className="admin__actions">
           <a href={`/m/${business.publicId}`} target="_blank" rel="noreferrer" className="admin__button admin__button--secondary"><AdminText ar={"معاينة المنيو"} en={"Preview"} both={"معاينة المنيو · Preview"} /></a>
@@ -56,7 +55,7 @@ export default async function OptionsPage({ params }: { params: Promise<{ busine
 
       {sections.length === 0 ? (
         <section className="admin__panel">
-          <p className="admin__empty">Add dishes to the menu first.</p>
+          <p className="admin__empty"><AdminLabel value={"Add dishes to the menu first."} /></p>
         </section>
       ) : (
         <OptionsManager

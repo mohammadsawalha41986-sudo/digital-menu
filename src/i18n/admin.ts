@@ -1,3 +1,4 @@
+import { translatedAdminCopy } from './admin-copy';
 /** Admin preferences are independent of the public QR/menu language. */
 export const ADMIN_LOCALE_COOKIE = 'noriva_admin_locale';
 export const ADMIN_LOCALE_QUERY = 'ui';
@@ -8,14 +9,21 @@ export function parseAdminLocale(value: unknown): AdminLocale | undefined {
 export function selectAdminText(locale: AdminLocale, value: string): string {
   if (locale === 'both') return value;
   // Only known Arabic/English labels, never split arbitrary business content.
-  const parts = value.split(' · ');
+  const key = value.trim();
+  const exact = (locale === 'ar' ? AR[key] : undefined) ?? translatedAdminCopy(locale, key);
+  if (exact) return value.replace(key, () => exact);
+  const parts = key.split(' · ');
   if (parts.length === 2 && parts[0] && parts[1] && /[\u0600-\u06ff]/.test(parts[0]) && /[a-zA-Z]/.test(parts[1]) && !/[\u0600-\u06ff]/.test(parts[1])) {
-    return locale === 'ar' ? parts[0] : parts[1];
+    return value.replace(key, locale === 'ar' ? parts[0] : parts[1]);
   }
   if (parts.length === 2 && parts[0] && parts[1] && !/[\u0600-\u06ff]/.test(parts[0]) && /[a-zA-Z]/.test(parts[0]) && /[\u0600-\u06ff]/.test(parts[1])) {
-    return locale === 'en' ? parts[0] : parts[1];
+    return value.replace(key, locale === 'en' ? parts[0] : parts[1]);
   }
-  return locale === 'ar' ? AR[value] ?? value : value;
+  if (locale === 'en') {
+    const reverse = AR_TO_EN.get(key);
+    if (reverse) return value.replace(key, () => reverse);
+  }
+  return value;
 }
 const AR: Record<string, string> = {
   'Save loyalty settings': 'حفظ إعدادات الولاء', 'Redeem reward': 'استبدال المكافأة',
@@ -56,3 +64,5 @@ const AR: Record<string, string> = {
   'Create digital menu': 'إنشاء منيو إلكتروني', 'Detailed form': 'نموذج مفصل',
   'Search or jump…': 'ابحث أو انتقل…', 'Search or jump...': 'ابحث أو انتقل…',
 };
+
+const AR_TO_EN = new Map(Object.entries(AR).map(([en, ar]) => [ar, en]));

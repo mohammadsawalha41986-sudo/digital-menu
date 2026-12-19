@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useState } from 'react';
@@ -225,7 +227,7 @@ export function BrandForm({
 
             <div className="admin__field design__themes-field">
               <span className="admin__label"><AdminText ar={"قوالب الخلفية"} en={"Background templates"} both={"قوالب الخلفية · Background templates"} /></span>
-              <div className="design__themes" role="radiogroup" aria-label="Background templates">
+              <AdminAttributes><div className="design__themes" role="radiogroup" aria-label="Background templates">
                 {BACKGROUND_THEMES.map((theme) => {
                   const active = optional.menuPage === theme.page && optional.menuCard === theme.card;
                   const swatchPage = theme.page ?? '#0d120e';
@@ -242,16 +244,14 @@ export function BrandForm({
                       onClick={() => setOptional((prev) => ({ ...prev, menuPage: theme.page, menuCard: theme.card }))}
                     >
                       <span className="design__theme-swatch" style={{ background: swatchPage }}>
-                        <span className="design__theme-card" style={{ background: swatchCard, color: ink }}>
-                          أبجد
-                          <i style={{ background: primary }} />
+                        <span className="design__theme-card" style={{ background: swatchCard, color: ink }}><AdminLabel value={"أبجد"} /><i style={{ background: primary }} />
                         </span>
                       </span>
                       <span className="design__theme-name">{theme.label}</span>
                     </button>
                   );
                 })}
-              </div>
+              </div></AdminAttributes>
             </div>
 
             <ColorField
@@ -281,9 +281,7 @@ export function BrandForm({
                       onChange={(event) =>
                         setOptional((prev) => ({ ...prev, [field.key]: event.target.checked ? null : field.fallback }))
                       }
-                    />
-                    تلقائي من الشعار · Automatic from the logo
-                  </label>
+                    /><AdminLabel value={"تلقائي من الشعار · Automatic from the logo"} /></label>
                   {value === null ? (
                     <input type="hidden" name={field.key} value="" />
                   ) : (
@@ -329,7 +327,7 @@ export function BrandForm({
                     <input type="hidden" name="sectionOrder" value={key} />
                     <span className="design__order-name">
                       {SECTION_LABELS[key] ?? key}
-                      {key === 'offers' && offersInside ? <small> — داخل المنيو · inside the menu</small> : null}
+                      {key === 'offers' && offersInside ? <small><AdminLabel value={" — داخل المنيو · inside the menu"} /></small> : null}
                     </span>
                     <button
                       type="button"
@@ -353,9 +351,7 @@ export function BrandForm({
                 ))}
               </ol>
               <label className="design__auto">
-                <input type="checkbox" checked={offersInside} onChange={(event) => setOffersInside(event.target.checked)} />
-                اعرض العروض داخل المنيو بعد القسم الثاني · Show offers inside the menu
-              </label>
+                <input type="checkbox" checked={offersInside} onChange={(event) => setOffersInside(event.target.checked)} /><AdminLabel value={"اعرض العروض داخل المنيو بعد القسم الثاني · Show offers inside the menu"} /></label>
               <input type="hidden" name="offersInsideMenu" value={offersInside ? 'true' : 'false'} />
             </div>
 
@@ -365,7 +361,7 @@ export function BrandForm({
           </fieldset>
         </div>
 
-        <div
+        <AdminAttributes><div
           className="design__sample"
           aria-label="Sample"
           dir="rtl"
@@ -374,16 +370,16 @@ export function BrandForm({
           <div className="design__sample-card" style={{ background: card }}>
             <div className="design__sample-photo" style={{ aspectRatio: ratio, background: `linear-gradient(135deg, ${primary}, ${accent})` }} />
             <div style={{ padding: `${0.6 * spaceFactor}rem`, display: 'grid', gap: `${0.3 * spaceFactor}rem` }}>
-              <span className="design__sample-badge" style={{ background: accent }}>عرض</span>
-              <strong style={{ fontFamily: stackOf(fontHeading), fontSize: `${1.05 * textFactor}rem` }}>شاورما دجاج</strong>
-              <span style={{ fontFamily: stackOf(fontBody), fontSize: `${0.8 * textFactor}rem`, opacity: 0.75 }}>خبز صاج، ثوم، مخلل</span>
+              <span className="design__sample-badge" style={{ background: accent }}><AdminLabel value={"عرض"} /></span>
+              <strong style={{ fontFamily: stackOf(fontHeading), fontSize: `${1.05 * textFactor}rem` }}><AdminLabel value={"شاورما دجاج"} /></strong>
+              <span style={{ fontFamily: stackOf(fontBody), fontSize: `${0.8 * textFactor}rem`, opacity: 0.75 }}><AdminLabel value={"خبز صاج، ثوم، مخلل"} /></span>
               <span className="design__sample-row">
-                <span style={{ color: price, fontWeight: 800, fontSize: `${1 * textFactor}rem` }}>18 ر.س</span>
-                <span className="design__sample-button" style={{ background: primary }}>أضف</span>
+                <span style={{ color: price, fontWeight: 800, fontSize: `${1 * textFactor}rem` }}><AdminLabel value={"18 ر.س"} /></span>
+                <span className="design__sample-button" style={{ background: primary }}><AdminLabel value={"أضف"} /></span>
               </span>
             </div>
           </div>
-        </div>
+        </div></AdminAttributes>
       </div>
     </ActionForm>
   );

@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useMemo, useRef, useState } from 'react';
@@ -150,15 +152,15 @@ export function DishImagePicker({
 
   if (!itemCode) {
     return (
-      <section className="dish-photo" aria-label="Dish image" data-dish-photo="">
+      <AdminAttributes><section className="dish-photo" aria-label="Dish image" data-dish-photo="">
         <h3 className="dish-photo__title"><AdminText ar={"صورة الطبق"} en={"Dish image"} both={"صورة الطبق · Dish image"} /></h3>
         <p className="admin__hint"><AdminText ar={"احفظ الطبق أولاً، ثم أضف صورته هنا."} en={"Save the dish first, then add its photo here."} both={"احفظ الطبق أولاً، ثم أضف صورته هنا. · Save the dish first, then add its photo here."} /></p>
-      </section>
+      </section></AdminAttributes>
     );
   }
 
   return (
-    <section className="dish-photo" aria-label="Dish image" data-dish-photo={itemCode}>
+    <AdminAttributes><section className="dish-photo" aria-label="Dish image" data-dish-photo={itemCode}>
       <h3 className="dish-photo__title"><AdminText ar={"صورة الطبق"} en={"Dish image"} both={"صورة الطبق · Dish image"} /></h3>
 
       <div
@@ -191,32 +193,28 @@ export function DishImagePicker({
             ) : null}
           </>
         ) : (
-          <button type="button" className="dish-photo__empty" onClick={() => input.current?.click()}>
-            اسحب صورة هنا أو اضغط للرفع
-            <br />
-            Drop a photo here or click to upload
-          </button>
+          <button type="button" className="dish-photo__empty" onClick={() => input.current?.click()}><AdminLabel value={"اسحب صورة هنا أو اضغط للرفع"} /><br /><AdminLabel value={"Drop a photo here or click to upload"} /></button>
         )}
         {busy ? (
           <span className="dish-photo__busy" role="status">
-            {busy === 'shrink' ? 'تجهيز الصورة…' : busy === 'upload' ? 'جارٍ الرفع…' : 'جارٍ الحفظ…'}
+            {busy === 'shrink' ? <AdminLabel value={"تجهيز الصورة…"} /> : busy === 'upload' ? <AdminLabel value={"جارٍ الرفع…"} /> : <AdminLabel value={"جارٍ الحفظ…"} />}
             <progress />
           </span>
         ) : null}
       </div>
 
-      <input
+      <AdminAttributes><input
         ref={input}
         type="file"
         accept={ACCEPTED_IMAGES}
         className="admin__visually-hidden"
         aria-label="رفع صورة · Upload photo"
         onChange={(event) => void upload(event.target.files?.[0])}
-      />
+      /></AdminAttributes>
 
       <div className="dish-photo__actions">
         <button type="button" className="admin__button admin__button--small" disabled={Boolean(busy)} onClick={() => input.current?.click()}>
-          {current ? 'استبدال الصورة · Replace' : 'رفع صورة · Upload'}
+          {current ? <AdminLabel value={"استبدال الصورة · Replace"} /> : <AdminLabel value={"رفع صورة · Upload"} />}
         </button>
         <button
           type="button"
@@ -224,8 +222,7 @@ export function DishImagePicker({
           aria-expanded={browsing}
           disabled={Boolean(busy)}
           onClick={() => setBrowsing((value) => !value)}
-        >
-          اختيار من المعرض · From library ({library.length})
+        ><AdminLabel value={"اختيار من المعرض · From library ("} />{library.length})
         </button>
         {current ? (
           <>
@@ -234,17 +231,13 @@ export function DishImagePicker({
               className="admin__button admin__button--small admin__button--secondary"
               onClick={() => setPreviewing((value) => !value)}
               aria-expanded={previewing}
-            >
-              معاينة · Preview
-            </button>
+            ><AdminLabel value={"معاينة · Preview"} /></button>
             <button
               type="button"
               className="admin__button admin__button--small admin__button--secondary"
               aria-pressed={positioning}
               onClick={() => setPositioning((value) => !value)}
-            >
-              موضع الصورة · Position
-            </button>
+            ><AdminLabel value={"موضع الصورة · Position"} /></button>
             <button
               type="button"
               className="admin__button admin__button--small admin__button--danger"
@@ -252,58 +245,49 @@ export function DishImagePicker({
               onClick={() => {
                 if (window.confirm('إزالة الصورة من هذا الطبق؟ تبقى في المعرض.')) void assign(null);
               }}
-            >
-              إزالة · Remove
-            </button>
+            ><AdminLabel value={"إزالة · Remove"} /></button>
           </>
         ) : null}
       </div>
 
       {positioning && current ? (
         <div className="dish-photo__panel">
-          <p className="admin__hint">
-            اضغط على الجزء الأهم من الصورة؛ كل الأشكال تُقص حوله. الصورة الأصلية لا تتغير. · Click the part that must
-            stay visible; every frame crops around it. The original is not changed.
-          </p>
+          <p className="admin__hint"><AdminLabel value={"اضغط على الجزء الأهم من الصورة؛ كل الأشكال تُقص حوله. الصورة الأصلية لا تتغير. · Click the part that must stay visible; every frame crops around it. The original is not changed."} /></p>
           <div className="dish-photo__actions">
-            <button type="button" className="admin__button admin__button--small" onClick={() => void saveFocal()} disabled={Boolean(busy)}>
-              حفظ الموضع · Save position
-            </button>
-            <button type="button" className="admin__button admin__button--small admin__button--secondary" onClick={() => setFocal({ x: 0.5, y: 0.5 })}>
-              توسيط · Centre
-            </button>
+            <button type="button" className="admin__button admin__button--small" onClick={() => void saveFocal()} disabled={Boolean(busy)}><AdminLabel value={"حفظ الموضع · Save position"} /></button>
+            <button type="button" className="admin__button admin__button--small admin__button--secondary" onClick={() => setFocal({ x: 0.5, y: 0.5 })}><AdminLabel value={"توسيط · Centre"} /></button>
           </div>
         </div>
       ) : null}
 
       {previewing && current ? (
-        <div className="dish-photo__shapes" aria-label="Frame preview">
+        <AdminAttributes><div className="dish-photo__shapes" aria-label="Frame preview">
           {SHAPES.map((shape) => (
             <figure key={shape.ratio}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={current.url} alt="" style={{ aspectRatio: shape.ratio, objectPosition: position }} />
+              <AdminAttributes><img src={current.url} alt="" style={{ aspectRatio: shape.ratio, objectPosition: position }} /></AdminAttributes>
               <figcaption>{shape.label}</figcaption>
             </figure>
           ))}
-        </div>
+        </div></AdminAttributes>
       ) : null}
 
       {browsing ? (
-        <div className="dish-photo__library" aria-label="Photo library">
+        <AdminAttributes><div className="dish-photo__library" aria-label="Photo library">
           <div className="dish-photo__search">
-            <input
+            <AdminAttributes><input
               type="search"
               className="admin__input"
               placeholder="ابحث باسم الملف أو الطبق · Search by file or dish"
               aria-label="Search photos"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-            />
-            <select className="admin__select" value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} aria-label="Filter photos">
+            /></AdminAttributes>
+            <AdminAttributes><select className="admin__select" value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} aria-label="Filter photos">
               <option value="all"><AdminText ar={"الكل"} en={"All"} both={"الكل · All"} /></option>
               <option value="unused"><AdminText ar={"غير مستخدمة"} en={"Unused"} both={"غير مستخدمة · Unused"} /></option>
               <option value="used"><AdminText ar={"مستخدمة"} en={"In use"} both={"مستخدمة · In use"} /></option>
-            </select>
+            </select></AdminAttributes>
           </div>
           {shown.length === 0 ? (
             <p className="admin__empty"><AdminText ar={"لا توجد صور مطابقة"} en={"No matching photos"} both={"لا توجد صور مطابقة · No matching photos"} /></p>
@@ -320,17 +304,17 @@ export function DishImagePicker({
                     data-library-photo={photo.name}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={photo.thumb} alt="" loading="lazy" />
+                    <AdminAttributes><img src={photo.thumb} alt="" loading="lazy" /></AdminAttributes>
                     <span className="dish-photo__name">{photo.name}</span>
                     <span className="dish-photo__use">
-                      {photo.usedBy.length === 0 ? 'غير مستخدمة' : `في: ${photo.usedBy.slice(0, 2).join('، ')}${photo.usedBy.length > 2 ? '…' : ''}`}
+                      {photo.usedBy.length === 0 ? <AdminLabel value={"غير مستخدمة"} /> : `في: ${photo.usedBy.slice(0, 2).join('، ')}${photo.usedBy.length > 2 ? '…' : ''}`}
                     </span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
-        </div>
+        </div></AdminAttributes>
       ) : null}
 
       {message ? (
@@ -338,6 +322,6 @@ export function DishImagePicker({
           {message.text}
         </p>
       ) : null}
-    </section>
+    </section></AdminAttributes>
   );
 }

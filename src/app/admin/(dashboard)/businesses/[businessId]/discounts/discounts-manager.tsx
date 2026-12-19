@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { startTransition, useActionState, useState } from 'react';
@@ -89,12 +91,9 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
 
   return (
     <>
-      <section className="admin__panel" aria-label="Offers settings">
+      <AdminAttributes><section className="admin__panel" aria-label="Offers settings">
         <h2 className="admin__panel-title"><AdminText ar={"قسم «العروض والتوفير»"} en={"Offers section"} both={"قسم «العروض والتوفير» · Offers section"} /></h2>
-        <p className="admin__hint">
-          يظهر القسم تلقائياً عند وجود أصناف بخصم نشط، ويختفي عند عدم وجودها. · The section appears by itself while any dish
-          has a live discount, and disappears when none does.
-        </p>
+        <p className="admin__hint"><AdminLabel value={"يظهر القسم تلقائياً عند وجود أصناف بخصم نشط، ويختفي عند عدم وجودها. · The section appears by itself while any dish has a live discount, and disappears when none does."} /></p>
         <form onSubmit={send(saveSettings)} className="admin__grid">
           <input type="hidden" name="order" value={orderCodes()} />
           <label className="admin__field">
@@ -113,34 +112,24 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
             </select>
           </label>
           <label className="options__check">
-            <input type="checkbox" name="includesOptions" defaultChecked={includesOptions} />
-            تطبيق النسبة على الإضافات والخيارات المدفوعة أيضاً · Apply a % discount to paid options too
-          </label>
+            <input type="checkbox" name="includesOptions" defaultChecked={includesOptions} /><AdminLabel value={"تطبيق النسبة على الإضافات والخيارات المدفوعة أيضاً · Apply a % discount to paid options too"} /></label>
           <div className="build__actions">
             <button type="submit" className="admin__button" disabled={savingSettings}><AdminText ar={"حفظ"} en={"Save"} both={"حفظ · Save"} /></button>
             <Message state={settings} />
           </div>
         </form>
         {currentSort === 'MANUAL' ? (
-          <p className="admin__hint">
-            الأرقام في عمود «ترتيب» تحدد الموقع في القسم (الأصغر أولاً)، ثم اضغط حفظ. · The rank column sets the position
-            (smallest first); press Save to apply it.
-          </p>
+          <p className="admin__hint"><AdminLabel value={"الأرقام في عمود «ترتيب» تحدد الموقع في القسم (الأصغر أولاً)، ثم اضغط حفظ. · The rank column sets the position (smallest first); press Save to apply it."} /></p>
         ) : null}
-      </section>
+      </section></AdminAttributes>
 
-      <section className="admin__panel" aria-label="Discounts">
+      <AdminAttributes><section className="admin__panel" aria-label="Discounts">
         <h2 className="admin__panel-title"><AdminText ar={"الخصومات حسب الصنف"} en={"Dish discounts"} both={"الخصومات حسب الصنف · Dish discounts"} /></h2>
 
-        <form id="bulk-discount" onSubmit={send(applyBulk)} className="options__rules" aria-label="Apply to selected dishes">
-          <p className="admin__hint">
-            حدد أصنافاً من الجدول ثم طبّق الخصم عليها دفعة واحدة. إن كان أحدها لا يقبل الخصم لن يُحفظ أي شيء. · Tick dishes
-            below, then apply one discount to all of them. If any dish cannot take it, nothing is saved.
-          </p>
+        <AdminAttributes><form id="bulk-discount" onSubmit={send(applyBulk)} className="options__rules" aria-label="Apply to selected dishes">
+          <p className="admin__hint"><AdminLabel value={"حدد أصنافاً من الجدول ثم طبّق الخصم عليها دفعة واحدة. إن كان أحدها لا يقبل الخصم لن يُحفظ أي شيء. · Tick dishes below, then apply one discount to all of them. If any dish cannot take it, nothing is saved."} /></p>
           <label className="options__check">
-            <input type="checkbox" name="enabled" defaultChecked />
-            تفعيل الخصم · Discount on
-          </label>
+            <input type="checkbox" name="enabled" defaultChecked /><AdminLabel value={"تفعيل الخصم · Discount on"} /></label>
           <label className="admin__field">
             <span><AdminText ar={"نوع الخصم"} en={"Type"} both={"نوع الخصم · Type"} /></span>
             <select name="mode" className="admin__select" value={mode} onChange={(event) => setMode(event.target.value)}>
@@ -153,16 +142,16 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
           </label>
           <label className="admin__field">
             <span>
-              {mode === 'PERCENT' ? 'النسبة % · Percent' : `المبلغ (${currency}) · Amount (${currency})`}
+              {mode === 'PERCENT' ? <AdminLabel value={"النسبة % · Percent"} /> : `المبلغ (${currency}) · Amount (${currency})`}
             </span>
             <input name="value" className="admin__input" dir="ltr" inputMode="decimal" required />
           </label>
           <label className="admin__field">
-            <span>يبدأ · Starts ({zone})</span>
+            <span><AdminLabel value={"يبدأ · Starts ("} />{zone})</span>
             <input name="startsAt" type="datetime-local" className="admin__input" />
           </label>
           <label className="admin__field">
-            <span>ينتهي · Ends ({zone})</span>
+            <span><AdminLabel value={"ينتهي · Ends ("} />{zone})</span>
             <input name="endsAt" type="datetime-local" className="admin__input" />
           </label>
           <fieldset className="options__dishes">
@@ -176,12 +165,11 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
             ))}
           </fieldset>
           <div className="build__actions">
-            <button type="submit" className="admin__button" disabled={applying || selected.size === 0}>
-              تطبيق على {selected.size} · Apply to {selected.size}
+            <button type="submit" className="admin__button" disabled={applying || selected.size === 0}><AdminLabel value={"تطبيق على "} />{selected.size}<AdminLabel value={" · Apply to "} />{selected.size}
             </button>
             <Message state={bulk} />
           </div>
-        </form>
+        </form></AdminAttributes>
 
         {rows.length === 0 ? (
           <p className="admin__empty"><AdminText ar={"لا توجد أصناف في هذه المجموعة."} en={"No dishes in this view."} both={"لا توجد أصناف في هذه المجموعة. · No dishes in this view."} /></p>
@@ -191,14 +179,14 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
               <thead>
                 <tr>
                   <th>
-                    <input
+                    <AdminAttributes><input
                       type="checkbox"
                       aria-label="تحديد الكل · Select all"
                       checked={allSelected}
                       onChange={(event) =>
                         setSelected(event.target.checked ? new Set(rows.map((row) => row.itemCode)) : new Set())
                       }
-                    />
+                    /></AdminAttributes>
                   </th>
                   <th><AdminText ar={"الصنف"} en={"Dish"} both={"الصنف · Dish"} /></th>
                   <th><AdminText ar={"السعر"} en={"Price"} both={"السعر · Price"} /></th>
@@ -257,7 +245,7 @@ export function DiscountsManager({ rows, currency, zone, branches, sort, sorts, 
             </table>
           </div>
         )}
-      </section>
+      </section></AdminAttributes>
     </>
   );
 }
@@ -270,7 +258,7 @@ function RowToggle({ row, action }: { row: ManagerRow; action: Action }) {
       <input type="hidden" name="itemCode" value={row.itemCode} />
       <input type="hidden" name="enabled" value={row.enabled ? 'false' : 'true'} />
       <button type="submit" className="admin__button admin__button--small admin__button--secondary" disabled={pending}>
-        {row.enabled ? 'إيقاف · Turn off' : 'تفعيل · Turn on'}
+        {row.enabled ? <AdminLabel value={"إيقاف · Turn off"} /> : <AdminLabel value={"تفعيل · Turn on"} />}
       </button>
       {state.error ? (
         <span className="admin__message admin__message--error" role="alert">

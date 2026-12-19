@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useEffect, useState, type RefObject } from 'react';
@@ -93,7 +95,7 @@ export function DishDiscount({
             };
 
   return (
-    <fieldset className="dish-discount" aria-label="Discount" data-dish-discount="">
+    <AdminAttributes><fieldset className="dish-discount" aria-label="Discount" data-dish-discount="">
       <legend className="admin__label"><AdminText ar={"خصم"} en={"Discount"} both={"خصم · Discount"} /></legend>
       <p className="admin__hint" data-discount-status={value.discountState}>
         <span dir="rtl">{STATUS_TEXT[value.discountState].ar}</span>
@@ -108,9 +110,7 @@ export function DishDiscount({
           value="on"
           checked={enabled}
           onChange={(event) => setEnabled(event.target.checked)}
-        />
-        تفعيل خصم · Enable discount
-      </label>
+        /><AdminLabel value={"تفعيل خصم · Enable discount"} /></label>
 
       <div className="admin__grid">
         <label className="admin__field">
@@ -130,7 +130,7 @@ export function DishDiscount({
         </label>
         <label className="admin__field">
           <span>
-            {mode === 'PERCENT' ? 'النسبة % · Percent' : mode === 'AMOUNT' ? `المبلغ (${currency}) · Amount` : `السعر بعد الخصم (${currency}) · Final price`}
+            {mode === 'PERCENT' ? <AdminLabel value={"النسبة % · Percent"} /> : mode === 'AMOUNT' ? `المبلغ (${currency}) · Amount` : `السعر بعد الخصم (${currency}) · Final price`}
           </span>
           <input
             name="discountValue"
@@ -156,11 +156,11 @@ export function DishDiscount({
 
       <div className="admin__grid">
         <label className="admin__field">
-          <span>يبدأ · Starts ({zone})</span>
+          <span><AdminLabel value={"يبدأ · Starts ("} />{zone})</span>
           <input name="discountStartsAt" type="datetime-local" className="admin__input" defaultValue={value.discountStartsAt} />
         </label>
         <label className="admin__field">
-          <span>ينتهي · Ends ({zone})</span>
+          <span><AdminLabel value={"ينتهي · Ends ("} />{zone})</span>
           <input name="discountEndsAt" type="datetime-local" className="admin__input" defaultValue={value.discountEndsAt} />
         </label>
       </div>
@@ -182,6 +182,6 @@ export function DishDiscount({
           ))}
         </fieldset>
       ) : null}
-    </fieldset>
+    </fieldset></AdminAttributes>
   );
 }

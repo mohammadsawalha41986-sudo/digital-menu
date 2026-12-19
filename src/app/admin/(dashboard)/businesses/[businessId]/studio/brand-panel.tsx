@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import {
@@ -74,27 +76,19 @@ export function BrandIdentityPanel({
 
   return (
     <section className="admin__panel">
-      <h2 className="admin__panel-title">Brand identity</h2>
-      <p className="admin__hint">
-        The menu wears the restaurant&rsquo;s colours, taken from its logo. Analysing measures the
-        image; nothing a visitor sees changes until you apply it.
-      </p>
+      <h2 className="admin__panel-title"><AdminLabel value={"Brand identity"} /></h2>
+      <p className="admin__hint"><AdminLabel value={"The menu wears the restaurant’s colours, taken from its logo. Analysing measures the image; nothing a visitor sees changes until you apply it."} /></p>
 
       <form action={analyse} className="admin__form">
         <Result state={analyseState} />
 
         {images.length === 0 ? (
-          <p className="admin__empty">
-            Upload a logo to the media library first — the identity is measured from the actual
-            image.
-          </p>
+          <p className="admin__empty"><AdminLabel value={"Upload a logo to the media library first — the identity is measured from the actual image."} /></p>
         ) : (
           <>
             <input type="hidden" name="businessId" value={businessId} />
             <div className="admin__field">
-              <label className="admin__label" htmlFor="brand-logo">
-                Logo
-              </label>
+              <label className="admin__label" htmlFor="brand-logo"><AdminLabel value={"Logo"} /></label>
               <select
                 id="brand-logo"
                 name="mediaId"
@@ -118,17 +112,14 @@ export function BrandIdentityPanel({
       {preset ? (
         <>
           {!preset.fromLogo ? (
-            <p className="admin__message admin__message--error" role="status">
-              These colours are platform defaults — nothing could be measured from the image. Set
-              them by hand below.
-            </p>
+            <p className="admin__message admin__message--error" role="status"><AdminLabel value={"These colours are platform defaults — nothing could be measured from the image. Set them by hand below."} /></p>
           ) : null}
 
           <div className="studio__identity">
             <div>
-              <h3 className="studio__subhead">Measured from the logo</h3>
+              <h3 className="studio__subhead"><AdminLabel value={"Measured from the logo"} /></h3>
               {preset.extractedColors.length === 0 ? (
-                <p className="admin__hint">No swatches.</p>
+                <p className="admin__hint"><AdminLabel value={"No swatches."} /></p>
               ) : (
                 <ul className="studio__swatches">
                   {preset.extractedColors.map((colour) => (
@@ -144,16 +135,16 @@ export function BrandIdentityPanel({
                 </ul>
               )}
 
-              <h3 className="studio__subhead">Visual mood</h3>
+              <h3 className="studio__subhead"><AdminLabel value={"Visual mood"} /></h3>
               <p>
                 {preset.mood.length > 0
                   ? `${preset.mood.join(', ')} · reads best on a ${preset.tone} page`
-                  : 'Nothing conclusive was measured, so no mood is claimed.'}
+                  : <AdminLabel value={"Nothing conclusive was measured, so no mood is claimed."} />}
               </p>
 
               {suggestions.length > 0 ? (
                 <>
-                  <h3 className="studio__subhead">Suggested themes</h3>
+                  <h3 className="studio__subhead"><AdminLabel value={"Suggested themes"} /></h3>
                   <ul className="studio__suggestions">
                     {suggestions.map((suggestion) => (
                       <li key={suggestion.key}>
@@ -162,15 +153,13 @@ export function BrandIdentityPanel({
                       </li>
                     ))}
                   </ul>
-                  <p className="admin__hint">
-                    Suggestions only. Pick the theme yourself in each menu.
-                  </p>
+                  <p className="admin__hint"><AdminLabel value={"Suggestions only. Pick the theme yourself in each menu."} /></p>
                 </>
               ) : null}
             </div>
 
             <div>
-              <h3 className="studio__subhead">Brand palette</h3>
+              <h3 className="studio__subhead"><AdminLabel value={"Brand palette"} /></h3>
               <ul className="studio__palette">
                 {Object.entries(preset.palette).map(([role, colour]) => (
                   <li key={role}>
@@ -186,8 +175,7 @@ export function BrandIdentityPanel({
               </ul>
 
               {preset.manualOverrides.length > 0 ? (
-                <p className="admin__hint">
-                  Changed by hand: {preset.manualOverrides.join(', ')}.
+                <p className="admin__hint"><AdminLabel value={"Changed by hand: "} />{preset.manualOverrides.join(', ')}.
                 </p>
               ) : null}
             </div>
@@ -197,17 +185,12 @@ export function BrandIdentityPanel({
             <Result state={overrideState} />
             <input type="hidden" name="businessId" value={businessId} />
 
-            <h3 className="studio__subhead">Override</h3>
-            <p className="admin__hint">
-              Changing a colour re-derives the background, text and border around it, so the menu
-              stays readable.
-            </p>
+            <h3 className="studio__subhead"><AdminLabel value={"Override"} /></h3>
+            <p className="admin__hint"><AdminLabel value={"Changing a colour re-derives the background, text and border around it, so the menu stays readable."} /></p>
 
             <div className="admin__grid">
               <div className="admin__field">
-                <label className="admin__label" htmlFor="brand-primary">
-                  Primary
-                </label>
+                <label className="admin__label" htmlFor="brand-primary"><AdminLabel value={"Primary"} /></label>
                 <input
                   id="brand-primary"
                   name="primary"
@@ -217,9 +200,7 @@ export function BrandIdentityPanel({
                 />
               </div>
               <div className="admin__field">
-                <label className="admin__label" htmlFor="brand-secondary">
-                  Secondary
-                </label>
+                <label className="admin__label" htmlFor="brand-secondary"><AdminLabel value={"Secondary"} /></label>
                 <input
                   id="brand-secondary"
                   name="secondary"
@@ -229,9 +210,7 @@ export function BrandIdentityPanel({
                 />
               </div>
               <div className="admin__field">
-                <label className="admin__label" htmlFor="brand-accent">
-                  Accent
-                </label>
+                <label className="admin__label" htmlFor="brand-accent"><AdminLabel value={"Accent"} /></label>
                 <input
                   id="brand-accent"
                   name="accent"
@@ -241,17 +220,15 @@ export function BrandIdentityPanel({
                 />
               </div>
               <div className="admin__field">
-                <label className="admin__label" htmlFor="brand-tone">
-                  Page tone
-                </label>
+                <label className="admin__label" htmlFor="brand-tone"><AdminLabel value={"Page tone"} /></label>
                 <select
                   id="brand-tone"
                   name="tone"
                   className="admin__select"
                   defaultValue={preset.tone}
                 >
-                  <option value="light">Light</option>
-                  <option value="dark">Dark</option>
+                  <option value="light"><AdminLabel value={"Light"} /></option>
+                  <option value="dark"><AdminLabel value={"Dark"} /></option>
                 </select>
               </div>
             </div>
@@ -278,7 +255,7 @@ export function BrandIdentityPanel({
                     {fontsForRole(role).map((face) => (
                       <option key={face.key} value={face.key}>
                         {face.label}
-                        {face.scripts.includes('arabic') ? '' : ' — Latin only'}
+                        {face.scripts.includes('arabic') ? '' : <AdminLabel value={" — Latin only"} />}
                       </option>
                     ))}
                   </select>

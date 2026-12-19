@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -50,17 +52,14 @@ export default async function NutritionPage({
           <p className="admin__score" data-readiness={report.overall}>
             <strong>{OVERALL_LABEL[report.overall]}</strong>
             <span className="admin__hint">
-              {report.itemsComplete} of {report.itemsTotal} items fully described
-            </span>
+              {report.itemsComplete}<AdminLabel value={" of "} />{report.itemsTotal}<AdminLabel value={" items fully described"} /></span>
           </p>
         ) : null}
       </header>
 
       {!report.applies ? (
         <section className="admin__panel">
-          <p className="admin__message admin__message--ok" role="status">
-            This business is not a food business, so no nutrition information is expected.
-          </p>
+          <p className="admin__message admin__message--ok" role="status"><AdminLabel value={"This business is not a food business, so no nutrition information is expected."} /></p>
         </section>
       ) : (
         <>
@@ -71,7 +70,7 @@ export default async function NutritionPage({
           </section>
 
           <section className="admin__panel">
-            <h2 className="admin__panel-title">What has been supplied</h2>
+            <h2 className="admin__panel-title"><AdminLabel value={"What has been supplied"} /></h2>
             <ul className="admin__checklist">
               {report.coverage.map((field) => (
                 <li
@@ -95,29 +94,24 @@ export default async function NutritionPage({
                     {field.core ? ' *' : ''}
                   </span>
                   <span className="admin__hint">
-                    {field.provided} of {report.itemsTotal} items
-                  </span>
+                    {field.provided}<AdminLabel value={" of "} />{report.itemsTotal}<AdminLabel value={" items"} /></span>
                 </li>
               ))}
             </ul>
-            <p className="admin__hint">
-              * Asked of every food item. The rest are supplied when the business has them.
-              Nothing on this page is estimated or filled in by the platform.
-            </p>
+            <p className="admin__hint"><AdminLabel value={"* Asked of every food item. The rest are supplied when the business has them. Nothing on this page is estimated or filled in by the platform."} /></p>
           </section>
 
           {report.needsReview.length > 0 ? (
             <section className="admin__panel">
-              <h2 className="admin__panel-title">
-                Items to look at ({report.needsReview.length})
+              <h2 className="admin__panel-title"><AdminLabel value={"Items to look at ("} />{report.needsReview.length})
               </h2>
               <div className="admin__table-scroll">
                 <table className="admin__table">
                   <thead>
                     <tr>
-                      <th scope="col">Code</th>
-                      <th scope="col">Item</th>
-                      <th scope="col">Not yet supplied</th>
+                      <th scope="col"><AdminLabel value={"Code"} /></th>
+                      <th scope="col"><AdminLabel value={"Item"} /></th>
+                      <th scope="col"><AdminLabel value={"Not yet supplied"} /></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -134,11 +128,7 @@ export default async function NutritionPage({
                 </table>
               </div>
               <p className="admin__hint">
-                <Link href={`/admin/businesses/${businessId}/data`}>
-                  Export the menu, fill these in, and import it back
-                </Link>{' '}
-                — usually faster than editing each item.
-              </p>
+                <Link href={`/admin/businesses/${businessId}/data`}><AdminLabel value={"Export the menu, fill these in, and import it back"} /></Link>{' '}<AdminLabel value={"— usually faster than editing each item."} /></p>
             </section>
           ) : null}
         </>

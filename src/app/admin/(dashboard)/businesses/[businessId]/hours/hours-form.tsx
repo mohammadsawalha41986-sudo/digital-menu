@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { ActionForm } from '../../../components';
 import type { ActionState } from '@/server/admin/actions';
 import { WEEKDAYS, type WorkingHours } from '@/server/business/hours';
@@ -41,7 +43,7 @@ export function HoursForm({
   return (
     <ActionForm action={action} submitLabel={submitLabel} keepValues>
       <label className="admin__field">
-        <span className="admin__label">Timezone</span>
+        <span className="admin__label"><AdminLabel value={"Timezone"} /></span>
         <select
           name="hours_timezone"
           className="admin__select"
@@ -53,22 +55,19 @@ export function HoursForm({
             </option>
           ))}
         </select>
-        <span className="admin__hint">
-          Open and closed are worked out in this timezone, so a visitor abroad still sees
-          whether the business is open where it actually is.
-        </span>
+        <span className="admin__hint"><AdminLabel value={"Open and closed are worked out in this timezone, so a visitor abroad still sees whether the business is open where it actually is."} /></span>
       </label>
 
       <div className="admin__table-scroll">
         <table className="admin__table admin__table--hours">
           <thead>
             <tr>
-              <th scope="col">Day</th>
-              <th scope="col">Closed</th>
-              <th scope="col">Opens</th>
-              <th scope="col">Closes</th>
-              <th scope="col">Second shift opens</th>
-              <th scope="col">Second shift closes</th>
+              <th scope="col"><AdminLabel value={"Day"} /></th>
+              <th scope="col"><AdminLabel value={"Closed"} /></th>
+              <th scope="col"><AdminLabel value={"Opens"} /></th>
+              <th scope="col"><AdminLabel value={"Closes"} /></th>
+              <th scope="col"><AdminLabel value={"Second shift opens"} /></th>
+              <th scope="col"><AdminLabel value={"Second shift closes"} /></th>
             </tr>
           </thead>
           <tbody>
@@ -131,11 +130,7 @@ export function HoursForm({
         </table>
       </div>
 
-      <p className="admin__hint">
-        A closing time earlier than the opening time means the shift runs past midnight —
-        20:00 to 02:00 is a normal evening. Leaving a day blank publishes nothing for it.
-        Clearing every day removes the opening-hours section from the public profile.
-      </p>
+      <p className="admin__hint"><AdminLabel value={"A closing time earlier than the opening time means the shift runs past midnight — 20:00 to 02:00 is a normal evening. Leaving a day blank publishes nothing for it. Clearing every day removes the opening-hours section from the public profile."} /></p>
     </ActionForm>
   );
 }

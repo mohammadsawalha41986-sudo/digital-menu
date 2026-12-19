@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { startTransition, useActionState, useRef, useState } from 'react';
@@ -97,39 +99,36 @@ export function HeroBanners({
   };
 
   if (readOnly) return (
-    <section className="build__card hero-banners" aria-label="Hero banners">
+    <AdminAttributes><section className="build__card hero-banners" aria-label="Hero banners">
       {banners.length ? <ul className="hero-banners__list">
         {banners.map((banner) => (
           <li key={banner.id}>
             <strong>{banner.headingAr || banner.headingEn || 'بانر · Banner'}</strong>
-            <p>{banner.isVisible ? 'ظاهر · Visible' : 'مخفي · Hidden'}</p>
-            {banner.startsLocal ? <p>بداية الحملة · Campaign starts {banner.startsLocal.replace('T', ' ')}</p> : null}
-            {banner.endsLocal ? <p>نهاية الحملة · Campaign ends {banner.endsLocal.replace('T', ' ')}</p> : null}
+            <p>{banner.isVisible ? <AdminLabel value={"ظاهر · Visible"} /> : <AdminLabel value={"مخفي · Hidden"} />}</p>
+            {banner.startsLocal ? <p><AdminLabel value={"بداية الحملة · Campaign starts "} />{banner.startsLocal.replace('T', ' ')}</p> : null}
+            {banner.endsLocal ? <p><AdminLabel value={"نهاية الحملة · Campaign ends "} />{banner.endsLocal.replace('T', ' ')}</p> : null}
           </li>
         ))}
       </ul> : <p><AdminText ar={"لا توجد بنرات"} en={"No banners"} both={"لا توجد بنرات · No banners"} /></p>}
-    </section>
+    </section></AdminAttributes>
   );
 
   return (
-    <section className="build__card hero-banners" aria-label="Hero banners" data-hero-banners="">
+    <AdminAttributes><section className="build__card hero-banners" aria-label="Hero banners" data-hero-banners="">
       <h2 className="build__step-title"><AdminText ar={"صور الواجهة الرئيسية"} en={"Hero banners"} both={"صور الواجهة الرئيسية · Hero banners"} /></h2>
-      <p className="admin__hint">
-        الصور الكبيرة أعلى المنيو، منفصلة عن صور الأطباق. إن لم تضف أي صورة، تُعرض العروض والأطباق المصوّرة تلقائياً. ·
-        The big pictures at the top of the menu. With none, the hero shows your offers and photographed dishes.
-      </p>
+      <p className="admin__hint"><AdminLabel value={"الصور الكبيرة أعلى المنيو، منفصلة عن صور الأطباق. إن لم تضف أي صورة، تُعرض العروض والأطباق المصوّرة تلقائياً. · The big pictures at the top of the menu. With none, the hero shows your offers and photographed dishes."} /></p>
 
       <div className="hero-banners__add">
-        <input
+        <AdminAttributes><input
           ref={file}
           type="file"
           accept={ACCEPTED_IMAGES}
           className="admin__visually-hidden"
           aria-label="رفع صورة واجهة · Upload hero banner"
           onChange={(event) => void uploadFile(event.target.files?.[0])}
-        />
+        /></AdminAttributes>
         <button type="button" className="admin__button" disabled={full || uploading} onClick={() => file.current?.click()}>
-          {uploading ? 'جارٍ الرفع…' : 'رفع صورة واجهة · Upload banner'}
+          {uploading ? <AdminLabel value={"جارٍ الرفع…"} /> : <AdminLabel value={"رفع صورة واجهة · Upload banner"} />}
         </button>
         <button
           type="button"
@@ -137,43 +136,39 @@ export function HeroBanners({
           disabled={full}
           aria-expanded={picking}
           onClick={() => setPicking((value) => !value)}
-        >
-          اختيار من المعرض · From library
-        </button>
+        ><AdminLabel value={"اختيار من المعرض · From library"} /></button>
         <form className="hero-banners__interval" onSubmit={submit(setInterval)}>
-          <label>
-            مدة كل صورة · Each slide
-            <select name="seconds" defaultValue={intervalSec} className="admin__select" aria-label="Seconds per slide">
+          <label><AdminLabel value={"مدة كل صورة · Each slide"} /><AdminAttributes><select name="seconds" defaultValue={intervalSec} className="admin__select" aria-label="Seconds per slide">
               {[3, 4, 5, 6, 8, 10, 12, 15].map((seconds) => (
                 <option key={seconds} value={seconds}>
                   {seconds}s
                 </option>
               ))}
-            </select>
+            </select></AdminAttributes>
           </label>
           <button type="submit" className="admin__button admin__button--small admin__button--secondary"><AdminText ar={"حفظ"} en={"Save"} both={"حفظ · Save"} /></button>
         </form>
       </div>
-      {full ? <p className="admin__hint">الحد الأقصى {max} صور · At most {max} banners</p> : null}
+      {full ? <p className="admin__hint"><AdminLabel value={"الحد الأقصى "} />{max}<AdminLabel value={" صور · At most "} />{max}<AdminLabel value={" banners"} /></p> : null}
       <Message state={uploadState} />
       <Message state={addState} />
       <Message state={intervalState} />
 
       {picking ? (
-        <ul className="hero-banners__library" aria-label="Pick a banner photo">
+        <AdminAttributes><ul className="hero-banners__library" aria-label="Pick a banner photo">
           {library.map((photo) => (
             <li key={photo.id}>
               <form onSubmit={submit(add)}>
                 <input type="hidden" name="mediaId" value={photo.id} />
                 <button type="submit" className="hero-banners__pick" disabled={adding} data-library-banner={photo.name}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photo.thumb} alt="" loading="lazy" />
+                  <AdminAttributes><img src={photo.thumb} alt="" loading="lazy" /></AdminAttributes>
                   <span>{photo.name}</span>
                 </button>
               </form>
             </li>
           ))}
-        </ul>
+        </ul></AdminAttributes>
       ) : null}
 
       <Message state={moveState} />
@@ -196,7 +191,7 @@ export function HeroBanners({
           ))}
         </ol>
       )}
-    </section>
+    </section></AdminAttributes>
   );
 }
 
@@ -233,7 +228,7 @@ function BannerEditor({
     <figure className="hero-banners__frame">
       <div className="hero-banners__canvas" style={{ aspectRatio: ratio }} onClick={pick(set)} role="presentation">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={banner.url} alt="" style={{ objectPosition: at(point) }} />
+        <AdminAttributes><img src={banner.url} alt="" style={{ objectPosition: at(point) }} /></AdminAttributes>
         {overlay ? <span className="hero-banners__shade" style={{ opacity: overlay / 100 }} /> : null}
         {heading ? <span className="hero-banners__heading">{heading}</span> : null}
         <span className="hero-banners__dot" style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }} />
@@ -245,7 +240,7 @@ function BannerEditor({
   return (
     <li className="hero-banners__item" data-banner={banner.id} data-banner-visible={banner.isVisible ? '' : undefined}>
       <div className="hero-banners__head">
-        <strong>{index === 0 ? 'الرئيسية · Main' : `#${index + 1}`}</strong>
+        <strong>{index === 0 ? <AdminLabel value={"الرئيسية · Main"} /> : `#${index + 1}`}</strong>
         {!banner.isVisible ? <span className="admin__hint"><AdminText ar={"مخفية"} en={"hidden"} both={"مخفية · hidden"} /></span> : null}
         <span className="hero-banners__tools">
           {index > 0 ? (
@@ -256,12 +251,12 @@ function BannerEditor({
           ) : null}
           <form onSubmit={submit(move)}>
             <input type="hidden" name="id" value={banner.id} />
-            <button name="to" value="up" className="build__icon-button" disabled={index === 0} aria-label="Move up">
+            <AdminAttributes><button name="to" value="up" className="build__icon-button" disabled={index === 0} aria-label="Move up">
               ▲
-            </button>
-            <button name="to" value="down" className="build__icon-button" disabled={index === count - 1} aria-label="Move down">
+            </button></AdminAttributes>
+            <AdminAttributes><button name="to" value="down" className="build__icon-button" disabled={index === count - 1} aria-label="Move down">
               ▼
-            </button>
+            </button></AdminAttributes>
           </form>
           <form
             onSubmit={(event) => {
@@ -273,9 +268,9 @@ function BannerEditor({
             }}
           >
             <input type="hidden" name="id" value={banner.id} />
-            <button className="build__icon-button" aria-label="Delete banner">
+            <AdminAttributes><button className="build__icon-button" aria-label="Delete banner">
               🗑
-            </button>
+            </button></AdminAttributes>
           </form>
         </span>
       </div>
@@ -297,7 +292,7 @@ function BannerEditor({
             <input className="admin__input" name="headingAr" dir="rtl" defaultValue={banner.headingAr} onChange={(event) => setHeading(event.target.value)} />
           </label>
           <label className="admin__field">
-            <span>Heading (EN)</span>
+            <span><AdminLabel value={"Heading (EN)"} /></span>
             <input className="admin__input" name="headingEn" dir="ltr" defaultValue={banner.headingEn} />
           </label>
           <label className="admin__field">
@@ -305,7 +300,7 @@ function BannerEditor({
             <input className="admin__input" name="subheadingAr" dir="rtl" defaultValue={banner.subheadingAr} />
           </label>
           <label className="admin__field">
-            <span>Subheading (EN)</span>
+            <span><AdminLabel value={"Subheading (EN)"} /></span>
             <input className="admin__input" name="subheadingEn" dir="ltr" defaultValue={banner.subheadingEn} />
           </label>
           <label className="admin__field">
@@ -313,7 +308,7 @@ function BannerEditor({
             <input className="admin__input" name="ctaLabelAr" dir="rtl" defaultValue={banner.ctaLabelAr} />
           </label>
           <label className="admin__field">
-            <span>Button (EN)</span>
+            <span><AdminLabel value={"Button (EN)"} /></span>
             <input className="admin__input" name="ctaLabelEn" dir="ltr" defaultValue={banner.ctaLabelEn} />
           </label>
           <label className="admin__field">
@@ -329,19 +324,16 @@ function BannerEditor({
             <input className="admin__input" type="datetime-local" name="endsLocal" dir="ltr" defaultValue={banner.endsLocal} />
           </label>
           <label className="admin__field">
-            <span>
-              تعتيم خلف النص · Overlay {overlay}%
+            <span><AdminLabel value={"تعتيم خلف النص · Overlay "} />{overlay}%
             </span>
             <input type="range" name="overlay" min={0} max={60} step={5} value={overlay} onChange={(event) => setOverlay(Number(event.target.value))} />
           </label>
         </div>
         <label className="options__check">
-          <input type="checkbox" name="isVisible" defaultChecked={banner.isVisible} />
-          ظاهرة في المنيو · Visible on the menu
-        </label>
+          <input type="checkbox" name="isVisible" defaultChecked={banner.isVisible} /><AdminLabel value={"ظاهرة في المنيو · Visible on the menu"} /></label>
         <div className="build__actions">
           <button type="submit" className="admin__button" disabled={saving}>
-            {saving ? '…' : 'حفظ الصورة · Save banner'}
+            {saving ? '…' : <AdminLabel value={"حفظ الصورة · Save banner"} />}
           </button>
           <Message state={state} />
         </div>

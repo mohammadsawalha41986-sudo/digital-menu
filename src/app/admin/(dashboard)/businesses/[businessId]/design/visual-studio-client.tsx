@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { startTransition, useActionState, useState } from 'react';
@@ -101,15 +103,13 @@ export function NorivaVisualStudio({
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '1rem' }}>
         <div>
           <h2 id="noriva-visual-studio-title" className="admin__panel-title" style={{ marginBottom: '0.25rem' }}><AdminText ar={"استوديو التصميم والمعاينة"} en={"NORIVA Visual Studio"} both={"NORIVA Visual Studio · استوديو التصميم والمعاينة"} /></h2>
-          <p className="admin__hint" style={{ margin: 0 }}>
-            الإصدار المنشور حالياً: <strong>v{publishedVersion}</strong> · القالب النشط:{' '}
+          <p className="admin__hint" style={{ margin: 0 }}><AdminLabel value={"الإصدار المنشور حالياً: "} /><strong>v{publishedVersion}</strong><AdminLabel value={" · القالب النشط:"} />{' '}
             <strong>{live.storefrontConfig.themePreset}</strong>{' '}
             {hasDraft ? (
-              <span className="v2-badge v2-badge--warn">
-                توجد مسودة غير منشورة ({draftUpdatedAt ? new Date(draftUpdatedAt).toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }) : ''})
+              <span className="v2-badge v2-badge--warn"><AdminLabel value={"توجد مسودة غير منشورة ("} />{draftUpdatedAt ? new Date(draftUpdatedAt).toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }) : ''})
               </span>
             ) : (
-              <span className="v2-badge v2-badge--ok">متطابق مع المنشور</span>
+              <span className="v2-badge v2-badge--ok"><AdminLabel value={"متطابق مع المنشور"} /></span>
             )}
           </p>
         </div>
@@ -129,14 +129,14 @@ export function NorivaVisualStudio({
             }}
             style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center' }}
           >
-            <input
+            <AdminAttributes><input
               name="label"
               className="admin__input"
               placeholder="وصف الإصدار (اختياري)"
               style={{ maxWidth: '13rem' }}
-            />
+            /></AdminAttributes>
             <button type="submit" className="admin__button" disabled={publishing || !hasDraft || savingDraft || applyingPreset}>
-              {publishing ? 'جارٍ النشر…' : 'نشر على المنيو الحي · Publish'}
+              {publishing ? <AdminLabel value={"جارٍ النشر…"} /> : <AdminLabel value={"نشر على المنيو الحي · Publish"} />}
             </button>
           </form>
 
@@ -206,20 +206,19 @@ export function NorivaVisualStudio({
               >
                 {/* Live color swatch bar */}
                 <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
-                  <span style={{ width: '1.5rem', height: '1.5rem', borderRadius: '6px', background: theme.colors.colorPrimary, border: '1px solid #cbd5e1' }} title="Primary" />
-                  <span style={{ width: '1.5rem', height: '1.5rem', borderRadius: '6px', background: theme.colors.colorAccent, border: '1px solid #cbd5e1' }} title="Accent" />
-                  <span style={{ width: '1.5rem', height: '1.5rem', borderRadius: '6px', background: theme.colors.menuPage, border: '1px solid #cbd5e1' }} title="Page" />
-                  <span style={{ width: '1.5rem', height: '1.5rem', borderRadius: '6px', background: theme.colors.menuCard, border: '1px solid #cbd5e1' }} title="Card" />
+                  <AdminAttributes><span style={{ width: '1.5rem', height: '1.5rem', borderRadius: '6px', background: theme.colors.colorPrimary, border: '1px solid #cbd5e1' }} title="Primary" /></AdminAttributes>
+                  <AdminAttributes><span style={{ width: '1.5rem', height: '1.5rem', borderRadius: '6px', background: theme.colors.colorAccent, border: '1px solid #cbd5e1' }} title="Accent" /></AdminAttributes>
+                  <AdminAttributes><span style={{ width: '1.5rem', height: '1.5rem', borderRadius: '6px', background: theme.colors.menuPage, border: '1px solid #cbd5e1' }} title="Page" /></AdminAttributes>
+                  <AdminAttributes><span style={{ width: '1.5rem', height: '1.5rem', borderRadius: '6px', background: theme.colors.menuCard, border: '1px solid #cbd5e1' }} title="Card" /></AdminAttributes>
                   <span className="v2-badge" style={{ marginInlineStart: 'auto', fontSize: '0.7rem' }}>
-                    {theme.tone === 'dark' ? 'داكن · Dark' : 'فاتح · Light'}
+                    {theme.tone === 'dark' ? <AdminLabel value={"داكن · Dark"} /> : <AdminLabel value={"فاتح · Light"} />}
                   </span>
                 </div>
                 <strong style={{ fontSize: '0.88rem', color: '#0f172a' }}>{theme.nameAr}</strong>
                 <p style={{ margin: 0, fontSize: '0.76rem', color: '#475569', lineHeight: 1.4 }}>
                   {theme.taglineAr}
                 </p>
-                <p style={{ margin: 0, fontSize: '0.72rem', color: '#0f766e', fontWeight: 700 }}>
-                  مناسب لـ: {theme.recommendedForAr}
+                <p style={{ margin: 0, fontSize: '0.72rem', color: '#0f766e', fontWeight: 700 }}><AdminLabel value={"مناسب لـ: "} />{theme.recommendedForAr}
                 </p>
                 <div style={{ display: 'flex', gap: '0.35rem', marginTop: 'auto', paddingTop: '0.35rem' }}>
                   <button
@@ -231,9 +230,7 @@ export function NorivaVisualStudio({
                       setPreviewTone('auto');
                       setReloadNonce((n) => n + 1);
                     }}
-                  >
-                    معاينة · Preview
-                  </button>
+                  ><AdminLabel value={"معاينة · Preview"} /></button>
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -254,7 +251,7 @@ export function NorivaVisualStudio({
                       disabled={applyingPreset}
                       style={{ fontSize: '0.75rem', padding: '0.35rem 0.6rem', width: '100%' }}
                     >
-                      {isSelected ? 'مختار ✓' : 'تطبيق كمسودة'}
+                      {isSelected ? <AdminLabel value={"مختار ✓"} /> : <AdminLabel value={"تطبيق كمسودة"} />}
                     </button>
                   </form>
                 </div>
@@ -285,17 +282,16 @@ export function NorivaVisualStudio({
         <PageSectionOrder key={'order-' + (draftUpdatedAt ?? publishedVersion)}
           initial={working.storefrontConfig.pageSectionOrder ?? readPageSectionOrder(legacySectionOrder) ?? [...NORIVA_PAGE_SECTIONS]} />
         <fieldset className="noriva-studio__promotions" dir="rtl">
-          <legend>العروض والبانرات</legend>
+          <legend><AdminLabel value={"العروض والبانرات"} /></legend>
           <input type="hidden" name="promotionSettings" value="1" />
-          <label className="admin__field"><span><input type="checkbox" name="offerPopupEnabled" defaultChecked={working.storefrontConfig.offerPopupEnabled} /> إظهار عرض عند فتح المنيو</span></label>
-          <p className="admin__hint">يظهر العرض الفعّال مرة واحدة في جلسة التصفح. لا يظهر شيء إذا لم توجد عروض.</p>
-          <label className="admin__field">العرض المفضّل
-            <select className="admin__select" name="popupOfferKey" defaultValue={working.storefrontConfig.popupOfferKey ?? ''}>
-              <option value="">تلقائي – أول عرض فعّال</option>
+          <label className="admin__field"><span><input type="checkbox" name="offerPopupEnabled" defaultChecked={working.storefrontConfig.offerPopupEnabled} /><AdminLabel value={" إظهار عرض عند فتح المنيو"} /></span></label>
+          <p className="admin__hint"><AdminLabel value={"يظهر العرض الفعّال مرة واحدة في جلسة التصفح. لا يظهر شيء إذا لم توجد عروض."} /></p>
+          <label className="admin__field"><AdminLabel value={"العرض المفضّل"} /><select className="admin__select" name="popupOfferKey" defaultValue={working.storefrontConfig.popupOfferKey ?? ''}>
+              <option value=""><AdminLabel value={"تلقائي – أول عرض فعّال"} /></option>
               {promotionOffers.map(offer => <option key={offer.key} value={offer.key}>{offer.titleAr} ({offer.state})</option>)}
             </select>
           </label>
-          <label className="admin__field"><span><input type="checkbox" name="promotionBannersEnabled" defaultChecked={working.storefrontConfig.promotionBannersEnabled} /> إظهار بانرات بين الأقسام</span></label>
+          <label className="admin__field"><span><input type="checkbox" name="promotionBannersEnabled" defaultChecked={working.storefrontConfig.promotionBannersEnabled} /><AdminLabel value={" إظهار بانرات بين الأقسام"} /></span></label>
           {promotionOffers.map(offer => {
             const explicit = working.storefrontConfig.promotionBannerSlots[offer.key];
             const legacy = working.storefrontConfig.promotionBannerAfter[offer.key];
@@ -303,22 +299,22 @@ export function NorivaVisualStudio({
             return <fieldset key={offer.key} className="admin__panel">
               <legend>{offer.titleAr}</legend>
               <input type="hidden" name="promotionSlotOffer" value={offer.key} />
-              <p className="admin__hint">اختر موقعاً أو أكثر. عدم الاختيار يخفي هذا البانر.</p>
-              <label><input type="checkbox" name={'promotionSlot:' + offer.key} value="auto" defaultChecked={chosen.includes('auto')} /> توزيع تلقائي بين الأقسام</label>
+              <p className="admin__hint"><AdminLabel value={"اختر موقعاً أو أكثر. عدم الاختيار يخفي هذا البانر."} /></p>
+              <label><input type="checkbox" name={'promotionSlot:' + offer.key} value="auto" defaultChecked={chosen.includes('auto')} /><AdminLabel value={" توزيع تلقائي بين الأقسام"} /></label>
               {PROMOTION_PAGE_SLOTS.map(slot => <label key={slot.key}><input type="checkbox" name={'promotionSlot:' + offer.key} value={slot.key} defaultChecked={chosen.includes(slot.key)} /> {slot.label}</label>)}
-              {promotionCategories.map(cat => <label key={cat.key}><input type="checkbox" name={'promotionSlot:' + offer.key} value={'category:' + cat.key} defaultChecked={chosen.includes('category:' + cat.key)} /> بعد {cat.name}</label>)}
+              {promotionCategories.map(cat => <label key={cat.key}><input type="checkbox" name={'promotionSlot:' + offer.key} value={'category:' + cat.key} defaultChecked={chosen.includes('category:' + cat.key)} /><AdminLabel value={" بعد "} />{cat.name}</label>)}
             </fieldset>;
           })}
-          <a className="admin__button admin__button--secondary" href={'/admin/businesses/' + businessId + '/offers'}>إدارة محتوى العروض</a>
+          <a className="admin__button admin__button--secondary" href={'/admin/businesses/' + businessId + '/offers'}><AdminLabel value={"إدارة محتوى العروض"} /></a>
         </fieldset>
 
         <div className="admin__grid">
           <label className="admin__field">
             <span className="admin__label"><AdminText ar={"شكل عرض الأقسام"} en={"Category Style"} both={"شكل عرض الأقسام · Category Style"} /></span>
             <select name="categoryStyle" className="admin__select" defaultValue={working.storefrontConfig.categoryStyle}>
-              <option value="circles">صور دائرية (Circular Visual Rail)</option>
-              <option value="tiles">بطاقات مصورة شبكية (Visual Tiles)</option>
-              <option value="pills">أزرار كبسولية (Compact Pills)</option>
+              <option value="circles"><AdminLabel value={"صور دائرية (Circular Visual Rail)"} /></option>
+              <option value="tiles"><AdminLabel value={"بطاقات مصورة شبكية (Visual Tiles)"} /></option>
+              <option value="pills"><AdminLabel value={"أزرار كبسولية (Compact Pills)"} /></option>
             </select>
           </label>
 
@@ -344,9 +340,9 @@ export function NorivaVisualStudio({
           <label className="admin__field">
             <span className="admin__label"><AdminText ar={"تخطيط عرض المنتجات"} en={"Default View"} both={"تخطيط عرض المنتجات · Default View"} /></span>
             <select name="variantKey" className="admin__select" defaultValue={working.variantKey}>
-              <option value="a">شبكة بطاقات (Grid View)</option>
-              <option value="b">قائمة سريعة (List View)</option>
-              <option value="c">صور كبيرة (Large Photo View)</option>
+              <option value="a"><AdminLabel value={"شبكة بطاقات (Grid View)"} /></option>
+              <option value="b"><AdminLabel value={"قائمة سريعة (List View)"} /></option>
+              <option value="c"><AdminLabel value={"صور كبيرة (Large Photo View)"} /></option>
             </select>
           </label>
         </div>
@@ -362,15 +358,14 @@ export function NorivaVisualStudio({
 
         <div style={{ marginTop: '0.85rem', display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
           <button type="submit" className="admin__button" disabled={savingDraft}>
-            {savingDraft ? 'جارٍ حفظ المسودة…' : 'حفظ كمسودة للمعاينة · Save Draft'}
+            {savingDraft ? <AdminLabel value={"جارٍ حفظ المسودة…"} /> : <AdminLabel value={"حفظ كمسودة للمعاينة · Save Draft"} />}
           </button>
           <a
             href={`/m/${publicId}`}
             target="_blank"
             rel="noreferrer"
             className="admin__button admin__button--secondary"
-          >
-            فتح المنيو الحي (/m/{publicId})
+          ><AdminLabel value={"فتح المنيو الحي (/m/"} />{publicId})
           </a>
         </div>
       </form>
@@ -382,14 +377,14 @@ export function NorivaVisualStudio({
             3 · المعاينة التفاعلية المباشرة · Live Multi-Device Preview
           </h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
-            <select aria-label="فرع المعاينة" className="admin__select" value={previewBranch} onChange={e => setPreviewBranch(e.target.value)}>
-              <option value="">المنيو الرئيسي</option>
+            <AdminAttributes><select aria-label="فرع المعاينة" className="admin__select" value={previewBranch} onChange={e => setPreviewBranch(e.target.value)}>
+              <option value=""><AdminLabel value={"المنيو الرئيسي"} /></option>
               {previewBranches.map(branch => <option key={branch.key} value={branch.key}>{branch.name}</option>)}
-            </select>
-            <select aria-label="محاكاة عرض" className="admin__select" value={previewCampaign} onChange={e => setPreviewCampaign(e.target.value)}>
-              <option value="">معاينة العرض حسب حالته</option>
-              {promotionOffers.map(offer => <option key={offer.key} value={offer.key}>محاكاة: {offer.titleAr}</option>)}
-            </select>
+            </select></AdminAttributes>
+            <AdminAttributes><select aria-label="محاكاة عرض" className="admin__select" value={previewCampaign} onChange={e => setPreviewCampaign(e.target.value)}>
+              <option value=""><AdminLabel value={"معاينة العرض حسب حالته"} /></option>
+              {promotionOffers.map(offer => <option key={offer.key} value={offer.key}><AdminLabel value={"محاكاة: "} />{offer.titleAr}</option>)}
+            </select></AdminAttributes>
             {(['mobile', 'tablet', 'desktop'] as const).map((d) => (
               <button
                 key={d}
@@ -398,7 +393,7 @@ export function NorivaVisualStudio({
                 style={{ fontSize: '0.75rem', padding: '0.35rem 0.65rem' }}
                 onClick={() => setDevice(d)}
               >
-                {d === 'mobile' ? 'جوال · Mobile' : d === 'tablet' ? 'تابلت · Tablet' : 'كمبيوتر · Desktop'}
+                {d === 'mobile' ? <AdminLabel value={"جوال · Mobile"} /> : d === 'tablet' ? <AdminLabel value={"تابلت · Tablet"} /> : <AdminLabel value={"كمبيوتر · Desktop"} />}
               </button>
             ))}
             <button
@@ -407,7 +402,7 @@ export function NorivaVisualStudio({
               style={{ fontSize: '0.75rem', padding: '0.35rem 0.65rem' }}
               onClick={() => setPreviewLang((l) => (l === 'ar' ? 'en' : 'ar'))}
             >
-              {previewLang === 'ar' ? 'اللغة: العربية (RTL)' : 'Lang: English (LTR)'}
+              {previewLang === 'ar' ? <AdminLabel value={"اللغة: العربية (RTL)"} /> : <AdminLabel value={"Lang: English (LTR)"} />}
             </button>
             <button
               type="button"
@@ -417,7 +412,7 @@ export function NorivaVisualStudio({
                 setPreviewTone((t) => (t === 'auto' ? 'light' : t === 'light' ? 'dark' : 'auto'))
               }
             >
-              {previewTone === 'auto' ? 'الوضع: تلقائي' : previewTone === 'light' ? 'الوضع: فاتح' : 'الوضع: داكن'}
+              {previewTone === 'auto' ? <AdminLabel value={"الوضع: تلقائي"} /> : previewTone === 'light' ? <AdminLabel value={"الوضع: فاتح"} /> : <AdminLabel value={"الوضع: داكن"} />}
             </button>
             <button
               type="button"
@@ -428,15 +423,15 @@ export function NorivaVisualStudio({
                 setPreviewSource((s) => (s === 'draft' ? 'live' : 'draft'));
               }}
             >
-              {previewSource === 'draft' ? 'المصدر: المسودة · Draft' : 'المصدر: المنشور · Live'}
+              {previewSource === 'draft' ? <AdminLabel value={"المصدر: المسودة · Draft"} /> : <AdminLabel value={"المصدر: المنشور · Live"} />}
             </button>
           </div>
         </div>
 
         <div className="noriva-studio__frame">
-          {previewCampaign && <p className="admin__hint">محاكاة خاصة للعرض المحدد، حتى لو لم يكن فعّالاً. لا تؤثر على المنيو العام.</p>}
-          <a href={previewSrc} target="_blank" rel="noopener noreferrer" className="admin__button admin__button--secondary">فتح المعاينة في تبويب مستقل</a>
-          <iframe
+          {previewCampaign && <p className="admin__hint"><AdminLabel value={"محاكاة خاصة للعرض المحدد، حتى لو لم يكن فعّالاً. لا تؤثر على المنيو العام."} /></p>}
+          <a href={previewSrc} target="_blank" rel="noopener noreferrer" className="admin__button admin__button--secondary"><AdminLabel value={"فتح المعاينة في تبويب مستقل"} /></a>
+          <AdminAttributes key={previewSrc}><iframe
             key={previewSrc}
             src={previewSrc}
             title="NORIVA Visual Studio Live Preview"
@@ -449,7 +444,7 @@ export function NorivaVisualStudio({
               background: '#ffffff',
               marginInline: 'auto',
             }}
-          />
+          /></AdminAttributes>
         </div>
       </div>
 
@@ -460,19 +455,17 @@ export function NorivaVisualStudio({
           4 · سجل الإصدارات والاستعادة الفورية · Version History &amp; Rollback
         </h3>
         {versions.length === 0 ? (
-          <p className="admin__hint">
-            لم يتم تسجيل إصدارات منشورة بعد. عند أول نشر سيُحفظ الإصدار الأصلي تلقائياً كـ v1 لضمان إمكانية الاستعادة الفورية.
-          </p>
+          <p className="admin__hint"><AdminLabel value={"لم يتم تسجيل إصدارات منشورة بعد. عند أول نشر سيُحفظ الإصدار الأصلي تلقائياً كـ v1 لضمان إمكانية الاستعادة الفورية."} /></p>
         ) : (
           <div className="admin__table-scroll">
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th>الإصدار</th>
-                  <th>القالب</th>
-                  <th>الوصف</th>
-                  <th>التاريخ</th>
-                  <th>استعادة</th>
+                  <th><AdminLabel value={"الإصدار"} /></th>
+                  <th><AdminLabel value={"القالب"} /></th>
+                  <th><AdminLabel value={"الوصف"} /></th>
+                  <th><AdminLabel value={"التاريخ"} /></th>
+                  <th><AdminLabel value={"استعادة"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -527,8 +520,8 @@ function PageSectionOrder({ initial }: { initial: string[] }) {
     });
   };
   return <fieldset className="noriva-studio__promotions" dir="rtl">
-    <legend>عناصر الصفحة</legend>
-    <p className="admin__hint">اسحب العناصر أو استخدم الأسهم لتغيير ترتيبها ثم احفظ المسودة. إذا كانت العروض مضمنة في المنيو، يتبع مكانها إعداد البانرات.</p>
+    <legend><AdminLabel value={"عناصر الصفحة"} /></legend>
+    <p className="admin__hint"><AdminLabel value={"اسحب العناصر أو استخدم الأسهم لتغيير ترتيبها ثم احفظ المسودة. إذا كانت العروض مضمنة في المنيو، يتبع مكانها إعداد البانرات."} /></p>
     <ol className="noriva-section-order">
       {order.map((key,index) => <li key={key} draggable onDragStart={e=>e.dataTransfer.setData('text/plain',key)}
         onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();move(order.indexOf(e.dataTransfer.getData('text/plain')),index);}}>

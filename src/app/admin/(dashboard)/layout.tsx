@@ -25,7 +25,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   return (
     <div className="admin__shell noriva-hq-shell">
       <aside className="admin__sidebar">
-        <span className="admin__brand">NORIVA HQ</span>
+        <div className="noriva-hq-brand"><span className="noriva-hq-brand__mark" aria-hidden="true">N</span><span className="admin__brand">NORIVA HQ</span></div>
         <AdminLanguageSwitcher />
         <CommandPalette />
         <AdminNav options={selection.options} isSuperAdmin={user.role === 'SUPER_ADMIN'} />

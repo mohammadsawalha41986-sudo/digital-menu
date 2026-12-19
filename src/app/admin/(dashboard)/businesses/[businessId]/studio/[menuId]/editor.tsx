@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { useEffect, useId, useRef, useState } from 'react';
 import { updateDesignAction } from '@/server/admin/studio-actions';
 import type { ActionState } from '@/server/admin/actions';
@@ -206,11 +208,11 @@ export function StudioEditor({
 
   return (
     <div className="studio">
-      <section className="studio__pane studio__pane--structure" aria-label="Menu structure">
-        <h2 className="studio__pane-title">Structure</h2>
+      <AdminAttributes><section className="studio__pane studio__pane--structure" aria-label="Menu structure">
+        <h2 className="studio__pane-title"><AdminLabel value={"Structure"} /></h2>
 
         {structure.length === 0 ? (
-          <p className="admin__empty">This menu has no categories yet.</p>
+          <p className="admin__empty"><AdminLabel value={"This menu has no categories yet."} /></p>
         ) : (
           <ol className="studio__tree">
             {structure.map((category) => (
@@ -232,21 +234,21 @@ export function StudioEditor({
 
         {orphans.length > 0 ? (
           <p className="admin__message admin__message--error" role="status">
-            {orphans.length} subcategories point at a category that no longer exists:{' '}
+            {orphans.length}<AdminLabel value={" subcategories point at a category that no longer exists:"} />{' '}
             {orphans.map((entry) => entry.key).join(', ')}.
           </p>
         ) : null}
 
         <p className="admin__hint">
           {costSummary.covered === 0
-            ? 'No food costs entered, so no margins are shown.'
+            ? <AdminLabel value={"No food costs entered, so no margins are shown."} />
             : `Margins shown for ${costSummary.covered} of ${costSummary.total} items — the rest have no cost entered.`}
         </p>
-      </section>
+      </section></AdminAttributes>
 
-      <section className="studio__pane studio__pane--preview" aria-label="Live preview">
+      <AdminAttributes><section className="studio__pane studio__pane--preview" aria-label="Live preview">
         <div className="studio__toolbar">
-          <div className="studio__device-switch" role="group" aria-label="Device">
+          <AdminAttributes><div className="studio__device-switch" role="group" aria-label="Device">
             {DEVICES.map((entry) => (
               <button
                 key={entry.key}
@@ -258,34 +260,28 @@ export function StudioEditor({
                 {entry.label}
               </button>
             ))}
-          </div>
+          </div></AdminAttributes>
 
-          <div className="studio__device-switch" role="group" aria-label="Language">
+          <AdminAttributes><div className="studio__device-switch" role="group" aria-label="Language">
             <button
               type="button"
               className="studio__device"
               aria-pressed={locale === 'ar'}
               onClick={() => setLocale('ar')}
-            >
-              العربية
-            </button>
+            ><AdminLabel value={"العربية"} /></button>
             <button
               type="button"
               className="studio__device"
               aria-pressed={locale === 'en'}
               onClick={() => setLocale('en')}
-            >
-              English
-            </button>
-          </div>
+            ><AdminLabel value={"English"} /></button>
+          </div></AdminAttributes>
 
-          <a href={`${publicPath}?lang=${locale}`} target="_blank" rel="noreferrer" className="studio__open">
-            Open in a tab
-          </a>
+          <a href={`${publicPath}?lang=${locale}`} target="_blank" rel="noreferrer" className="studio__open"><AdminLabel value={"Open in a tab"} /></a>
         </div>
 
         <div className={`studio__frame studio__frame--${device}`}>
-          <iframe
+          <AdminAttributes key={`${device}-${locale}-${savedRevision}`}><iframe
             key={`${device}-${locale}-${savedRevision}`}
             id={frameId}
             title="Live menu preview"
@@ -293,15 +289,14 @@ export function StudioEditor({
             width={active.width}
             height={active.height}
             className="studio__iframe"
-          />
+          /></AdminAttributes>
         </div>
 
         <p className="admin__hint">
-          {active.width}×{active.height}. This is the real public page, not a mock-up.
-        </p>
-      </section>
+          {active.width}×{active.height}<AdminLabel value={". This is the real public page, not a mock-up."} /></p>
+      </section></AdminAttributes>
 
-      <form
+      <AdminAttributes><form
         ref={formRef}
         action={async (formData) => {
           await updateDesignAction({}, formData);
@@ -315,7 +310,7 @@ export function StudioEditor({
         className="studio__pane studio__pane--design"
         aria-label="Design"
       >
-        <h2 className="studio__pane-title">Design</h2>
+        <h2 className="studio__pane-title"><AdminLabel value={"Design"} /></h2>
 
         {state.error ? (
           <p className="admin__message admin__message--error" role="alert">
@@ -325,25 +320,21 @@ export function StudioEditor({
         <input type="hidden" name="businessId" value={businessId} />
         <input type="hidden" name="menuId" value={menuId} />
 
-        <div className="studio__history" role="group" aria-label="Design edit history">
+        <AdminAttributes><div className="studio__history" role="group" aria-label="Design edit history">
           <button
             type="button"
             className="admin__button admin__button--secondary"
             disabled={designHistory.past.length === 0}
             onClick={() => travelDesignHistory('undo')}
-          >
-            Undo
-          </button>
+          ><AdminLabel value={"Undo"} /></button>
           <button
             type="button"
             className="admin__button admin__button--secondary"
             disabled={designHistory.future.length === 0}
             onClick={() => travelDesignHistory('redo')}
-          >
-            Redo
-          </button>
-          <span className="admin__hint">Last 20 design changes</span>
-        </div>
+          ><AdminLabel value={"Redo"} /></button>
+          <span className="admin__hint"><AdminLabel value={"Last 20 design changes"} /></span>
+        </div></AdminAttributes>
 
         {/* The applied design. The library's radios are preview-only and
             deliberately carry a different name, so browsing never submits. */}
@@ -353,17 +344,14 @@ export function StudioEditor({
         {/* Colours, fonts and photo layout are set once per restaurant on the
             Design page; the menu design ignores per-menu themes. The stored
             values are carried through unchanged so saving here never wipes them. */}
-        <p className="admin__hint">
-          The look of the menu — colours, fonts and photo layout — is set on the{' '}
-          <a href={`/admin/businesses/${businessId}/design`}>Design page</a>. Here you choose what
-          this menu shows.
-        </p>
+        <p className="admin__hint"><AdminLabel value={"The look of the menu — colours, fonts and photo layout — is set on the"} />{' '}
+          <a href={`/admin/businesses/${businessId}/design`}><AdminLabel value={"Design page"} /></a><AdminLabel value={". Here you choose what this menu shows."} /></p>
         {(['fontHeading', 'fontBody', 'fontPrice', 'fontAccent', 'imageStyle', 'density'] as const).map((name) => (
           <input key={name} type="hidden" name={name} value={choice[name]} />
         ))}
 
         <fieldset className="admin__fieldset">
-          <legend className="admin__label">Show</legend>
+          <legend className="admin__label"><AdminLabel value={"Show"} /></legend>
           <Toggle name="showPrices" label="Prices" checked={choice.showPrices} onChange={(checked) => rememberDesign({ ...choice, showPrices: checked })} />
           <Toggle name="showImages" label="Photographs" checked={choice.showImages} onChange={(checked) => rememberDesign({ ...choice, showImages: checked })} />
           <Toggle name="showCalories" label="Calories where entered" checked={choice.showCalories} onChange={(checked) => rememberDesign({ ...choice, showCalories: checked })} />
@@ -376,7 +364,7 @@ export function StudioEditor({
               announces on focus does not shift under the pointer; the live
               region below is what reports progress. */}
           <button type="submit" className="admin__button" disabled={saveStatus === 'saving'}>
-            {saveStatus === 'failed' ? 'Retry save' : 'Save now'}
+            {saveStatus === 'failed' ? <AdminLabel value={"Retry save"} /> : <AdminLabel value={"Save now"} />}
           </button>
           <span
             className="admin__hint"
@@ -385,22 +373,19 @@ export function StudioEditor({
             data-save-state={saveStatus}
           >
             {saveStatus === 'dirty'
-              ? 'Unsaved changes'
+              ? <AdminLabel value={"Unsaved changes"} />
               : saveStatus === 'saving'
-                ? 'Saving…'
+                ? <AdminLabel value={"Saving…"} />
                 : saveStatus === 'saved'
-                  ? 'Saved'
+                  ? <AdminLabel value={"Saved"} />
                   : saveStatus === 'failed'
-                    ? 'Save failed. Retry when ready.'
-                    : 'Draft autosave is on'}
+                    ? <AdminLabel value={"Save failed. Retry when ready."} />
+                    : <AdminLabel value={"Draft autosave is on"} />}
           </span>
         </div>
 
-        <p className="admin__hint">
-          Design changes never touch menu content: items, prices, descriptions, photographs and
-          modifiers are unaffected by anything on this pane.
-        </p>
-      </form>
+        <p className="admin__hint"><AdminLabel value={"Design changes never touch menu content: items, prices, descriptions, photographs and modifiers are unaffected by anything on this pane."} /></p>
+      </form></AdminAttributes>
     </div>
   );
 }
@@ -418,13 +403,13 @@ function CategoryNode({ category, currency }: { category: Category; currency: st
             <span className="studio__item-name">{item.name}</span>
             <span className="studio__item-meta">
               {item.price === null ? (
-                <span className="studio__item-flag">no price</span>
+                <span className="studio__item-flag"><AdminLabel value={"no price"} /></span>
               ) : (
                 <span>
                   {(item.price / 100).toFixed(2)} {currency}
                 </span>
               )}
-              {item.hasImage ? null : <span className="studio__item-flag">no photo</span>}
+              {item.hasImage ? null : <span className="studio__item-flag"><AdminLabel value={"no photo"} /></span>}
               {item.availability !== 'AVAILABLE' ? (
                 <span className="studio__item-flag">{item.availability.toLowerCase()}</span>
               ) : null}

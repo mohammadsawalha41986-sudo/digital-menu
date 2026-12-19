@@ -1,4 +1,6 @@
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -52,16 +54,12 @@ export default async function BusinessMarketingIntegrationsPage({
         <div>
           <h1 className="admin__title"><AdminText ar={"مركز التسويق والتكاملات"} en={"Marketing Integrations & Attribution"} both={"مركز التسويق والتكاملات · Marketing Integrations & Attribution"} /></h1>
           <p className="admin__subtitle">
-            {workspace.business.nameAr} ({workspace.business.publicId}) — إعداد مستقل لخدمات التتبع والتسويق المباشرة ( GA4, GTM, Google Ads, GSC, Meta, TikTok, Snapchat, Clarity, WhatsApp Business) {report.nonFinancialMarketing ? 'وتقارير الزيارات والتفاعل والإنفاق الإعلاني فقط.' : 'وتقارير أداء الحملات والعائد الفعلي.'}
+            {workspace.business.nameAr} ({workspace.business.publicId}<AdminLabel value={") — إعداد مستقل لخدمات التتبع والتسويق المباشرة ( GA4, GTM, Google Ads, GSC, Meta, TikTok, Snapchat, Clarity, WhatsApp Business) "} />{report.nonFinancialMarketing ? <AdminLabel value={"وتقارير الزيارات والتفاعل والإنفاق الإعلاني فقط."} /> : <AdminLabel value={"وتقارير أداء الحملات والعائد الفعلي."} />}
           </p>
         </div>
         <div className="admin__actions">
-          <Link href="/admin/marketing" className="admin__button admin__button--secondary">
-            المركز الموحد لجميع المطاعم
-          </Link>
-          <Link href={`/admin/businesses/${businessId}/channels`} className="admin__button admin__button--secondary">
-            منصات التوصيل والقنوات
-          </Link>
+          <Link href="/admin/marketing" className="admin__button admin__button--secondary"><AdminLabel value={"المركز الموحد لجميع المطاعم"} /></Link>
+          <Link href={`/admin/businesses/${businessId}/channels`} className="admin__button admin__button--secondary"><AdminLabel value={"منصات التوصيل والقنوات"} /></Link>
         </div>
       </header>
 
@@ -69,22 +67,19 @@ export default async function BusinessMarketingIntegrationsPage({
       <section className="admin__panel">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
-            <strong>النطاق:</strong>
+            <strong><AdminLabel value={"النطاق:"} /></strong>
             {!workspace.branchRestricted ? (
               <Link
                 href={`${baseHref}?days=${days}`}
                 className={`admin__button ${!workspace.selectedBranchId ? '' : 'admin__button--secondary'}`}
-              >
-                المطعم بالكامل
-              </Link>
+              ><AdminLabel value={"المطعم بالكامل"} /></Link>
             ) : null}
             {workspace.branches.map((br) => (
               <Link
                 key={br.id}
                 href={`${baseHref}?days=${days}&branchId=${encodeURIComponent(br.id)}`}
                 className={`admin__button ${workspace.selectedBranchId === br.id ? '' : 'admin__button--secondary'}`}
-              >
-                فرع: {br.nameAr}
+              ><AdminLabel value={"فرع: "} />{br.nameAr}
               </Link>
             ))}
           </div>
@@ -96,72 +91,69 @@ export default async function BusinessMarketingIntegrationsPage({
                 href={`${baseHref}?days=${d}${branchParam}`}
                 className={`admin__button ${days === d ? '' : 'admin__button--secondary'}`}
               >
-                {d} يوم
-              </Link>
+                {d}<AdminLabel value={" يوم"} /></Link>
             ))}
           </div>
         </div>
       </section>
 
       {/* 18-Metric Marketing Performance Overview */}
-      <section className="v2-kpi-grid" aria-label="مؤشرات الأداء التسويقي الفعلية">
+      <AdminAttributes><section className="v2-kpi-grid" aria-label="مؤشرات الأداء التسويقي الفعلية">
         <div className="v2-kpi">
-          <div className="v2-kpi__label">زيارات المنيو / الزوار</div>
+          <div className="v2-kpi__label"><AdminLabel value={"زيارات المنيو / الزوار"} /></div>
           <div className="v2-kpi__value">{report.metrics.menuVisits}</div>
-          <div className="v2-kpi__sub">زوار فريدون (يومي): {report.metrics.uniqueVisitors} · QR: {report.metrics.qrCodeTraffic}</div>
+          <div className="v2-kpi__sub"><AdminLabel value={"زوار فريدون (يومي): "} />{report.metrics.uniqueVisitors}<AdminLabel value={" · QR: "} />{report.metrics.qrCodeTraffic}</div>
         </div>
         <div className="v2-kpi">
-          <div className="v2-kpi__label">مشاهدات الأصناف</div>
+          <div className="v2-kpi__label"><AdminLabel value={"مشاهدات الأصناف"} /></div>
           <div className="v2-kpi__value">{report.metrics.productViews}</div>
-          <div className="v2-kpi__sub">نقرات التوصيل الصادرة: {report.metrics.deliveryPlatformClicks}</div>
+          <div className="v2-kpi__sub"><AdminLabel value={"نقرات التوصيل الصادرة: "} />{report.metrics.deliveryPlatformClicks}</div>
         </div>
         <div className="v2-kpi">
-          <div className="v2-kpi__label">نقرات التواصل المباشر</div>
+          <div className="v2-kpi__label"><AdminLabel value={"نقرات التواصل المباشر"} /></div>
           <div className="v2-kpi__value">
             {report.metrics.whatsappClicks + report.metrics.phoneClicks + report.metrics.mapsClicks}
           </div>
-          <div className="v2-kpi__sub">
-            واتساب: {report.metrics.whatsappClicks} · هاتف: {report.metrics.phoneClicks} · خرائط Google: {report.metrics.mapsClicks}
+          <div className="v2-kpi__sub"><AdminLabel value={"واتساب: "} />{report.metrics.whatsappClicks}<AdminLabel value={" · هاتف: "} />{report.metrics.phoneClicks}<AdminLabel value={" · خرائط Google: "} />{report.metrics.mapsClicks}
           </div>
         </div>
         {!report.nonFinancialMarketing && <>
         <div className="v2-kpi">
-          <div className="v2-kpi__label">الطلبات المباشرة المؤكدة</div>
+          <div className="v2-kpi__label"><AdminLabel value={"الطلبات المباشرة المؤكدة"} /></div>
           <div className="v2-kpi__value">{report.metrics.confirmedOrders}</div>
-          <div className="v2-kpi__sub">
-            معدل التحويل: {report.metrics.conversionRatePct !== null ? `${report.metrics.conversionRatePct}%` : '—'} · ملغى: {report.metrics.cancelledOrders}
+          <div className="v2-kpi__sub"><AdminLabel value={"معدل التحويل: "} />{report.metrics.conversionRatePct !== null ? `${report.metrics.conversionRatePct}%` : '—'}<AdminLabel value={" · ملغى: "} />{report.metrics.cancelledOrders}
           </div>
         </div>
         <div className="v2-kpi">
-          <div className="v2-kpi__label">الإيراد الفعلي ومتوسط الطلب</div>
+          <div className="v2-kpi__label"><AdminLabel value={"الإيراد الفعلي ومتوسط الطلب"} /></div>
           <div className="v2-kpi__value">{money(report.metrics.actualRevenueMinor)}</div>
-          <div className="v2-kpi__sub">متوسط الفاتورة (AOV): {money(report.metrics.averageOrderValueMinor)}</div>
+          <div className="v2-kpi__sub"><AdminLabel value={"متوسط الفاتورة (AOV): "} />{money(report.metrics.averageOrderValueMinor)}</div>
         </div>
         </>}
         <div className="v2-kpi">
-          <div className="v2-kpi__label">{report.nonFinancialMarketing ? 'الإنفاق الإعلاني' : 'الإنفاق الإعلاني و ROAS الفعلي'}</div>
+          <div className="v2-kpi__label">{report.nonFinancialMarketing ? <AdminLabel value={"الإنفاق الإعلاني"} /> : <AdminLabel value={"الإنفاق الإعلاني و ROAS الفعلي"} />}</div>
           <div className="v2-kpi__value">
-            {report.metrics.hasAdSpendData ? money(report.metrics.totalAdSpendMinor) : 'غير مُدخل'}
+            {report.metrics.hasAdSpendData ? money(report.metrics.totalAdSpendMinor) : <AdminLabel value={"غير مُدخل"} />}
           </div>
           {!report.nonFinancialMarketing && <div className="v2-kpi__sub">
-            ROAS: {report.metrics.roas !== null ? `${report.metrics.roas}x` : 'يتطلب إنفاقاً وإيراداً فعلياً'}
+            ROAS: {report.metrics.roas !== null ? `${report.metrics.roas}x` : <AdminLabel value={"يتطلب إنفاقاً وإيراداً فعلياً"} />}
           </div>}
         </div>
-      </section>
+      </section></AdminAttributes>
 
       {/* Traffic Sources & UTM Campaign Performance */}
       <div className="v2-split">
         <section className="admin__panel">
-          <h2 className="admin__panel-title">مصادر الزيارات · Traffic Sources ({days}d)</h2>
+          <h2 className="admin__panel-title"><AdminLabel value={"مصادر الزيارات · Traffic Sources ("} />{days}d)</h2>
           {report.trafficSources.length === 0 ? (
-            <p className="admin__subtitle">لا توجد زيارات مسجلة خلال هذه الفترة.</p>
+            <p className="admin__subtitle"><AdminLabel value={"لا توجد زيارات مسجلة خلال هذه الفترة."} /></p>
           ) : (
             <div className="admin__table-scroll">
               <table className="admin__table">
                 <thead>
                   <tr>
-                    <th>المصدر / النطاق</th>
-                    <th>الزيارات</th>
+                    <th><AdminLabel value={"المصدر / النطاق"} /></th>
+                    <th><AdminLabel value={"الزيارات"} /></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -180,7 +172,7 @@ export default async function BusinessMarketingIntegrationsPage({
         <section className="admin__panel">
           <h2 className="admin__panel-title"><AdminText ar={"أداء حملات UTM"} en={"UTM Campaign Performance"} both={"أداء حملات UTM · UTM Campaign Performance"} /></h2>
           {report.utmCampaigns.length === 0 ? (
-            <p className="admin__subtitle">لا توجد زيارات أو نقرات بوسوم UTM خلال هذه الفترة.</p>
+            <p className="admin__subtitle"><AdminLabel value={"لا توجد زيارات أو نقرات بوسوم UTM خلال هذه الفترة."} /></p>
           ) : (
             <div className="admin__table-scroll">
               <table className="admin__table">
@@ -189,8 +181,8 @@ export default async function BusinessMarketingIntegrationsPage({
                     <th>utm_source</th>
                     <th>utm_medium</th>
                     <th>utm_campaign</th>
-                    <th>زيارات</th>
-                    <th>نقرات التوصيل</th>
+                    <th><AdminLabel value={"زيارات"} /></th>
+                    <th><AdminLabel value={"نقرات التوصيل"} /></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -213,24 +205,22 @@ export default async function BusinessMarketingIntegrationsPage({
       {/* Channel financial analytics are excluded by the restaurant marketing policy. */}
       {!report.nonFinancialMarketing && <section className="admin__panel">
         <h2 className="admin__panel-title"><AdminText ar={"عمولات القنوات وصافي التسويات وهامش المساهمة"} en={"Channel Economics vs Confirmed Transactions"} both={"عمولات القنوات وصافي التسويات وهامش المساهمة · Channel Economics vs Confirmed Transactions"} /></h2>
-        <p className="admin__subtitle">
-          تُعرض النقرات الصادرة بشكل منفصل تماماً عن الطلبات المؤكدة. متوسط العمولة وصافي التسوية والهامش مبني على بيانات التسعير والتكاليف الفعلية المدخلة في كتالوج القنوات.
-        </p>
+        <p className="admin__subtitle"><AdminLabel value={"تُعرض النقرات الصادرة بشكل منفصل تماماً عن الطلبات المؤكدة. متوسط العمولة وصافي التسوية والهامش مبني على بيانات التسعير والتكاليف الفعلية المدخلة في كتالوج القنوات."} /></p>
         {report.channelEconomics.length === 0 ? (
-          <p className="admin__subtitle">لا توجد بيانات قنوات بعد.</p>
+          <p className="admin__subtitle"><AdminLabel value={"لا توجد بيانات قنوات بعد."} /></p>
         ) : (
           <div className="admin__table-scroll">
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th>القناة</th>
-                  <th>أصناف مسعّرة</th>
-                  <th>متوسط العمولة %</th>
-                  <th>متوسط صافي التسوية (وحدة)</th>
-                  <th>متوسط هامش المساهمة (وحدة)</th>
-                  <th>نقرات صادرة (غير مؤكدة)</th>
-                  <th>طلبات مؤكدة</th>
-                  <th>إيراد فعلي مؤكد</th>
+                  <th><AdminLabel value={"القناة"} /></th>
+                  <th><AdminLabel value={"أصناف مسعّرة"} /></th>
+                  <th><AdminLabel value={"متوسط العمولة %"} /></th>
+                  <th><AdminLabel value={"متوسط صافي التسوية (وحدة)"} /></th>
+                  <th><AdminLabel value={"متوسط هامش المساهمة (وحدة)"} /></th>
+                  <th><AdminLabel value={"نقرات صادرة (غير مؤكدة)"} /></th>
+                  <th><AdminLabel value={"طلبات مؤكدة"} /></th>
+                  <th><AdminLabel value={"إيراد فعلي مؤكد"} /></th>
                 </tr>
               </thead>
               <tbody>

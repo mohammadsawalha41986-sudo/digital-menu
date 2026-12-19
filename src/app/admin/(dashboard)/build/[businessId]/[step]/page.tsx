@@ -1,4 +1,6 @@
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import { listOptionGroups } from '@/server/menu-studio/modifiers';
 import { discountFieldValues, discountStatusOf } from '@/server/admin/discount-fields';
@@ -122,27 +124,24 @@ export default async function BuildStepPage({
   return (
     <>
       <div className="build__main">
-        <p className="build__eyebrow">
-          Step {step.number} of {BUILD_STEPS[BUILD_STEPS.length - 1]!.number}
+        <p className="build__eyebrow"><AdminLabel value={"Step "} />{step.number}<AdminLabel value={" of "} />{BUILD_STEPS[BUILD_STEPS.length - 1]!.number}
         </p>
 
         {content}
 
-        <nav className="build__nav" aria-label="Step navigation">
+        <AdminAttributes><nav className="build__nav" aria-label="Step navigation">
           {back ? (
-            <Link href={`/admin/build/${business.id}/${back.key}`} className="admin__button admin__button--secondary">
-              Back: {back.title}
+            <Link href={`/admin/build/${business.id}/${back.key}`} className="admin__button admin__button--secondary"><AdminLabel value={"Back: "} />{back.title}
             </Link>
           ) : (
             <span />
           )}
 
           {forward ? (
-            <Link href={`/admin/build/${business.id}/${forward.key}`} className="admin__button">
-              Next: {forward.title}
+            <Link href={`/admin/build/${business.id}/${forward.key}`} className="admin__button"><AdminLabel value={"Next: "} />{forward.title}
             </Link>
           ) : null}
-        </nav>
+        </nav></AdminAttributes>
       </div>
 
       <PreviewPane
@@ -365,10 +364,7 @@ async function renderStep(context: StepContext) {
         return (
           <div className="build__card">
             <h2 className="build__step-title"><AdminText ar={"لا توجد أقسام بعد"} en={"No sections yet"} both={"لا توجد أقسام بعد · No sections yet"} /></h2>
-            <p className="admin__hint">
-              أضف أقسامك وأطباقك من شاشة الأطباق، أو ارفع ملف إكسل. يُنشأ المنيو تلقائياً. · Add sections and dishes on
-              the Dishes screen, or upload a spreadsheet; the menu is created for you.
-            </p>
+            <p className="admin__hint"><AdminLabel value={"أضف أقسامك وأطباقك من شاشة الأطباق، أو ارفع ملف إكسل. يُنشأ المنيو تلقائياً. · Add sections and dishes on the Dishes screen, or upload a spreadsheet; the menu is created for you."} /></p>
             <div className="admin__actions">
               <Link className="admin__button" href={`/admin/businesses/${business.id}/manage`}><AdminText ar={"الأقسام والأطباق"} en={"Sections & dishes"} both={"الأقسام والأطباق · Sections & dishes"} /></Link>
               <Link className="admin__button admin__button--secondary" href={`/admin/businesses/${business.id}/data`}><AdminText ar={"رفع ملف إكسل"} en={"Upload Excel"} both={"رفع ملف إكسل · Upload Excel"} /></Link>

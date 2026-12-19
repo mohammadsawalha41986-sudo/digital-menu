@@ -1,4 +1,6 @@
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { WelcomeForm } from './welcome-form';
@@ -52,10 +54,8 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"التصميم واستوديو NORIVA"} en={"Design & Visual Studio"} both={"التصميم واستوديو NORIVA · Design & Visual Studio"} /></h1>
-          <p className="admin__subtitle">
-            10 قوالب احترافية، ألوان، خطوط، تخطيط، معاينة متعددة الأجهزة، وحفظ المسودات واستعادة الإصدارات لمطعم{' '}
-            {business.nameEn ?? business.nameAr} دون تغيير رابط المنيو أو رمز QR.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"10 قوالب احترافية، ألوان، خطوط، تخطيط، معاينة متعددة الأجهزة، وحفظ المسودات واستعادة الإصدارات لمطعم"} />{' '}
+            {business.nameEn ?? business.nameAr}<AdminLabel value={" دون تغيير رابط المنيو أو رمز QR."} /></p>
         </div>
       </header>
 
@@ -83,22 +83,21 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
 
       <details open className="admin__panel noriva-legacy-design">
         <summary><AdminText ar={"إعدادات التصميم المتقدمة والمباشرة"} en={"Advanced live settings"} both={"إعدادات التصميم المتقدمة والمباشرة · Advanced live settings"} /></summary>
-        <p className="admin__message">تنبيه: إعدادات هذا القسم تحفظ مباشرة على المنيو المنشور. استخدم استوديو التصميم أعلاه للتعديلات التي تتطلب مسودة ومعاينة.</p>
+        <p className="admin__message"><AdminLabel value={"تنبيه: إعدادات هذا القسم تحفظ مباشرة على المنيو المنشور. استخدم استوديو التصميم أعلاه للتعديلات التي تتطلب مسودة ومعاينة."} /></p>
       <div className="design__layout">
         <div className="design__controls">
           {canEditAsadHomepage ? (
             <section className="admin__panel" aria-labelledby="storefront-settings">
               <h2 id="storefront-settings" className="admin__panel-title"><AdminText ar={"واجهة المنيو السريعة"} en={"Quick Homepage Toggles"} both={"واجهة المنيو السريعة · Quick Homepage Toggles"} /></h2>
               <ActionForm action={saveStorefrontAction.bind(null, business.id)} submitLabel="Save homepage settings" keepValues>
-                <label className="admin__field">القالب · Menu template
-                  <select name="preset" className="admin__select" defaultValue={storefrontConfig.preset}>
+                <label className="admin__field"><AdminLabel value={"القالب · Menu template"} /><select name="preset" className="admin__select" defaultValue={storefrontConfig.preset}>
                     {STOREFRONT_PRESETS.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
                   </select>
                 </label>
                 <label className="admin__field">
-                  <span><input type="checkbox" name="usePresetLayout" defaultChecked={storefrontConfig.usePresetLayout} /> استخدام تخطيط القالب · Use template recommended photo layout</span>
+                  <span><input type="checkbox" name="usePresetLayout" defaultChecked={storefrontConfig.usePresetLayout} /><AdminLabel value={" استخدام تخطيط القالب · Use template recommended photo layout"} /></span>
                 </label>
-                <p className="admin__hint">Templates preserve your logo, colours, fonts, dishes and permanent QR. Uncheck the layout option to use your custom photo layout below.</p>
+                <p className="admin__hint"><AdminLabel value={"Templates preserve your logo, colours, fonts, dishes and permanent QR. Uncheck the layout option to use your custom photo layout below."} /></p>
                 {STOREFRONT_CONTROLS.map(({ key, label }) => (
                   <label className="admin__field" key={key}>
                     <span><input type="checkbox" name={key} defaultChecked={storefrontConfig[key]} /> {label}</span>
@@ -113,7 +112,7 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
             <div className="design__logo">
               {logo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <AdminAttributes><img
                   src={logo.url}
                   alt="Current logo"
                   className="design__logo-image"
@@ -122,17 +121,14 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
                     blockSize: '6rem',
                     maxInlineSize: '16rem',
                   }}
-                />
+                /></AdminAttributes>
               ) : (
-                <span className="design__logo-empty">No logo yet</span>
+                <span className="design__logo-empty"><AdminLabel value={"No logo yet"} /></span>
               )}
               <div>
-                <p className="admin__hint">
-                  Uploading a logo measures its colours and picks matching fonts. You can fine-tune
-                  them below afterwards.
-                </p>
+                <p className="admin__hint"><AdminLabel value={"Uploading a logo measures its colours and picks matching fonts. You can fine-tune them below afterwards."} /></p>
                 <Link href={`/admin/build/${business.id}/brand`} className="admin__button">
-                  {logo ? 'Change logo' : 'Upload logo'}
+                  {logo ? <AdminLabel value={"Change logo"} /> : <AdminLabel value={"Upload logo"} />}
                 </Link>
               </div>
             </div>
@@ -143,7 +139,7 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
             <div className="design__logo">
               {welcome ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <AdminAttributes><img
                   src={welcome.url}
                   alt="Current welcome figure"
                   className="design__logo-image"
@@ -152,14 +148,12 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
                     blockSize: '6rem',
                     maxInlineSize: '12rem',
                   }}
-                />
+                /></AdminAttributes>
               ) : (
-                <span className="design__logo-empty">No figure yet</span>
+                <span className="design__logo-empty"><AdminLabel value={"No figure yet"} /></span>
               )}
               <div>
-                <p className="admin__hint">
-                  The figure appears in the welcome message when the menu opens. It is shown as uploaded.
-                </p>
+                <p className="admin__hint"><AdminLabel value={"The figure appears in the welcome message when the menu opens. It is shown as uploaded."} /></p>
                 <WelcomeForm businessId={business.id} hasFigure={Boolean(welcome)} />
               </div>
             </div>

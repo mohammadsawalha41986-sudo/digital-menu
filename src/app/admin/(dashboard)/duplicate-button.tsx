@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { useActionState } from 'react';
 import {
   duplicateCategoryAction,
@@ -44,9 +46,7 @@ export function DuplicateButton({
         type="submit"
         className="admin__button admin__button--secondary"
         aria-label={`Duplicate ${label}`}
-      >
-        Duplicate
-      </button>
+      ><AdminLabel value={"Duplicate"} /></button>
       {state.error ? (
         <span className="admin__message admin__message--error" role="alert">
           {state.error}

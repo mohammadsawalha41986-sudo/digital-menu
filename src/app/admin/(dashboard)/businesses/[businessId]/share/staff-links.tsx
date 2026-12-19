@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useActionState, useState } from 'react';
@@ -23,16 +25,8 @@ export function StaffLinks({ businessId, links }: { businessId: string; links: S
   return (
     <section className="admin__panel">
       <h2 className="admin__panel-title"><AdminText ar={"رابط الموظف"} en={"Staff link"} both={"Staff link · رابط الموظف"} /></h2>
-      <p className="admin__hint">
-        Give a person on the floor or in the kitchen a link. It opens a page of this
-        restaurant&apos;s dishes, where they can mark each one out right now, or hidden
-        from the menu, and put it back. It cannot change prices, names or photos, and
-        it works until you revoke it or it expires.
-      </p>
-      <p className="admin__hint">
-        Branch-specific settings still apply to that branch: a dish hidden here stays
-        hidden everywhere, but a branch that set its own availability keeps it.
-      </p>
+      <p className="admin__hint"><AdminLabel value={"Give a person on the floor or in the kitchen a link. It opens a page of this restaurant's dishes, where they can mark each one out right now, or hidden from the menu, and put it back. It cannot change prices, names or photos, and it works until you revoke it or it expires."} /></p>
+      <p className="admin__hint"><AdminLabel value={"Branch-specific settings still apply to that branch: a dish hidden here stays hidden everywhere, but a branch that set its own availability keeps it."} /></p>
 
       {state.error ? (
         <p className="admin__message admin__message--error" role="alert">{state.error}</p>
@@ -56,7 +50,7 @@ export function StaffLinks({ businessId, links }: { businessId: string; links: S
                   }
                 }}
               >
-                {copied ? 'Copied' : 'Copy link'}
+                {copied ? <AdminLabel value={"Copied"} /> : <AdminLabel value={"Copy link"} />}
               </button>
             </p>
           ) : null}
@@ -65,43 +59,41 @@ export function StaffLinks({ businessId, links }: { businessId: string; links: S
 
       <form action={formAction} className="admin__form">
         <label className="admin__field">
-          <span className="admin__label">Name the link</span>
-          <input
+          <span className="admin__label"><AdminLabel value={"Name the link"} /></span>
+          <AdminAttributes><input
             name="label"
             className="admin__input"
             placeholder="Front desk · Kitchen"
             maxLength={60}
             required
-          />
+          /></AdminAttributes>
         </label>
         <label className="admin__field">
-          <span className="admin__label">Expires after</span>
+          <span className="admin__label"><AdminLabel value={"Expires after"} /></span>
           <select name="days" className="admin__select" defaultValue="180">
-            <option value="30">30 days</option>
-            <option value="90">90 days</option>
-            <option value="180">180 days</option>
-            <option value="365">1 year</option>
+            <option value="30"><AdminLabel value={"30 days"} /></option>
+            <option value="90"><AdminLabel value={"90 days"} /></option>
+            <option value="180"><AdminLabel value={"180 days"} /></option>
+            <option value="365"><AdminLabel value={"1 year"} /></option>
           </select>
         </label>
         <div className="admin__actions">
-          <button type="submit" className="admin__button">
-            Create staff link
-          </button>
+          <button type="submit" className="admin__button"><AdminLabel value={"Create staff link"} /></button>
         </div>
       </form>
 
       {links.length === 0 ? (
-        <p className="admin__empty">No staff link yet.</p>
+        <p className="admin__empty"><AdminLabel value={"No staff link yet."} /></p>
       ) : (
         <div className="admin__table-scroll">
           <table className="admin__table">
             <thead>
               <tr>
-                <th scope="col">Name</th>
-                <th scope="col">State</th>
-                <th scope="col">Last used</th>
-                <th scope="col">Expires</th>
-                <th scope="col">Actions</th>
+                <th scope="col"><AdminLabel value={"Name"} /></th>
+                <th scope="col"><AdminLabel value={"State"} /></th>
+                <th scope="col"><AdminLabel value={"Last used"} /></th>
+                <th scope="col"><AdminLabel value={"Expires"} /></th>
+                <th scope="col"><AdminLabel value={"Actions"} /></th>
               </tr>
             </thead>
             <tbody>
@@ -127,17 +119,17 @@ function StaffLinkRow({ businessId, link }: { businessId: string; link: StaffLin
     <tr data-staff-link={link.key}>
       <td>
         {link.label}
-        {link.createdBy ? <span className="admin__hint"> · by {link.createdBy}</span> : null}
+        {link.createdBy ? <span className="admin__hint"><AdminLabel value={" · by "} />{link.createdBy}</span> : null}
       </td>
       <td>{stateLabel}</td>
       <td>
         {link.lastUsedAt ? (
           <>
             {link.lastUsedAt.toLocaleDateString()}
-            <span className="admin__hint"> · {link.useCount} changes</span>
+            <span className="admin__hint"> · {link.useCount}<AdminLabel value={" changes"} /></span>
           </>
         ) : (
-          <span className="admin__hint">Not used yet</span>
+          <span className="admin__hint"><AdminLabel value={"Not used yet"} /></span>
         )}
       </td>
       <td>{link.expiresAt.toLocaleDateString()}</td>
@@ -145,12 +137,10 @@ function StaffLinkRow({ businessId, link }: { businessId: string; link: StaffLin
         {link.isUsable ? (
           <form action={formAction}>
             <input type="hidden" name="linkId" value={link.id} />
-            <button type="submit" className="admin__button admin__button--danger" disabled={pending}>
-              Revoke
-            </button>
+            <button type="submit" className="admin__button admin__button--danger" disabled={pending}><AdminLabel value={"Revoke"} /></button>
           </form>
         ) : (
-          <span className="admin__hint">No longer usable</span>
+          <span className="admin__hint"><AdminLabel value={"No longer usable"} /></span>
         )}
         {state.error ? (
           <span className="admin__message admin__message--error" role="alert">{state.error}</span>

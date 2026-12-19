@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -103,13 +105,12 @@ export default async function HealthPage({
         >
           <strong>{report.score}%</strong>
           <span className="admin__hint">
-            {report.errors} must fix · {report.warnings} to review · {report.infos} optional
-          </span>
+            {report.errors}<AdminLabel value={" must fix · "} />{report.warnings}<AdminLabel value={" to review · "} />{report.infos}<AdminLabel value={" optional"} /></span>
         </p>
       </header>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">By area</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"By area"} /></h2>
         <ul className="admin__checklist">
           {report.byArea.map((area) => (
             <li key={area.area} data-area={area.area} data-status={area.status}>
@@ -117,7 +118,7 @@ export default async function HealthPage({
               <span className="admin__checklist-label">{AREA_LABELS[area.area] ?? area.area}</span>
               <span className="admin__hint">
                 {area.status === 'PASS'
-                  ? 'Nothing outstanding'
+                  ? <AdminLabel value={"Nothing outstanding"} />
                   : `${area.findings.length} item${area.findings.length === 1 ? '' : 's'}`}
               </span>
             </li>
@@ -144,9 +145,7 @@ export default async function HealthPage({
                   </span>
                   <span className="admin__finding-message">{finding.message}</span>
                   {finding.fixPath ? (
-                    <Link href={finding.fixPath} className="admin__button admin__button--secondary">
-                      Fix
-                    </Link>
+                    <Link href={finding.fixPath} className="admin__button admin__button--secondary"><AdminLabel value={"Fix"} /></Link>
                   ) : null}
                 </li>
               ))}
@@ -156,16 +155,11 @@ export default async function HealthPage({
       })}
 
       <section className="admin__panel" id="links">
-        <h2 className="admin__panel-title">Link health</h2>
-        <p className="admin__hint">
-          The addresses this profile sends visitors to. Checked on request rather than on a
-          schedule, so the platform is not quietly fetching every address its clients have ever
-          typed. Phone and WhatsApp numbers are not listed: <code>wa.me</code> answers for a
-          number nobody owns, so a tick there would mean nothing.
-        </p>
+        <h2 className="admin__panel-title"><AdminLabel value={"Link health"} /></h2>
+        <p className="admin__hint"><AdminLabel value={"The addresses this profile sends visitors to. Checked on request rather than on a schedule, so the platform is not quietly fetching every address its clients have ever typed. Phone and WhatsApp numbers are not listed: "} /><code>wa.me</code><AdminLabel value={" answers for a number nobody owns, so a tick there would mean nothing."} /></p>
 
         {links.length === 0 ? (
-          <p className="admin__hint">This profile publishes no external links.</p>
+          <p className="admin__hint"><AdminLabel value={"This profile publishes no external links."} /></p>
         ) : (
           <>
             <ul className="admin__links">
@@ -204,9 +198,7 @@ export default async function HealthPage({
 
       {report.findings.length === 0 ? (
         <section className="admin__panel">
-          <p className="admin__message admin__message--ok" role="status">
-            Nothing outstanding. This profile is ready to publish.
-          </p>
+          <p className="admin__message admin__message--ok" role="status"><AdminLabel value={"Nothing outstanding. This profile is ready to publish."} /></p>
         </section>
       ) : null}
     </>

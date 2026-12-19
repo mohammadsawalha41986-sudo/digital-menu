@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -39,11 +41,11 @@ export default async function ChannelPricingPage({ params, searchParams }: {
       <header className="admin__header" lang="ar" dir="rtl">
         <div>
           <h1 className="admin__title"><AdminText ar={"تسعير قنوات البيع"} en={"Channel pricing"} both={"تسعير قنوات البيع"} /></h1>
-          <p className="admin__subtitle">أدخل رسوم اتفاقيتك لكل قناة. تُحتسب النسب على سعر الصنف بعد خصم المطعم، وتبقى المقارنة في هذه الصفحة حتى إغلاقها.</p>
+          <p className="admin__subtitle"><AdminLabel value={"أدخل رسوم اتفاقيتك لكل قناة. تُحتسب النسب على سعر الصنف بعد خصم المطعم، وتبقى المقارنة في هذه الصفحة حتى إغلاقها."} /></p>
         </div>
       </header>
       {catalogue ? <ChannelCatalogue businessId={businessId} channel={selectedChannel} catalogue={catalogue} draft={draft} /> : null}
-      <h2 lang="ar" dir="rtl">حاسبة تسعير مستقلة</h2>
+      <h2 lang="ar" dir="rtl"><AdminLabel value={"حاسبة تسعير مستقلة"} /></h2>
       <ChannelCalculator businessId={businessId} currency={business.currency} />
     </>
   );

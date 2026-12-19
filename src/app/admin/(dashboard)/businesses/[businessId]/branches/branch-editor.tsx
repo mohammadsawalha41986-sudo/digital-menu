@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { ActionButton, ActionForm, SelectField, TextField } from '../../../components';
@@ -45,19 +47,19 @@ export function BranchEditor({
   return (
     <>
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Existing branches</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"Existing branches"} /></h2>
         {branches.length === 0 ? (
-          <p className="admin__empty">No branches yet.</p>
+          <p className="admin__empty"><AdminLabel value={"No branches yet."} /></p>
         ) : (
           <div className="admin__table-scroll">
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th scope="col">Key</th>
-                  <th scope="col">Name</th>
-                  <th scope="col">Phone</th>
-                  <th scope="col">Public URL</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col"><AdminLabel value={"Key"} /></th>
+                  <th scope="col"><AdminLabel value={"Name"} /></th>
+                  <th scope="col"><AdminLabel value={"Phone"} /></th>
+                  <th scope="col"><AdminLabel value={"Public URL"} /></th>
+                  <th scope="col"><AdminLabel value={"Actions"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -66,7 +68,7 @@ export function BranchEditor({
                     <td>
                       <code>{branch.key}</code>
                     </td>
-                    <td>{branch.nameEn ?? branch.nameAr} · {branch.independentMenuId ? 'Independent menu' : 'Shared menu'} · {branch.isActive ? 'Active' : 'Draft'}</td>
+                    <td>{branch.nameEn ?? branch.nameAr} · {branch.independentMenuId ? <AdminLabel value={"Independent menu"} /> : <AdminLabel value={"Shared menu"} />} · {branch.isActive ? <AdminLabel value={"Active"} /> : <AdminLabel value={"Draft"} />}</td>
                     <td>{branch.phone ?? '—'}</td>
                     <td>
                       <a href={`/m/${publicId}/b/${branch.key}`} target="_blank" rel="noreferrer">
@@ -120,7 +122,7 @@ export function BranchEditor({
       </section>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Add a branch</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"Add a branch"} /></h2>
         <ActionForm action={createBranch} submitLabel="Add branch">
           <div className="admin__grid">
             <TextField name="key" label="Key" hint="Lowercase, e.g. olaya" required />
@@ -138,10 +140,10 @@ export function BranchEditor({
             <fieldset>
               <legend><AdminText ar={"بيانات النسخة المستقلة"} en={"Independent copy contents"} both={"بيانات النسخة المستقلة · Independent copy contents"} /></legend>
               <input type="hidden" name="copyPreferences" value="1" />
-              <label><input type="checkbox" name="copyImages" defaultChecked /> الصور · Images</label>
-              <label><input type="checkbox" name="copyModifiers" defaultChecked /> الإضافات · Modifiers</label>
-              <label><input type="checkbox" name="copyChannels" defaultChecked /> أسعار القنوات · Channel prices</label>
-              <label><input type="checkbox" name="copyDiscounts" defaultChecked /> خصومات الأصناف · Dish discounts</label>
+              <label><input type="checkbox" name="copyImages" defaultChecked /><AdminLabel value={" الصور · Images"} /></label>
+              <label><input type="checkbox" name="copyModifiers" defaultChecked /><AdminLabel value={" الإضافات · Modifiers"} /></label>
+              <label><input type="checkbox" name="copyChannels" defaultChecked /><AdminLabel value={" أسعار القنوات · Channel prices"} /></label>
+              <label><input type="checkbox" name="copyDiscounts" defaultChecked /><AdminLabel value={" خصومات الأصناف · Dish discounts"} /></label>
             </fieldset>
             <TextField name="sortOrder" label="Sort order" defaultValue="0" />
           </div>

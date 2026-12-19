@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useEffect, useRef, useState } from 'react';
@@ -57,7 +59,7 @@ export function OrderAlerts({ latest }: { latest: string | null }) {
 
   return <div className="admin__actions">
     <button type="button" className="admin__button" disabled={enabled} onClick={() => void enable()}>
-      {enabled ? 'التنبيه الصوتي مفعّل · Sound alerts on' : 'تفعيل التنبيه الصوتي · Enable sound alerts'}
+      {enabled ? <AdminLabel value={"التنبيه الصوتي مفعّل · Sound alerts on"} /> : <AdminLabel value={"تفعيل التنبيه الصوتي · Enable sound alerts"} />}
     </button>
     {notice && <p role="status"><AdminText ar={"طلب جديد"} en={"New order"} both={"طلب جديد · New order"} /></p>}
     {soundError && <p role="status"><AdminText ar={"التنبيه الصوتي غير متاح"} en={"Sound alerts unavailable"} both={"التنبيه الصوتي غير متاح · Sound alerts unavailable"} /></p>}
@@ -65,5 +67,5 @@ export function OrderAlerts({ latest }: { latest: string | null }) {
 }
 
 export function PrintOrder() {
-  return <button className="admin__button" type="button" onClick={() => window.print()}>طباعة · Print</button>;
+  return <button className="admin__button" type="button" onClick={() => window.print()}><AdminLabel value={"طباعة · Print"} /></button>;
 }

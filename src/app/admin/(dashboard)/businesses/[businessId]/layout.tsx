@@ -33,6 +33,7 @@ export default async function RestaurantLayout({
       <RestaurantNav
         businessId={business.id}
         name={business.nameEn ?? business.nameAr}
+        nameAr={business.nameAr}
         live={business.status === 'ACTIVE'}
         asad={isFoodBusinessType(business.type)}
       />

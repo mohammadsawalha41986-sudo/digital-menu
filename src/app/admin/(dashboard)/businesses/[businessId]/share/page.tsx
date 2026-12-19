@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -68,9 +70,7 @@ export default async function SharePage({
         <Link
           href={`/admin/businesses/${business.id}/qr`}
           className="admin__button admin__button--secondary"
-        >
-          QR codes
-        </Link>
+        ><AdminLabel value={"QR codes"} /></Link>
       </header>
 
       <SharePanel

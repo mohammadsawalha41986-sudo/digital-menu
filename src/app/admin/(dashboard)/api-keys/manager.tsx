@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { ActionButton, TextField } from '../components';
@@ -33,7 +35,7 @@ export function ApiKeyManager({
   return (
     <>
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Issue a key</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"Issue a key"} /></h2>
         <form action={formAction} className="admin__form">
           {state.error ? (
             <p className="admin__message admin__message--error" role="alert">{state.error}</p>
@@ -54,12 +56,12 @@ export function ApiKeyManager({
               hint="Public ids, comma separated. Empty means platform-wide."
             />
             <div className="admin__field">
-              <label className="admin__label" htmlFor="api-access">Permission</label>
+              <label className="admin__label" htmlFor="api-access"><AdminLabel value={"Permission"} /></label>
               <select id="api-access" name="access" className="admin__select" defaultValue="read">
-                <option value="read">Read only</option>
-                <option value="write">Read + write</option>
+                <option value="read"><AdminLabel value={"Read only"} /></option>
+                <option value="write"><AdminLabel value={"Read + write"} /></option>
               </select>
-              <span className="admin__hint">Write keys can change menu content through supported API endpoints.</span>
+              <span className="admin__hint"><AdminLabel value={"Write keys can change menu content through supported API endpoints."} /></span>
             </div>
             <TextField
               name="marketingClientId"
@@ -74,22 +76,22 @@ export function ApiKeyManager({
       </section>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Existing keys</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"Existing keys"} /></h2>
         {clients.length === 0 ? (
-          <p className="admin__empty">No keys issued.</p>
+          <p className="admin__empty"><AdminLabel value={"No keys issued."} /></p>
         ) : (
           <div className="admin__table-scroll">
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Prefix</th>
-                  <th scope="col">Business scope</th>
-                  <th scope="col">Permission</th>
-                  <th scope="col">Marketing id</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Last used</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col"><AdminLabel value={"Name"} /></th>
+                  <th scope="col"><AdminLabel value={"Prefix"} /></th>
+                  <th scope="col"><AdminLabel value={"Business scope"} /></th>
+                  <th scope="col"><AdminLabel value={"Permission"} /></th>
+                  <th scope="col"><AdminLabel value={"Marketing id"} /></th>
+                  <th scope="col"><AdminLabel value={"Status"} /></th>
+                  <th scope="col"><AdminLabel value={"Last used"} /></th>
+                  <th scope="col"><AdminLabel value={"Actions"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -100,7 +102,7 @@ export function ApiKeyManager({
                     <td>{client.scope}</td>
                     <td>{client.permissions}</td>
                     <td>{client.marketingClientId ?? '—'}</td>
-                    <td>{client.isActive ? 'Active' : 'Revoked'}</td>
+                    <td>{client.isActive ? <AdminLabel value={"Active"} /> : <AdminLabel value={"Revoked"} />}</td>
                     <td>{client.lastUsedAt?.slice(0, 16).replace('T', ' ') ?? 'Never'}</td>
                     <td>
                       {client.isActive ? (
@@ -127,7 +129,7 @@ function SubmitButton() {
   const { pending } = useFormStatus();
   return (
     <button type="submit" className="admin__button" disabled={pending}>
-      {pending ? 'Issuing…' : 'Issue key'}
+      {pending ? <AdminLabel value={"Issuing…"} /> : <AdminLabel value={"Issue key"} />}
     </button>
   );
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { startTransition, useActionState } from 'react';
@@ -89,7 +91,7 @@ export function MarketingProviderCard({
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
             <span className={`v2-badge ${item.isEnabled ? 'v2-badge--ok' : ''}`}>
-              {item.isEnabled ? 'مفعّل · Enabled' : 'معطّل · Disabled'}
+              {item.isEnabled ? <AdminLabel value={"مفعّل · Enabled"} /> : <AdminLabel value={"معطّل · Disabled"} />}
             </span>
             <span className={`v2-badge ${badge.badge}`}>{badge.ar}</span>
           </div>
@@ -99,7 +101,7 @@ export function MarketingProviderCard({
       <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
         {item.missingEnvVars.length > 0 ? (
           <div className="v2-alert v2-alert--warn">
-            <strong>متطلبات الربط الرسمي عبر الخادم:</strong> لتفعيل Cloud API الرسمي يلزم تهيئة المتغيرات:{' '}
+            <strong><AdminLabel value={"متطلبات الربط الرسمي عبر الخادم:"} /></strong><AdminLabel value={" لتفعيل Cloud API الرسمي يلزم تهيئة المتغيرات:"} />{' '}
             <code dir="ltr">{item.missingEnvVars.join(', ')}</code>
           </div>
         ) : null}
@@ -118,19 +120,14 @@ export function MarketingProviderCard({
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}>
-              <input type="checkbox" name="isEnabled" defaultChecked={item.isEnabled} />
-              تفعيل {item.meta.nameEn} على المنيو العام لهذا {branchId ? 'الفرع' : 'المطعم'}
+              <input type="checkbox" name="isEnabled" defaultChecked={item.isEnabled} /><AdminLabel value={"تفعيل "} />{item.meta.nameEn}<AdminLabel value={" على المنيو العام لهذا "} />{branchId ? <AdminLabel value={"الفرع"} /> : <AdminLabel value={"المطعم"} />}
             </label>
             {item.meta.officialScriptUrl ? (
               <>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <input type="checkbox" name="consentRequired" defaultChecked={item.consentRequired} />
-                  طلب موافقة الزائر قبل تحميل السكربت (الخصوصية)
-                </label>
+                  <input type="checkbox" name="consentRequired" defaultChecked={item.consentRequired} /><AdminLabel value={"طلب موافقة الزائر قبل تحميل السكربت (الخصوصية)"} /></label>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <input type="checkbox" name="respectDnt" defaultChecked={item.respectDnt} />
-                  احترام إشارة عدم التتبع (Do Not Track)
-                </label>
+                  <input type="checkbox" name="respectDnt" defaultChecked={item.respectDnt} /><AdminLabel value={"احترام إشارة عدم التتبع (Do Not Track)"} /></label>
               </>
             ) : null}
           </div>
@@ -196,12 +193,12 @@ export function MarketingProviderCard({
 
           <label className="admin__field">
             <span className="admin__label"><AdminText ar={"ملاحظات"} en={"Notes"} both={"ملاحظات · Notes"} /></span>
-            <input name="notes" className="admin__input" defaultValue={item.notes} placeholder="ملاحظات تشغيلية أو اسم الحساب" />
+            <AdminAttributes><input name="notes" className="admin__input" defaultValue={item.notes} placeholder="ملاحظات تشغيلية أو اسم الحساب" /></AdminAttributes>
           </label>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
             <button type="submit" className="admin__button" disabled={saving}>
-              {saving ? 'جارٍ الحفظ…' : `حفظ إعدادات ${item.meta.nameEn}`}
+              {saving ? <AdminLabel value={"جارٍ الحفظ…"} /> : `حفظ إعدادات ${item.meta.nameEn}`}
             </button>
           </div>
           {saveState.message ? <p role="status" className="v2-badge v2-badge--ok">{saveState.message}</p> : null}
@@ -220,11 +217,10 @@ export function MarketingProviderCard({
           <input type="hidden" name="provider" value={item.provider} />
           <input type="hidden" name="branchId" value={branchId ?? ''} />
           <button type="submit" className="admin__button admin__button--secondary" disabled={verifying}>
-            {verifying ? 'جارٍ الفحص الفعلي…' : `فحص والتحقق الفعلي من ${item.meta.nameEn}`}
+            {verifying ? <AdminLabel value={"جارٍ الفحص الفعلي…"} /> : `فحص والتحقق الفعلي من ${item.meta.nameEn}`}
           </button>
           {item.lastCheckedAt ? (
-            <span style={{ fontSize: '0.78rem', color: '#4b5563' }} dir="ltr">
-              Last checked: {item.lastCheckedAt.slice(0, 19).replace('T', ' ')} UTC
+            <span style={{ fontSize: '0.78rem', color: '#4b5563' }} dir="ltr"><AdminLabel value={"Last checked: "} />{item.lastCheckedAt.slice(0, 19).replace('T', ' ')} UTC
             </span>
           ) : null}
         </form>
@@ -270,11 +266,9 @@ export function AdSpendLoggerPanel({
   return (
     <section className="admin__panel">
       <h2 className="admin__panel-title"><AdminText ar={"سجل الإنفاق الإعلاني الداخلي"} en={"Verified Ad Spend Ledger"} both={"سجل الإنفاق الإعلاني الداخلي · Verified Ad Spend Ledger"} /></h2>
-      <p className="admin__subtitle">
-        أدخل الإنفاق الإعلاني الفعلي لكل حملة (من لوحة Google Ads / Meta / TikTok / Snapchat). هذا السجل الداخلي لا يرتبط بالمبيعات ولا يرسل بيانات مالية إلى المزودين.
-      </p>
+      <p className="admin__subtitle"><AdminLabel value={"أدخل الإنفاق الإعلاني الفعلي لكل حملة (من لوحة Google Ads / Meta / TikTok / Snapchat). هذا السجل الداخلي لا يرتبط بالمبيعات ولا يرسل بيانات مالية إلى المزودين."} /></p>
 
-      <form
+      <AdminAttributes><form
         className="admin__form"
         aria-label="تسجيل إنفاق إعلاني فعلي"
         onSubmit={(e) => {
@@ -286,7 +280,7 @@ export function AdSpendLoggerPanel({
         <input type="hidden" name="branchId" value={branchId ?? ''} />
         <div className="admin__grid">
           <label className="admin__field">
-            <span className="admin__label">المنصة الإعلانية</span>
+            <span className="admin__label"><AdminLabel value={"المنصة الإعلانية"} /></span>
             <select name="provider" className="admin__select" defaultValue="meta_pixel">
               <option value="google_ads">Google Ads</option>
               <option value="meta_pixel">Meta (Instagram / Facebook)</option>
@@ -296,48 +290,48 @@ export function AdSpendLoggerPanel({
             </select>
           </label>
           <label className="admin__field">
-            <span className="admin__label">اسم الحملة</span>
-            <input name="campaignName" required className="admin__input" placeholder="مثال: حملة الغداء الرياض" />
+            <span className="admin__label"><AdminLabel value={"اسم الحملة"} /></span>
+            <AdminAttributes><input name="campaignName" required className="admin__input" placeholder="مثال: حملة الغداء الرياض" /></AdminAttributes>
           </label>
           <label className="admin__field">
-            <span className="admin__label">utm_campaign (اختياري)</span>
+            <span className="admin__label"><AdminLabel value={"utm_campaign (اختياري)"} /></span>
             <input name="utmCampaign" className="admin__input" dir="ltr" placeholder="lunch_riyadh_q4" />
           </label>
           <label className="admin__field">
-            <span className="admin__label">الإنفاق الفعلي ({currency})</span>
+            <span className="admin__label"><AdminLabel value={"الإنفاق الفعلي ("} />{currency})</span>
             <input name="spendMajor" required className="admin__input" dir="ltr" inputMode="decimal" placeholder="1500" />
           </label>
           <label className="admin__field">
-            <span className="admin__label">من تاريخ</span>
+            <span className="admin__label"><AdminLabel value={"من تاريخ"} /></span>
             <input name="periodStart" type="date" required className="admin__input" dir="ltr" defaultValue={today} />
           </label>
           <label className="admin__field">
-            <span className="admin__label">إلى تاريخ</span>
+            <span className="admin__label"><AdminLabel value={"إلى تاريخ"} /></span>
             <input name="periodEnd" type="date" required className="admin__input" dir="ltr" defaultValue={today} />
           </label>
         </div>
         <div>
           <button type="submit" className="admin__button" disabled={pending}>
-            {pending ? 'جارٍ التسجيل…' : 'تسجيل الإنفاق الفعلي'}
+            {pending ? <AdminLabel value={"جارٍ التسجيل…"} /> : <AdminLabel value={"تسجيل الإنفاق الفعلي"} />}
           </button>
         </div>
         {state.message ? <p role="status" className="v2-badge v2-badge--ok">{state.message}</p> : null}
         {state.error ? <p role="alert" className="v2-badge v2-badge--danger">{state.error}</p> : null}
         {delState.message ? <p role="status" className="v2-badge v2-badge--ok">{delState.message}</p> : null}
-      </form>
+      </form></AdminAttributes>
 
       {spends.length > 0 ? (
         <div className="admin__table-scroll" style={{ marginTop: '1rem' }}>
           <table className="admin__table">
             <thead>
               <tr>
-                <th>المنصة</th>
-                <th>الحملة</th>
+                <th><AdminLabel value={"المنصة"} /></th>
+                <th><AdminLabel value={"الحملة"} /></th>
                 <th>UTM</th>
-                <th>الفترة</th>
-                <th>الإنفاق الفعلي</th>
-                <th>المصدر</th>
-                <th>إجراء</th>
+                <th><AdminLabel value={"الفترة"} /></th>
+                <th><AdminLabel value={"الإنفاق الفعلي"} /></th>
+                <th><AdminLabel value={"المصدر"} /></th>
+                <th><AdminLabel value={"إجراء"} /></th>
               </tr>
             </thead>
             <tbody>
@@ -359,9 +353,7 @@ export function AdSpendLoggerPanel({
                       className="admin__button admin__button--secondary"
                       disabled={deleting}
                       onClick={() => startTransition(() => submitDel(s.id))}
-                    >
-                      حذف
-                    </button>
+                    ><AdminLabel value={"حذف"} /></button>
                   </td>
                 </tr>
               ))}

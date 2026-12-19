@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { requireUser } from '@/server/auth/current-user';
@@ -31,7 +33,7 @@ export default async function LocationsPage() {
   return (
     <>
       <h1 className="admin__title"><AdminText ar={"أوقات الفروع"} en={"Branch hours"} both={"Branch hours · أوقات الفروع"} /></h1>
-      {branches.length === 0 ? <p>No branches assigned. لا توجد فروع معيّنة.</p> : null}
+      {branches.length === 0 ? <p><AdminLabel value={"No branches assigned. لا توجد فروع معيّنة."} /></p> : null}
       {branches.map((branch) => {
         const hours = parseWorkingHours(branch.workingHours);
         const permissions = [...branch.memberships, ...branch.business.memberships];
@@ -39,7 +41,7 @@ export default async function LocationsPage() {
         return (
           <section key={branch.id} className="admin__panel">
             <h2><Link href={`/admin/locations/${branch.businessId}/${branch.id}`}>{branch.business.nameEn ?? branch.business.nameAr} · {branch.nameEn ?? branch.nameAr}</Link></h2>
-            {branch.isActive ? <Link href={`/m/${branch.business.publicId}/b/${encodeURIComponent(branch.key)}`}>Public branch menu</Link> : null}
+            {branch.isActive ? <Link href={`/m/${branch.business.publicId}/b/${encodeURIComponent(branch.key)}`}><AdminLabel value={"Public branch menu"} /></Link> : null}
             {canEdit ? (
               <HoursForm
                 action={updateWorkingHoursAction.bind(null, branch.businessId, { kind: 'branch', branchId: branch.id })}
@@ -52,11 +54,11 @@ export default async function LocationsPage() {
                   {WEEKDAYS.map((day) => {
                     const entry = hours.days[day];
                     if (!entry) return null;
-                    return <div key={day}><dt>{day}</dt><dd>{entry.closed ? 'Closed · مغلق' : entry.intervals.map(({ opens, closes }) => `${opens}–${closes}`).join(', ')}</dd></div>;
+                    return <div key={day}><dt>{day}</dt><dd>{entry.closed ? <AdminLabel value={"Closed · مغلق"} /> : entry.intervals.map(({ opens, closes }) => `${opens}–${closes}`).join(', ')}</dd></div>;
                   })}
                 </dl>
               </>
-            ) : <p>No branch-specific hours.</p>}
+            ) : <p><AdminLabel value={"No branch-specific hours."} /></p>}
           </section>
         );
       })}

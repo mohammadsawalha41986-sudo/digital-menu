@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 
@@ -49,11 +51,9 @@ export function InstallSabahButton({ installed }: { installed: boolean }) {
     return (
       <div className="install-sabah install-sabah--done">
         <p className="install-sabah__message">
-          <strong>Sabah El Lail menu is available.</strong>{' '}
+          <strong><AdminLabel value={"Sabah El Lail menu is available."} /></strong>{' '}
           {message ?? (
-            <>
-              Open <Link href="/m/SBH001">/m/SBH001</Link> to view the current published menu.
-            </>
+            <><AdminLabel value={"Open "} /><Link href="/m/SBH001">/m/SBH001</Link><AdminLabel value={" to view the current published menu."} /></>
           )}
         </p>
       </div>
@@ -64,12 +64,8 @@ export function InstallSabahButton({ installed }: { installed: boolean }) {
     <div className="install-sabah" data-state={state}>
       <div className="install-sabah__copy">
         <p className="install-sabah__title">
-          <strong>Try the Street Food template</strong> with a real demo restaurant
-        </p>
-        <p className="install-sabah__detail">
-          One click provisions Sabah El Lail — 11 categories, 25+ items with photography,
-          brand palette, logo, and WhatsApp ordering. Safe to re-run; nothing else is touched.
-        </p>
+          <strong><AdminLabel value={"Try the Street Food template"} /></strong><AdminLabel value={" with a real demo restaurant"} /></p>
+        <p className="install-sabah__detail"><AdminLabel value={"One click provisions Sabah El Lail — 11 categories, 25+ items with photography, brand palette, logo, and WhatsApp ordering. Safe to re-run; nothing else is touched."} /></p>
       </div>
       <button
         type="button"
@@ -77,7 +73,7 @@ export function InstallSabahButton({ installed }: { installed: boolean }) {
         onClick={install}
         disabled={pending}
       >
-        {pending ? 'Installing…' : 'Install Sabah El Lail'}
+        {pending ? <AdminLabel value={"Installing…"} /> : <AdminLabel value={"Install Sabah El Lail"} />}
       </button>
       {state === 'error' && message ? (
         <p className="install-sabah__error">{message}</p>

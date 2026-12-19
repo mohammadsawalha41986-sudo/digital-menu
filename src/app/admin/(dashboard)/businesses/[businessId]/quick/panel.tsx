@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { useActionState } from 'react';
 import { ActionButton, ActionForm, TextField } from '../../../components';
 import type { ActionState } from '@/server/admin/actions';
@@ -37,18 +39,14 @@ function PriceField({
         className="admin__input quick__input"
         aria-label={`Price for ${label}`}
       />
-      <button type="submit" className="admin__button admin__button--secondary">
-        Set
-      </button>
+      <button type="submit" className="admin__button admin__button--secondary"><AdminLabel value={"Set"} /></button>
       {state.error ? (
         <span className="admin__message admin__message--error" role="alert">
           {state.error}
         </span>
       ) : null}
       {state.ok ? (
-        <span className="admin__hint" role="status">
-          Saved
-        </span>
+        <span className="admin__hint" role="status"><AdminLabel value={"Saved"} /></span>
       ) : null}
     </form>
   );
@@ -85,23 +83,21 @@ export function QuickPanel({
   return (
     <>
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Items</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"Items"} /></h2>
 
         <form method="get" className="admin__actions">
-          <input
+          <AdminAttributes><input
             name="q"
             defaultValue={search}
             placeholder="Find an item"
             className="admin__input quick__search"
             aria-label="Find an item"
-          />
-          <button type="submit" className="admin__button admin__button--secondary">
-            Find
-          </button>
+          /></AdminAttributes>
+          <button type="submit" className="admin__button admin__button--secondary"><AdminLabel value={"Find"} /></button>
         </form>
 
         {items.length === 0 ? (
-          <p className="admin__empty">No items match.</p>
+          <p className="admin__empty"><AdminLabel value={"No items match."} /></p>
         ) : (
           <ul className="quick__list">
             {items.map((item) => (
@@ -131,20 +127,20 @@ export function QuickPanel({
             ))}
           </ul>
         )}
-        <p className="admin__hint">Prices are in {currency}. Every change is recorded.</p>
+        <p className="admin__hint"><AdminLabel value={"Prices are in "} />{currency}<AdminLabel value={". Every change is recorded."} /></p>
       </section>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Offers</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"Offers"} /></h2>
         {offers.length === 0 ? (
-          <p className="admin__empty">No offers.</p>
+          <p className="admin__empty"><AdminLabel value={"No offers."} /></p>
         ) : (
           <ul className="quick__list">
             {offers.map((offer) => (
               <li key={offer.key} className="quick__row" data-quick-offer={offer.key}>
                 <span className="quick__name">
                   {offer.title}
-                  <span className="admin__hint">{offer.isActive ? ' live' : ' paused'}</span>
+                  <span className="admin__hint">{offer.isActive ? <AdminLabel value={" live"} /> : <AdminLabel value={" paused"} />}</span>
                 </span>
                 <ActionButton
                   action={toggleOffer.bind(null, businessId, offer.key)}
@@ -158,7 +154,7 @@ export function QuickPanel({
       </section>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Contact</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"Contact"} /></h2>
         <ActionForm action={saveContact} submitLabel="Save numbers">
           <TextField name="phone" label="Phone" defaultValue={contact.phone} dir="ltr" />
           <TextField name="whatsapp" label="WhatsApp" defaultValue={contact.whatsapp} dir="ltr" />

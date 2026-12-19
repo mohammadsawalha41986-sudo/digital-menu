@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { useState } from 'react';
 import { useActionState } from 'react';
 import { duplicateMenuAction } from '@/server/admin/structure-actions';
@@ -46,7 +48,7 @@ function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }
       }}
       aria-live="polite"
     >
-      {state === 'copied' ? 'Copied' : state === 'failed' ? 'Select and copy' : label}
+      {state === 'copied' ? <AdminLabel value={"Copied"} /> : state === 'failed' ? <AdminLabel value={"Select and copy"} /> : label}
     </button>
   );
 }
@@ -110,15 +112,11 @@ function EmbedBlock({ url, title }: { url: string; title: string }) {
   return (
     <div className="admin__embed">
       <div className="admin__embed-head">
-        <span className="admin__share-label">Embed on a website</span>
+        <span className="admin__share-label"><AdminLabel value={"Embed on a website"} /></span>
         <CopyButton value={snippet} label="Copy embed code" />
       </div>
       <textarea className="admin__embed-code" readOnly rows={8} value={snippet} spellCheck={false} />
-      <p className="admin__hint">
-        Paste into any page — WordPress (a Custom HTML block), Shopify, Webflow, or plain HTML. The
-        frame reports its own height, so the menu grows with its content instead of scrolling inside
-        a box.
-      </p>
+      <p className="admin__hint"><AdminLabel value={"Paste into any page — WordPress (a Custom HTML block), Shopify, Webflow, or plain HTML. The frame reports its own height, so the menu grows with its content instead of scrolling inside a box."} /></p>
     </div>
   );
 }
@@ -130,9 +128,7 @@ function DuplicateMenu({ businessId, menuId }: { businessId: string; menuId: str
     <form action={formAction} className="admin__share-actions">
       <input type="hidden" name="businessId" value={businessId} />
       <input type="hidden" name="menuId" value={menuId} />
-      <button type="submit" className="admin__button admin__button--secondary">
-        Duplicate menu
-      </button>
+      <button type="submit" className="admin__button admin__button--secondary"><AdminLabel value={"Duplicate menu"} /></button>
       {state.error ? (
         <span className="admin__message admin__message--error" role="alert">
           {state.error}
@@ -167,11 +163,8 @@ export function SharePanel({
   return (
     <>
       <section className="admin__panel">
-        <h2 className="admin__panel-title">The whole profile</h2>
-        <p className="admin__hint">
-          Every menu this business publishes, on one page. This address never changes — not when
-          prices change, not when the template changes — which is what makes a printed QR safe.
-        </p>
+        <h2 className="admin__panel-title"><AdminLabel value={"The whole profile"} /></h2>
+        <p className="admin__hint"><AdminLabel value={"Every menu this business publishes, on one page. This address never changes — not when prices change, not when the template changes — which is what makes a printed QR safe."} /></p>
 
         <ul className="admin__share-list">
           <LinkRow label="Public link" url={profileUrl} />
@@ -189,16 +182,11 @@ export function SharePanel({
       </section>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">One menu at a time</h2>
-        <p className="admin__hint">
-          Each menu has an address of its own: its own QR for its own table tent, its own link to
-          send, and its own embed for the page that should show that menu and nothing else.
-        </p>
+        <h2 className="admin__panel-title"><AdminLabel value={"One menu at a time"} /></h2>
+        <p className="admin__hint"><AdminLabel value={"Each menu has an address of its own: its own QR for its own table tent, its own link to send, and its own embed for the page that should show that menu and nothing else."} /></p>
 
         {menus.length === 0 ? (
-          <p className="admin__hint">
-            No menus yet. Create one from the Menus screen, then come back for its link.
-          </p>
+          <p className="admin__hint"><AdminLabel value={"No menus yet. Create one from the Menus screen, then come back for its link."} /></p>
         ) : (
           <ul className="admin__share-menus">
             {menus.map((menu) => {
@@ -212,11 +200,10 @@ export function SharePanel({
                       className="admin__link-state"
                       data-state={menu.published ? 'WORKING' : 'UNCHECKED'}
                     >
-                      {menu.published ? 'Published' : 'Not published'}
+                      {menu.published ? <AdminLabel value={"Published"} /> : <AdminLabel value={"Not published"} />}
                     </span>
                     <span className="admin__hint">
-                      {menu.categories} section{menu.categories === 1 ? '' : 's'} · {menu.items} item
-                      {menu.items === 1 ? '' : 's'}
+                      {menu.categories}<AdminLabel value={" section"} />{menu.categories === 1 ? '' : 's'} · {menu.items}<AdminLabel value={" item"} />{menu.items === 1 ? '' : 's'}
                     </span>
                   </div>
 
@@ -228,10 +215,7 @@ export function SharePanel({
                       <EmbedBlock url={`${base}/embed/${publicId}/menu/${menu.key}`} title={menu.title} />
                     </>
                   ) : (
-                    <p className="admin__hint">
-                      This menu has no published version yet, so its link would show nothing.
-                      Publish it from the Menus screen first.
-                    </p>
+                    <p className="admin__hint"><AdminLabel value={"This menu has no published version yet, so its link would show nothing. Publish it from the Menus screen first."} /></p>
                   )}
 
                   <DuplicateMenu businessId={businessId} menuId={menu.id} />

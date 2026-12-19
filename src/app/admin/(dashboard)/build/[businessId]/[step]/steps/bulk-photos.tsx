@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useEffect, useRef, useState } from 'react';
@@ -126,12 +128,9 @@ export function BulkPhotos({
   return (
     <section className="build__card bulk-photos" data-bulk-photos>
       <h2 className="build__step-title"><AdminText ar={"رفع كل الصور مرة واحدة"} en={"All photos at once"} both={"رفع كل الصور مرة واحدة · All photos at once"} /></h2>
-      <p className="admin__hint">
-        اختر كل صور الأطباق معاً. سمِّ كل صورة باسم الطبق (مثل «كرواسون زبدة.jpg») أو برقمه (مثل
-        BK-010.jpg) وسنضعها على طبقها تلقائياً. تُصغَّر الصور وتتحول إلى WebP قبل الرفع.
-      </p>
+      <p className="admin__hint"><AdminLabel value={"اختر كل صور الأطباق معاً. سمِّ كل صورة باسم الطبق (مثل «كرواسون زبدة.jpg») أو برقمه (مثل BK-010.jpg) وسنضعها على طبقها تلقائياً. تُصغَّر الصور وتتحول إلى WebP قبل الرفع."} /></p>
 
-      <input
+      <AdminAttributes><input
         ref={input}
         type="file"
         multiple
@@ -140,13 +139,12 @@ export function BulkPhotos({
         aria-label="اختر الصور · Choose photos"
         onChange={(event) => choose(event.target.files)}
         disabled={running}
-      />
+      /></AdminAttributes>
 
       {rows.length > 0 ? (
         <>
           <p className="admin__hint" role="status" data-bulk-summary>
-            {rows.length} صورة · {matched} عُرف طبقها
-            {rows.length - matched > 0 ? ` · ${rows.length - matched} اختر طبقها أو تُحفظ في المكتبة` : ''}
+            {rows.length}<AdminLabel value={" صورة · "} />{matched}<AdminLabel value={" عُرف طبقها"} />{rows.length - matched > 0 ? ` · ${rows.length - matched} اختر طبقها أو تُحفظ في المكتبة` : ''}
             {done > 0 ? ` · رُفع ${done}` : ''}
             {failed > 0 ? ` · فشل ${failed}` : ''}
           </p>
@@ -155,7 +153,7 @@ export function BulkPhotos({
             {rows.map((row) => (
               <li key={row.id} className="bulk-photos__row" data-bulk-row={row.file.name} data-status={row.status}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={row.preview} alt="" className="bulk-photos__thumb" />
+                <AdminAttributes><img src={row.preview} alt="" className="bulk-photos__thumb" /></AdminAttributes>
                 <div className="bulk-photos__meta">
                   <span className="bulk-photos__name" dir="auto">
                     {row.file.name}
@@ -173,15 +171,15 @@ export function BulkPhotos({
                   {dishes.map((dish) => (
                     <option key={dish.code} value={dish.code}>
                       {dish.nameAr}
-                      {dish.hasPhoto ? ' (له صورة — ستُستبدل)' : ''}
+                      {dish.hasPhoto ? <AdminLabel value={" (له صورة — ستُستبدل)"} /> : ''}
                     </option>
                   ))}
                 </select>
                 <span className="bulk-photos__status" aria-live="polite">
                   {row.status === 'done'
-                    ? '✓ تم'
+                    ? <AdminLabel value={"✓ تم"} />
                     : row.status === 'sending'
-                      ? 'جارٍ الرفع…'
+                      ? <AdminLabel value={"جارٍ الرفع…"} />
                       : row.status === 'failed'
                         ? `✕ ${row.error ?? 'فشل'}`
                         : ''}
@@ -207,9 +205,7 @@ export function BulkPhotos({
                 setRows([]);
                 if (input.current) input.current.value = '';
               }}
-            >
-              مسح القائمة · Clear
-            </button>
+            ><AdminLabel value={"مسح القائمة · Clear"} /></button>
           </div>
         </>
       ) : null}

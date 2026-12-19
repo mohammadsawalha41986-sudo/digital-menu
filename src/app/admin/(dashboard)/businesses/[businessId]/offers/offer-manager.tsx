@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useState } from 'react';
@@ -54,22 +56,22 @@ export function OfferManager({
     <>
       <section className="admin__panel">
         <header className="admin__panel-head"><h2 className="admin__panel-title"><AdminText ar={"العروض الحالية"} en={"Current offers"} both={"العروض الحالية · Current offers"} /></h2>
-          <button type="button" className="admin__button" onClick={() => { setEditing(null); setImageChoice('keep'); document.getElementById('offer-editor')?.scrollIntoView(); }}>إضافة عرض</button>
+          <button type="button" className="admin__button" onClick={() => { setEditing(null); setImageChoice('keep'); document.getElementById('offer-editor')?.scrollIntoView(); }}><AdminLabel value={"إضافة عرض"} /></button>
         </header>
         {offers.length === 0 ? (
-          <p className="admin__empty">No offers yet.</p>
+          <p className="admin__empty"><AdminLabel value={"No offers yet."} /></p>
         ) : (
           <div className="admin__table-scroll">
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th scope="col">Key</th>
-                  <th scope="col">Title</th>
-                  <th scope="col">State</th>
-                  <th scope="col">Placement</th>
-                  <th scope="col">Window</th>
-                  <th scope="col" className="admin__numeric">Price ({currency})</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col"><AdminLabel value={"Key"} /></th>
+                  <th scope="col"><AdminLabel value={"Title"} /></th>
+                  <th scope="col"><AdminLabel value={"State"} /></th>
+                  <th scope="col"><AdminLabel value={"Placement"} /></th>
+                  <th scope="col"><AdminLabel value={"Window"} /></th>
+                  <th scope="col" className="admin__numeric"><AdminLabel value={"Price ("} />{currency})</th>
+                  <th scope="col"><AdminLabel value={"Actions"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -87,8 +89,8 @@ export function OfferManager({
                     </td>
                     <td className="admin__numeric">{offer.offerPrice ?? '—'}</td>
                     <td>
-                      <button type="button" className="admin__button admin__button--secondary admin__button--small" onClick={() => { setEditing(offer.id); setImageChoice('keep'); document.getElementById('offer-editor')?.scrollIntoView(); }}>تعديل</button>
-                      <a className="admin__button admin__button--secondary admin__button--small" href={`/admin/preview/${businessId}?draft=1&campaign=${encodeURIComponent(offer.key)}`} target="_blank" rel="noopener noreferrer">معاينة العرض</a>
+                      <button type="button" className="admin__button admin__button--secondary admin__button--small" onClick={() => { setEditing(offer.id); setImageChoice('keep'); document.getElementById('offer-editor')?.scrollIntoView(); }}><AdminLabel value={"تعديل"} /></button>
+                      <a className="admin__button admin__button--secondary admin__button--small" href={`/admin/preview/${businessId}?draft=1&campaign=${encodeURIComponent(offer.key)}`} target="_blank" rel="noopener noreferrer"><AdminLabel value={"معاينة العرض"} /></a>
                       <ActionButton
                         action={deleteOffer.bind(null, businessId, offer.id, publicId)}
                         label="Remove"
@@ -105,15 +107,11 @@ export function OfferManager({
       </section>
 
       <section className="admin__panel" id="offer-editor">
-        <h2 className="admin__panel-title">{current ? "تعديل " + current.titleAr : "إنشاء عرض جديد"} · Create or update an offer</h2>
-        <p className="admin__hint">
-          Reusing a key updates that offer. Times are read in the timezone below, not the
-          server&rsquo;s. لإعداد عرض جديد قبل تفعيله، احفظه دون تحديد Enabled ثم افتح معاينة العرض.
-          تعديل عرض مفعّل يحفظ محتواه مباشرة، ولا تنشره قبل مراجعة التعديلات.
-        </p>
+        <h2 className="admin__panel-title">{current ? "تعديل " + current.titleAr : <AdminLabel value={"إنشاء عرض جديد"} />}<AdminLabel value={" · Create or update an offer"} /></h2>
+        <p className="admin__hint"><AdminLabel value={"Reusing a key updates that offer. Times are read in the timezone below, not the server’s. لإعداد عرض جديد قبل تفعيله، احفظه دون تحديد Enabled ثم افتح معاينة العرض. تعديل عرض مفعّل يحفظ محتواه مباشرة، ولا تنشره قبل مراجعة التعديلات."} /></p>
         <ActionForm key={current?.id ?? "new"} action={upsertOffer} submitLabel="Save offer · حفظ العرض" keepValues>
           <div className="admin__grid">
-            {current ? <label className="admin__field">المعرف <input type="hidden" name="key" value={current.key} /><code>{current.key}</code></label> : <TextField name="key" label="Key" hint="e.g. ramadan-set" required />}
+            {current ? <label className="admin__field"><AdminLabel value={"المعرف "} /><input type="hidden" name="key" value={current.key} /><code>{current.key}</code></label> : <TextField name="key" label="Key" hint="e.g. ramadan-set" required />}
             <TextField name="titleAr" label="Title (Arabic)" dir="rtl" defaultValue={current?.titleAr ?? ""} required />
             <TextField name="titleEn" label="Title (English)" defaultValue={current?.titleEn ?? ""} />
             <SelectField
@@ -135,14 +133,13 @@ export function OfferManager({
           </div>
 
           <div className="noriva-studio__promotions" dir="rtl">
-            <label className="admin__field">صورة العرض من مكتبة المطعم
-              <select className="admin__select" name="imageMediaId" value={imageChoice} onChange={e=>setImageChoice(e.target.value)}>
-                <option value="keep">الإبقاء على الصورة الحالية</option><option value="remove">بدون صورة</option>
+            <label className="admin__field"><AdminLabel value={"صورة العرض من مكتبة المطعم"} /><select className="admin__select" name="imageMediaId" value={imageChoice} onChange={e=>setImageChoice(e.target.value)}>
+                <option value="keep"><AdminLabel value={"الإبقاء على الصورة الحالية"} /></option><option value="remove"><AdminLabel value={"بدون صورة"} /></option>
                 {media.map(image=><option key={image.id} value={image.id}>{image.label}</option>)}
               </select>
             </label>
             {selectedImage && <img src={selectedImage.url} alt={selectedImage.label} style={{ maxWidth: '24rem', width: '100%', maxHeight: '13rem', objectFit: 'contain' }} />}
-            <a href={'/admin/businesses/' + businessId + '/media'}>إدارة صور المطعم الأصلية</a>
+            <a href={'/admin/businesses/' + businessId + '/media'}><AdminLabel value={"إدارة صور المطعم الأصلية"} /></a>
           </div>
           <div className="admin__grid">
             <TextField name="originalPrice" defaultValue={current?.originalPrice ?? ""} label={`Original price (${currency})`} />

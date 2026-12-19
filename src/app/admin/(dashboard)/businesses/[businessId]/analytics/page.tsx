@@ -1,4 +1,6 @@
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -49,14 +51,11 @@ export default async function AnalyticsPage({
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"الإحصائيات"} en={"Analytics"} both={"Analytics"} /></h1>
-          <p className="admin__subtitle">
-            Counts of recorded events. No personal data is stored — visitors are counted with a
-            salted hash that rotates daily and cannot be reversed or linked across businesses.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"Counts of recorded events. No personal data is stored — visitors are counted with a salted hash that rotates daily and cannot be reversed or linked across businesses."} /></p>
         </div>
       </header>
 
-      <nav className="admin__actions" aria-label="Time range">
+      <AdminAttributes><nav className="admin__actions" aria-label="Time range">
         {TIME_RANGES.map((option) => (
           <Link
             key={option.value}
@@ -66,7 +65,7 @@ export default async function AnalyticsPage({
             {option.label}
           </Link>
         ))}
-      </nav>
+      </nav></AdminAttributes>
 
       <section className="admin__panel" aria-labelledby="order-performance">
         <h2 id="order-performance"><AdminText ar={"الطلبات المؤكدة"} en={"Confirmed orders"} both={"Confirmed orders · الطلبات المؤكدة"} /></h2>
@@ -82,8 +81,8 @@ export default async function AnalyticsPage({
         </div>
         {orders.currencies.length > 0 ? (
           <table className="admin__table">
-            <caption>Confirmed order value by currency</caption>
-            <thead><tr><th scope="col">Currency</th><th scope="col">Total</th><th scope="col">Average order</th></tr></thead>
+            <caption><AdminLabel value={"Confirmed order value by currency"} /></caption>
+            <thead><tr><th scope="col"><AdminLabel value={"Currency"} /></th><th scope="col"><AdminLabel value={"Total"} /></th><th scope="col"><AdminLabel value={"Average order"} /></th></tr></thead>
             <tbody>
               {orders.currencies.map(({ currency, totalMinor, averageMinor }) => (
                 <tr key={currency}>
@@ -101,9 +100,7 @@ export default async function AnalyticsPage({
       {/* Internal-only Menu Engineering Matrix (§13): NEVER exported to ad networks */}
       <section className="admin__panel" aria-labelledby="menu-engineering-title" data-menu-engineering="">
         <h2 id="menu-engineering-title" className="admin__panel-title"><AdminText ar={"هندسة المنيو الداخلية"} en={"Internal Menu Engineering (Stars / Plowhorses / Puzzles / Dogs)"} both={"هندسة المنيو الداخلية · Internal Menu Engineering (Stars / Plowhorses / Puzzles / Dogs)"} /></h2>
-        <p className="admin__hint">
-          تصنيف داخلي بحت بناءً على التكلفة الفعلية وهامش المساهمة والطلب الداخلي — لا يُرسل أبداً إلى منصات الإعلانات.
-        </p>
+        <p className="admin__hint"><AdminLabel value={"تصنيف داخلي بحت بناءً على التكلفة الفعلية وهامش المساهمة والطلب الداخلي — لا يُرسل أبداً إلى منصات الإعلانات."} /></p>
         <div className="admin__cards">
           <Metric label="⭐ Stars · نجوم المنيو" value={engineering.report.summary.stars} />
           <Metric label="🐎 Plowhorses · عالية الطلب" value={engineering.report.summary.plowhorses} />
@@ -116,12 +113,12 @@ export default async function AnalyticsPage({
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th>الصنف</th>
-                  <th>القسم</th>
-                  <th>السعر</th>
-                  <th>هامش المساهمة</th>
-                  <th>التصنيف</th>
-                  <th>التوصية التشغيلية</th>
+                  <th><AdminLabel value={"الصنف"} /></th>
+                  <th><AdminLabel value={"القسم"} /></th>
+                  <th><AdminLabel value={"السعر"} /></th>
+                  <th><AdminLabel value={"هامش المساهمة"} /></th>
+                  <th><AdminLabel value={"التصنيف"} /></th>
+                  <th><AdminLabel value={"التوصية التشغيلية"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -146,27 +143,22 @@ export default async function AnalyticsPage({
             </table>
           </div>
         ) : (
-          <p className="admin__hint" style={{ marginTop: '0.5rem' }}>
-            لتفعيل التصنيف التلقائي، أدخل التكلفة الفعلية للأصناف من صفحة تسعير القنوات عند توفر طلبات أو مشاهدات فعلية خلال الفترة.
-          </p>
+          <p className="admin__hint" style={{ marginTop: '0.5rem' }}><AdminLabel value={"لتفعيل التصنيف التلقائي، أدخل التكلفة الفعلية للأصناف من صفحة تسعير القنوات عند توفر طلبات أو مشاهدات فعلية خلال الفترة."} /></p>
         )}
       </section>
 
       {report.empty ? (
         <section className="admin__panel">
-          <p className="admin__empty">
-            Nothing recorded in this period. Figures appear here once the profile is visited —
-            they are never estimated.
-          </p>
+          <p className="admin__empty"><AdminLabel value={"Nothing recorded in this period. Figures appear here once the profile is visited — they are never estimated."} /></p>
         </section>
       ) : (
         <>
-          <section className="admin__cards" aria-label="Overview">
+          <AdminAttributes><section className="admin__cards" aria-label="Overview">
             <Metric label="Profile views" value={report.profileViews} />
             <Metric label="Unique visitors (daily)" value={report.uniqueVisitors} />
             <Metric label="QR scans" value={report.qrScans} />
             <Metric label="Total events" value={report.totalEvents} />
-          </section>
+          </section></AdminAttributes>
 
           <div className="admin__cards">
             <Breakdown title="Events" rows={report.byEventType.map((r) => ({ key: r.eventType, count: r.count }))} />
@@ -195,7 +187,7 @@ function Breakdown({ title, rows }: { title: string; rows: { key: string; count:
     <div className="admin__panel">
       <h2 className="admin__panel-title">{title}</h2>
       {rows.length === 0 ? (
-        <p className="admin__empty">Nothing recorded.</p>
+        <p className="admin__empty"><AdminLabel value={"Nothing recorded."} /></p>
       ) : (
         <table className="admin__table">
           <tbody>

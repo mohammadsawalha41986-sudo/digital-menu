@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -51,10 +53,7 @@ export default async function SectionsPage({ params }: { params: Promise<{ busin
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"إدارة الأقسام"} en={"Category management"} both={"إدارة الأقسام · Category management"} /></h1>
-          <p className="admin__subtitle">
-            اختر طريقة عرض كل قسم في المنيو. «تلقائي» يرتّب الأطباق حسب عددها ليملأ العرض بدون
-            فراغات. Choose how each section shows its dishes; Auto fills the row whatever the count.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"اختر طريقة عرض كل قسم في المنيو. «تلقائي» يرتّب الأطباق حسب عددها ليملأ العرض بدون فراغات. Choose how each section shows its dishes; Auto fills the row whatever the count."} /></p>
         </div>
         <div className="admin__actions">
           <a
@@ -89,7 +88,7 @@ export default async function SectionsPage({ params }: { params: Promise<{ busin
       <h2><AdminText ar={"شكل الأقسام"} en={"Section layouts"} both={"شكل الأقسام · Section layouts"} /></h2>
       {sections.length === 0 ? (
         <section className="admin__panel">
-          <p className="admin__empty">Add sections to the menu first.</p>
+          <p className="admin__empty"><AdminLabel value={"Add sections to the menu first."} /></p>
         </section>
       ) : (
         <SectionsForm

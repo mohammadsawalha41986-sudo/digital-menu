@@ -1,4 +1,6 @@
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -104,14 +106,8 @@ export default async function UpsellPage({ params, searchParams }: {
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"اقتراحات البيع"} en={"Upsell"} both={"اقتراحات البيع · Upsell"} /></h1>
-          <p className="admin__subtitle">
-            Choose up to {MAX_PAIRINGS} dishes to suggest with each dish, and mark what is new. The
-            menu suggests them when a customer opens a dish and in the cart.
-          </p>
-          <p className="admin__hint">
-            بدون اختيارات يقترح المنيو تلقائياً حسب نوع القسم: الرئيسي يقترح مشروباً وجانبياً وحلى، والجانبي يقترح مشروباً
-            وحلى. · With no picks, the menu suggests by section type: a main suggests a drink, a side and a dessert.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"Choose up to "} />{MAX_PAIRINGS}<AdminLabel value={" dishes to suggest with each dish, and mark what is new. The menu suggests them when a customer opens a dish and in the cart."} /></p>
+          <p className="admin__hint"><AdminLabel value={"بدون اختيارات يقترح المنيو تلقائياً حسب نوع القسم: الرئيسي يقترح مشروباً وجانبياً وحلى، والجانبي يقترح مشروباً وحلى. · With no picks, the menu suggests by section type: a main suggests a drink, a side and a dessert."} /></p>
         </div>
       </header>
 
@@ -121,24 +117,22 @@ export default async function UpsellPage({ params, searchParams }: {
       />
 
       <section className="admin__panel">
-        <form method="get" className="admin__actions" aria-label="Filter suggestions">
-          <label>بحث الأصناف · Search dishes
-            <input type="search" className="admin__input" name="q" defaultValue={term} maxLength={160} />
+        <AdminAttributes><form method="get" className="admin__actions" aria-label="Filter suggestions">
+          <label><AdminLabel value={"بحث الأصناف · Search dishes"} /><input type="search" className="admin__input" name="q" defaultValue={term} maxLength={160} />
           </label>
-          <label>المنيو · Menu
-            <select className="admin__select" name="menu" defaultValue={menuFilter}>
+          <label><AdminLabel value={"المنيو · Menu"} /><select className="admin__select" name="menu" defaultValue={menuFilter}>
               <option value=""><AdminText ar={"الكل"} en={"All"} both={"الكل · All"} /></option>
               {business.menus.map((menu) => <option key={menu.key} value={menu.key}>{menu.titleAr}</option>)}
             </select>
           </label>
           <button className="admin__button" type="submit"><AdminText ar={"بحث"} en={"Search"} both={"بحث · Search"} /></button>
           <Link className="admin__button admin__button--secondary" href={`/admin/businesses/${business.id}/upsell`}><AdminText ar={"مسح"} en={"Clear"} both={"مسح · Clear"} /></Link>
-        </form>
-        <p className="admin__hint" data-upsell-result-count={matches.length}>{matches.length} أصناف · Dishes</p>
+        </form></AdminAttributes>
+        <p className="admin__hint" data-upsell-result-count={matches.length}>{matches.length}<AdminLabel value={" أصناف · Dishes"} /></p>
       </section>
       {options.length === 0 ? (
         <section className="admin__panel">
-          <p className="admin__empty">Add dishes to the menu first.</p>
+          <p className="admin__empty"><AdminLabel value={"Add dishes to the menu first."} /></p>
         </section>
       ) : (
         visibleCategories.length === 0 ? (
@@ -166,11 +160,11 @@ export default async function UpsellPage({ params, searchParams }: {
           ))
       )}
       {pageCount > 1 ? (
-        <nav className="admin__actions" aria-label="Suggestion pages">
+        <AdminAttributes><nav className="admin__actions" aria-label="Suggestion pages">
           {page > 1 ? <Link className="admin__button admin__button--secondary" href={pageHref(page - 1)}><AdminText ar={"السابق"} en={"Previous"} both={"السابق · Previous"} /></Link> : null}
           <span aria-current="page">{page} / {pageCount}</span>
           {page < pageCount ? <Link className="admin__button admin__button--secondary" href={pageHref(page + 1)}><AdminText ar={"التالي"} en={"Next"} both={"التالي · Next"} /></Link> : null}
-        </nav>
+        </nav></AdminAttributes>
       ) : null}
     </>
   );

@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import { prisma } from '@/server/db/client';
 import { notFound } from 'next/navigation';
@@ -58,10 +60,7 @@ export default async function MediaPage({
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"مكتبة الصور"} en={"Media Library"} both={"مكتبة الصور · Media Library"} /></h1>
-          <p className="admin__subtitle">
-            Upload once, assign anywhere. Alt text is authored per language and never
-            generated from a filename.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"Upload once, assign anywhere. Alt text is authored per language and never generated from a filename."} /></p>
         </div>
       </header>
 
@@ -69,19 +68,17 @@ export default async function MediaPage({
 
       {missingImages.length > 0 ? (
         <section className="admin__panel" aria-labelledby="items-without-cover">
-          <h2 id="items-without-cover">أصناف بلا صورة رئيسية · Items without a cover image ({missingImages.length})</h2>
+          <h2 id="items-without-cover"><AdminLabel value={"أصناف بلا صورة رئيسية · Items without a cover image ("} />{missingImages.length})</h2>
           {roleAtLeast(context.role, 'EDITOR') && media.length > 0 ? (
             <ActionForm action={assignMediaAction.bind(null, business.id, business.publicId)} submitLabel="Assign cover image">
               <input type="hidden" name="targetType" value="item" />
-              <label className="admin__field">الصنف · Item without cover image
-                <select className="admin__select" name="targetKey" required defaultValue="">
-                  <option value="" disabled>Choose an item</option>
+              <label className="admin__field"><AdminLabel value={"الصنف · Item without cover image"} /><select className="admin__select" name="targetKey" required defaultValue="">
+                  <option value="" disabled><AdminLabel value={"Choose an item"} /></option>
                   {missingImages.map((item) => <option key={item.id} value={item.itemCode}>{item.nameAr} · {item.itemCode}</option>)}
                 </select>
               </label>
-              <label className="admin__field">الصورة · Library image
-                <select className="admin__select" name="mediaId" required defaultValue="">
-                  <option value="" disabled>Choose an image</option>
+              <label className="admin__field"><AdminLabel value={"الصورة · Library image"} /><select className="admin__select" name="mediaId" required defaultValue="">
+                  <option value="" disabled><AdminLabel value={"Choose an image"} /></option>
                   {media.map((entry) => <option key={entry.id} value={entry.id}>{entry.altAr || entry.altEn || entry.originalName || entry.sourceUrl || entry.id}</option>)}
                 </select>
               </label>

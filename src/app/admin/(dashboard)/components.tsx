@@ -1,6 +1,6 @@
 'use client';
 
-import { useAdminLocale } from '../locale';
+import { useAdminLocale, AdminLabel } from '../locale';
 import { startTransition, useActionState, useId } from 'react';
 import { useFormStatus } from 'react-dom';
 import type { ReactNode } from 'react';
@@ -50,12 +50,12 @@ export function ActionForm({
     >
       {state.error ? (
         <p className="admin__message admin__message--error" role="alert">
-          {state.error}
+          <AdminLabel value={state.error} />
         </p>
       ) : null}
       {state.ok && state.message ? (
         <p className="admin__message admin__message--ok" role="status">
-          {state.message}
+          <AdminLabel value={state.message} />
         </p>
       ) : null}
 
@@ -82,6 +82,7 @@ export function ActionButton({
   variant?: 'primary' | 'secondary' | 'danger';
   confirm?: string;
 }) {
+  const { t } = useAdminLocale();
   const [state, formAction] = useActionState<ActionState, FormData>(async () => action(), {});
 
   const className =
@@ -97,18 +98,18 @@ export function ActionButton({
       className="admin__actions"
       onSubmit={(event) => {
         // Destructive actions ask first; the server still re-checks authority.
-        if (confirm && !window.confirm(confirm)) event.preventDefault();
+        if (confirm && !window.confirm(t(confirm))) event.preventDefault();
       }}
     >
       <SubmitButton label={label} pendingLabel={pendingLabel} className={className} />
       {state.error ? (
         <span className="admin__message admin__message--error" role="alert">
-          {state.error}
+          <AdminLabel value={state.error} />
         </span>
       ) : null}
       {state.ok && state.message ? (
         <span className="admin__message admin__message--ok" role="status">
-          {state.message}
+          <AdminLabel value={state.message} />
         </span>
       ) : null}
     </form>

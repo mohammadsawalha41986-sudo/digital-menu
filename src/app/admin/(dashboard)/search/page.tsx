@@ -1,4 +1,6 @@
 
+import { AdminAttributes } from '@/app/admin/locale';
+
 import { AdminLabel } from '@/app/admin/locale';
 import Link from 'next/link';
 import { requireUser } from '@/server/auth/current-user';
@@ -40,41 +42,37 @@ export default async function SearchPage({
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminLabel value={"Search"} /></h1>
-          <p className="admin__subtitle">
-            Businesses, branches, menus, categories, items, offers and files.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"Businesses, branches, menus, categories, items, offers and files."} /></p>
         </div>
       </header>
 
       <section className="admin__panel">
         <form method="get" className="admin__actions">
-          <input
+          <AdminAttributes><input
             name="q"
             defaultValue={term}
             className="admin__input quick__search"
             placeholder="Chicken burger, DEM001, breakfast…"
             aria-label="Search"
             autoFocus
-          />
-          <button type="submit" className="admin__button">
-            Search
-          </button>
+          /></AdminAttributes>
+          <button type="submit" className="admin__button"><AdminLabel value={"Search"} /></button>
         </form>
 
         {term.trim().length > 0 && term.trim().length < 2 ? (
-          <p className="admin__hint">Type at least two characters.</p>
+          <p className="admin__hint"><AdminLabel value={"Type at least two characters."} /></p>
         ) : null}
       </section>
 
       {term.trim().length >= 2 ? (
         <section className="admin__panel">
           <h2 className="admin__panel-title">
-            {hits.length} result{hits.length === 1 ? '' : 's'}
-            {truncated ? ' (showing the first 60)' : ''}
+            {hits.length}<AdminLabel value={" result"} />{hits.length === 1 ? '' : 's'}
+            {truncated ? <AdminLabel value={" (showing the first 60)"} /> : ''}
           </h2>
 
           {hits.length === 0 ? (
-            <p className="admin__empty">Nothing matched “{term}”.</p>
+            <p className="admin__empty"><AdminLabel value={"Nothing matched “"} />{term}”.</p>
           ) : (
             <ul className="admin__findings">
               {hits.map((result) => (

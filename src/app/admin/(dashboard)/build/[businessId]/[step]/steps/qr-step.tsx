@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { useState } from 'react';
 
 /**
@@ -28,17 +30,14 @@ export function QrStep({
 
   return (
     <div className="build__card">
-      <h2 className="build__step-title">Your menu’s permanent address</h2>
-      <p className="build__lede">
-        Print this code once. Changing your prices, photos, style or brand never changes where it
-        points.
-      </p>
+      <h2 className="build__step-title"><AdminLabel value={"Your menu’s permanent address"} /></h2>
+      <p className="build__lede"><AdminLabel value={"Print this code once. Changing your prices, photos, style or brand never changes where it points."} /></p>
 
       <div className="build__qr">
         <div className="build__qr-art" dangerouslySetInnerHTML={{ __html: qrSvg }} />
 
         <div className="build__qr-details">
-          <p className="admin__label">Public link</p>
+          <p className="admin__label"><AdminLabel value={"Public link"} /></p>
           <p className="build__url">
             <code>{publicUrl}</code>
           </p>
@@ -58,25 +57,18 @@ export function QrStep({
                 }
               }}
             >
-              {copied ? 'Copied' : 'Copy link'}
+              {copied ? <AdminLabel value={"Copied"} /> : <AdminLabel value={"Copy link"} />}
             </button>
 
-            <a className="admin__button admin__button--secondary" href={`${downloadBase}?artwork=plain&format=svg`}>
-              Download QR (SVG)
-            </a>
-            <a className="admin__button admin__button--secondary" href={`${downloadBase}?artwork=plain&format=png`}>
-              Download QR (PNG)
-            </a>
+            <a className="admin__button admin__button--secondary" href={`${downloadBase}?artwork=plain&format=svg`}><AdminLabel value={"Download QR (SVG)"} /></a>
+            <a className="admin__button admin__button--secondary" href={`${downloadBase}?artwork=plain&format=png`}><AdminLabel value={"Download QR (PNG)"} /></a>
           </div>
 
           {published ? (
-            <p className="admin__message admin__message--ok" role="status">
-              This link is live. <a href={publicPath} target="_blank" rel="noreferrer">Open it</a>.
+            <p className="admin__message admin__message--ok" role="status"><AdminLabel value={"This link is live. "} /><a href={publicPath} target="_blank" rel="noreferrer"><AdminLabel value={"Open it"} /></a>.
             </p>
           ) : (
-            <p className="admin__hint">
-              The address is reserved and will not change. It starts answering when you publish.
-            </p>
+            <p className="admin__hint"><AdminLabel value={"The address is reserved and will not change. It starts answering when you publish."} /></p>
           )}
         </div>
       </div>

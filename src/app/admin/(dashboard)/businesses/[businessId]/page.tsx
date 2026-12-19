@@ -1,5 +1,10 @@
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
+import { cookies } from 'next/headers';
+import { ADMIN_LOCALE_COOKIE, parseAdminLocale } from '@/i18n/admin';
+import { Utensils, Palette, Store, Megaphone, ChartNoAxesCombined, ArrowUpRight, PanelsTopLeft } from 'lucide-react';
 import { RestaurantLifecycle } from '../restaurant-lifecycle';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -22,6 +27,7 @@ export default async function BusinessPage({
   params: Promise<{ businessId: string }>;
 }) {
   const { businessId } = await params;
+  const locale = parseAdminLocale((await cookies()).get(ADMIN_LOCALE_COOKIE)?.value) ?? 'both';
   const user = await requireUser();
 
   // A business the user has no grant for is "not found", never "forbidden":
@@ -54,6 +60,7 @@ export default async function BusinessPage({
       title: 'المنيو · Menu',
       hint: 'Dishes, prices and photos.',
       links: [
+        { href: `${base}/manage`, label: 'إدارة الأصناف · Dish management', sub: 'Dishes, prices and photos.', primary: true },
         { href: `${build}/builder`, label: 'الأطباق والأسعار', sub: 'Dishes & prices', primary: true },
         { href: `${build}/images`, label: 'صور الأطباق', sub: 'Dish photos' },
         { href: `${base}/options`, label: 'الخيارات والإضافات', sub: 'Sizes, rice choice, extras, swaps' },
@@ -70,6 +77,10 @@ export default async function BusinessPage({
         { href: `${base}/design`, label: 'الشعار والألوان والخطوط', sub: `Design — ${variant.label}`, primary: true },
         { href: `${base}/banners`, label: 'البنرات والإعلانات', sub: 'Hero banners and creative assets' },
         { href: `${base}/sections`, label: 'شكل الأقسام', sub: 'Section layouts: each section its own look' },
+        { href: `${base}/brand`, label: 'الهوية · Brand', sub: 'Brand identity' },
+        { href: `${base}/template`, label: 'القالب · Template', sub: 'Photo layout' },
+        { href: `${base}/compare`, label: 'المعاينة والمقارنة · Preview & compare', sub: 'Live menu preview' },
+        { href: `${base}/studio`, label: 'استوديو المنيو · Menu Studio', sub: 'Edit content' },
       ],
     },
     {
@@ -78,7 +89,8 @@ export default async function BusinessPage({
       links: [
         { href: '#details', label: 'الاسم والتواصل', sub: 'Name, phone, WhatsApp, address' },
         { href: `${base}/hours`, label: 'أوقات العمل', sub: 'Opening hours' },
-        { href: `${base}/branches`, label: `الفروع (${business.branches.length})`, sub: 'Branches' },
+        { href: `${base}/branches`, label: 'الفروع · Branches', sub: 'Branches' },
+        { href: `${base}/delivery`, label: 'التوصيل · Delivery', sub: 'Delivery platforms and channels' },
       ],
     },
     {
@@ -107,7 +119,7 @@ export default async function BusinessPage({
     ...(isFoodBusinessType(business.type)
       ? [{ href: `${base}/channel-pricing`, label: 'تسعير قنوات البيع', sub: 'Channel settlement calculator' }]
       : []),
-    { href: `${base}/menus`, label: `Menus (${business.menus.length})`, sub: 'Several menus, versions' },
+    { href: `${base}/menus`, label: locale === 'both' ? `Menus (${business.menus.length})` : 'القوائم · Menus', sub: 'Several menus, versions' },
     { href: `${base}/offers`, label: 'العروض والحملات', sub: 'Campaigns, pop-up and banner content' },
     { href: `${base}/orders`, label: 'الطلبات', sub: 'Order management' },
     { href: `${base}/customers`, label: 'العملاء', sub: 'Customer workspace' },
@@ -120,72 +132,83 @@ export default async function BusinessPage({
     { href: `${base}/files`, label: 'Files', sub: 'PDFs and documents' },
   ];
 
+  // Every previous quick link remains available. The legacy advanced panel is
+  // expanded by default in an explicitly chosen language, with the same URLs.
+  const groupIcons = [Utensils, Palette, Store, PanelsTopLeft];
+  const advancedGroups = [
+    { title: 'العروض والتسويق · Growth', icon: Megaphone, keys: ['marketing','offers'] },
+    { title: 'تشغيل المطعم · Operations', icon: Store, keys: ['channels','channel-pricing','orders','customers','loyalty','quick'] },
+    { title: 'البيانات والمحتوى · Data & content', icon: ChartNoAxesCombined, keys: ['menus','review','health','history','media','files'] },
+  ];
   return (
     <>
       {user.role === 'SUPER_ADMIN' && <RestaurantLifecycle business={business} />}
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">{business.nameEn ?? business.nameAr}</h1>
+          <h1 className="admin__title"><AdminText ar={business.nameAr} en={business.nameEn ?? business.nameAr} /></h1>
           <p className="admin__subtitle">
-            {business.status === 'ACTIVE' ? 'منشور · Live' : 'غير منشور · Not published'} —{' '}
+            {business.status === 'ACTIVE' ? <AdminLabel value={"منشور · Live"} /> : <AdminLabel value={"غير منشور · Not published"} />} —{' '}
             <Link href={`/m/${business.publicId}`} target="_blank" rel="noreferrer">
               /m/{business.publicId}
-            </Link>{' '}
-            (permanent link, used by the QR code)
-          </p>
+            </Link>{' '}<AdminLabel value={"(permanent link, used by the QR code)"} /></p>
         </div>
         <Link href={`/m/${business.publicId}`} target="_blank" rel="noreferrer" className="admin__button"><AdminText ar={"عرض المنيو"} en={"View menu"} both={"عرض المنيو · View menu"} /></Link>
       </header>
 
       {business.publicId === ASAD_MENU_ID ? <AsadDraftsForm businessId={business.id} /> : null}
 
-      <section className="admin__cards" aria-label="Summary">
+      <AdminAttributes><section className="admin__cards" aria-label="Summary">
         <div className="admin__card">
           <span className="admin__metric">{itemCount}</span>
-          <span className="admin__metric-label">Dishes</span>
+          <span className="admin__metric-label"><AdminLabel value={"Dishes"} /></span>
         </div>
         <div className="admin__card">
           <span className="admin__metric">{business.branches.length}</span>
-          <span className="admin__metric-label">Branches</span>
+          <span className="admin__metric-label"><AdminLabel value={"Branches"} /></span>
         </div>
         <div className="admin__card">
-          <span className="admin__metric-label">Photo layout</span>
+          <span className="admin__metric-label"><AdminLabel value={"Photo layout"} /></span>
           <span>{variant.label}</span>
         </div>
-      </section>
+      </section></AdminAttributes>
 
       <section className="hub__next" aria-labelledby="next-step-title">
         <div>
           <h2 id="next-step-title" className="hub__next-title">
-            {next.title}
+            <AdminLabel value={next.title} />
           </h2>
-          <p className="admin__hint">{next.body}</p>
+          <p className="admin__hint"><AdminLabel value={next.body} /></p>
         </div>
         <Link href={nextHref} className="admin__button">
-          {next.action}
+          <AdminLabel value={next.action} />
         </Link>
       </section>
 
       <div className="hub">
-        {groups.map((group) => (
+        {groups.map((group, index) => { const Icon = groupIcons[index] ?? PanelsTopLeft; return (
           <section key={group.title} className="hub__group">
-            <h2 className="hub__title">{group.title}</h2>
-            <p className="admin__hint">{group.hint}</p>
+            <h2 className="hub__title"><Icon size={21} aria-hidden="true" /><AdminLabel value={group.title} /></h2>
+            <p className="admin__hint"><AdminLabel value={group.hint} /></p>
             <div className="hub__links">
               {group.links.map((link) => (
                 <HubTile key={link.href} link={link} />
               ))}
             </div>
           </section>
-        ))}
+        ); })}
       </div>
 
-      <details className="hub__advanced">
+      <details className="hub__advanced" open={locale !== 'both'}>
         <summary><AdminText ar={"أدوات متقدمة"} en={"More tools"} both={"أدوات متقدمة · More tools"} /></summary>
-        <div className="hub__links">
-          {advanced.map((link) => (
-            <HubTile key={link.href} link={link} />
-          ))}
+        <div className="hub hub--advanced">
+          {advancedGroups.map(({ title, icon: Icon, keys }) => {
+            const links = advanced.filter(link => keys.includes(link.href.split('/').at(-1) ?? ''));
+            if (!links.length) return null;
+            return <section className="hub__group" key={title}>
+              <h2 className="hub__title"><Icon size={21} aria-hidden="true" /><AdminLabel value={title} /></h2>
+              <div className="hub__links">{links.map(link => <HubTile key={link.href} link={link} />)}</div>
+            </section>;
+          })}
         </div>
       </details>
 
@@ -218,8 +241,9 @@ function HubTile({ link }: { link: HubLink }) {
       data-primary={link.primary ? '' : undefined}
       {...(link.newTab ? { target: '_blank', rel: 'noreferrer' } : {})}
     >
-      <span className="hub__tile-label">{link.label}</span>
-      <span className="hub__tile-sub">{link.sub}</span>
+      <span className="hub__tile-label"><AdminLabel value={link.label} /></span>
+      <span className="hub__tile-sub"><AdminLabel value={link.sub} /></span>
+      <ArrowUpRight size={16} aria-hidden="true" className="hub__tile-arrow" />
     </Link>
   );
 }

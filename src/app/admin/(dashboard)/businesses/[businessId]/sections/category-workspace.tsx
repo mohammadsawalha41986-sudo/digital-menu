@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useState, useTransition } from 'react';
@@ -55,11 +57,9 @@ export function CategoryWorkspace({ businessId, categories, images, create, reor
       </ActionForm>
     </details>}
     <div className="admin__grid">
-      <label className="admin__field">بحث الأقسام · Search categories
-        <input className="admin__input" type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+      <label className="admin__field"><AdminLabel value={"بحث الأقسام · Search categories"} /><input className="admin__input" type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
-      <label className="admin__field">الحالة · Visibility
-        <select className="admin__select" value={filter} onChange={(event) => setFilter(event.target.value)}>
+      <label className="admin__field"><AdminLabel value={"الحالة · Visibility"} /><select className="admin__select" value={filter} onChange={(event) => setFilter(event.target.value)}>
           <option value="all"><AdminText ar={"الكل"} en={"All"} both={"الكل · All"} /></option><option value="visible"><AdminText ar={"ظاهر"} en={"Visible"} both={"ظاهر · Visible"} /></option>
           <option value="hidden"><AdminText ar={"مخفي"} en={"Hidden"} both={"مخفي · Hidden"} /></option><option value="archived"><AdminText ar={"مؤرشف"} en={"Archived"} both={"مؤرشف · Archived"} /></option>
         </select>
@@ -82,10 +82,10 @@ export function CategoryWorkspace({ businessId, categories, images, create, reor
             {canEdit && <button type="button" className="admin__button admin__button--secondary" disabled={pending || index === categories.length - 1}
               onClick={() => place(category.id, index + 1)} aria-label={`تحريك لأسفل · Move down: ${category.nameAr}`}>↓</button>}
             <strong>{category.nameAr}{category.nameEn && ` · ${category.nameEn}`}</strong>
-            <span>{category.items.length} أصناف · Dishes</span>
+            <span>{category.items.length}<AdminLabel value={" أصناف · Dishes"} /></span>
             {!category.imageMediaId && !category.hasDishPhoto && <span className="admin__hint"><AdminText ar={"يحتاج إلى صورة"} en={"Image needed"} both={"يحتاج إلى صورة · Image needed"} /></span>}
             {parent && <span>{parent.nameAr} ›</span>}
-            <span>{category.archived ? 'مؤرشف · Archived' : category.isActive ? 'ظاهر · Visible' : 'مخفي · Hidden'}</span>
+            <span>{category.archived ? <AdminLabel value={"مؤرشف · Archived"} /> : category.isActive ? <AdminLabel value={"ظاهر · Visible"} /> : <AdminLabel value={"مخفي · Hidden"} />}</span>
           </div>
           {canEdit && <details>
             <summary><AdminText ar={"تعديل ومعاينة"} en={"Edit and preview"} both={"تعديل ومعاينة · Edit and preview"} /></summary>
@@ -97,8 +97,7 @@ export function CategoryWorkspace({ businessId, categories, images, create, reor
             </ActionForm>
             <ActionForm action={upload} submitLabel="رفع وتعيين الغلاف · Upload and assign cover">
               <input type="hidden" name="categoryId" value={category.id} />
-              <label className="admin__field">ملف الغلاف · Cover file
-                <input className="admin__input" name="file" type="file" required accept="image/jpeg,image/png,image/webp" />
+              <label className="admin__field"><AdminLabel value={"ملف الغلاف · Cover file"} /><input className="admin__input" name="file" type="file" required accept="image/jpeg,image/png,image/webp" />
               </label>
             </ActionForm>
           </details>}
@@ -132,11 +131,9 @@ function CategoryFields({ category, images, parents }: { category?: Category; im
     <div className="admin__grid">
       <TextField name="nameAr" label="الاسم بالعربية · Arabic name" defaultValue={category?.nameAr} required dir="rtl" />
       <TextField name="nameEn" label="الاسم بالإنجليزية · English name" defaultValue={category?.nameEn ?? ''} />
-      <label className="admin__field">الوصف بالعربية · Arabic description
-        <textarea className="admin__input" name="descriptionAr" dir="rtl" maxLength={1000} defaultValue={category?.descriptionAr ?? ''} />
+      <label className="admin__field"><AdminLabel value={"الوصف بالعربية · Arabic description"} /><textarea className="admin__input" name="descriptionAr" dir="rtl" maxLength={1000} defaultValue={category?.descriptionAr ?? ''} />
       </label>
-      <label className="admin__field">الوصف بالإنجليزية · English description
-        <textarea className="admin__input" name="descriptionEn" dir="ltr" maxLength={1000} defaultValue={category?.descriptionEn ?? ''} />
+      <label className="admin__field"><AdminLabel value={"الوصف بالإنجليزية · English description"} /><textarea className="admin__input" name="descriptionEn" dir="ltr" maxLength={1000} defaultValue={category?.descriptionEn ?? ''} />
       </label>
       <SelectField name="parentId" label="القسم الرئيسي · Parent category" defaultValue={category?.parentId ?? ''} options={[
         { value: '', label: 'قسم رئيسي · Main category' },
@@ -146,8 +143,7 @@ function CategoryFields({ category, images, parents }: { category?: Category; im
       <SelectField name="isActive" label="الظهور · Visibility" defaultValue={category?.isActive ? 'true' : 'false'} options={[
         { value: 'false', label: 'مخفي · Hidden' }, ...category?.archived ? [] : [{ value: 'true', label: 'ظاهر · Visible' }],
       ]} />
-      <label className="admin__field">صورة الغلاف · Cover image
-        <select className="admin__select" name="imageMediaId" value={coverId} onChange={(event) => setCoverId(event.target.value)}>
+      <label className="admin__field"><AdminLabel value={"صورة الغلاف · Cover image"} /><select className="admin__select" name="imageMediaId" value={coverId} onChange={(event) => setCoverId(event.target.value)}>
           <option value=""><AdminText ar={"صورة صنف تلقائيًا"} en={"Automatic dish photo"} both={"صورة صنف تلقائيًا · Automatic dish photo"} /></option>
           {images.map((image) => <option key={image.id} value={image.id}>{image.label}</option>)}
         </select>

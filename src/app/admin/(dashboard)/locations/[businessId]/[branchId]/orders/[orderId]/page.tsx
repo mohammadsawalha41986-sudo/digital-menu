@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/server/db/client';
@@ -33,11 +35,11 @@ export default async function OrderReceipt({ params }: { params: Promise<{ busin
   return <article className="admin__panel branch-order-receipt">
     <h1><AdminText ar={"إيصال الطلب"} en={"Order receipt"} both={"إيصال الطلب · Order receipt"} /></h1><p>{branch.nameAr} · {order.id}</p>
     <p>{order.createdAt.toISOString()} · {order.orderType} · {order.customerName} · {order.customerPhone}</p>
-    {order.tableNumber && <p>الطاولة · Table: {order.tableNumber}</p>}
+    {order.tableNumber && <p><AdminLabel value={"الطاولة · Table: "} />{order.tableNumber}</p>}
     {details?.address && <p>{details.address} {details.apartment}</p>}
     {point && <a href={mapLink(point)} rel="noreferrer"><AdminText ar={"موقع التوصيل"} en={"Delivery location"} both={"موقع التوصيل · Delivery location"} /></a>}
-    {details?.notes && <p>ملاحظات · Notes: {details.notes}</p>}
-    {details?.payment && <p>الدفع عند الاستلام · Payment on receipt: {details.payment === 'CASH' ? 'نقدًا · Cash' : 'بطاقة · Card'}</p>}
+    {details?.notes && <p><AdminLabel value={"ملاحظات · Notes: "} />{details.notes}</p>}
+    {details?.payment && <p><AdminLabel value={"الدفع عند الاستلام · Payment on receipt: "} />{details.payment === 'CASH' ? <AdminLabel value={"نقدًا · Cash"} /> : <AdminLabel value={"بطاقة · Card"} />}</p>}
     <table className="admin__table">
       <thead><tr><th><AdminText ar={"الصنف"} en={"Item"} both={"الصنف · Item"} /></th><th><AdminText ar={"الكمية"} en={"Quantity"} both={"الكمية · Quantity"} /></th><th><AdminText ar={"المبلغ"} en={"Amount"} both={"المبلغ · Amount"} /></th></tr></thead>
       <tbody>{order.items.map((item) => <tr key={item.id}><td>{item.nameAr}
@@ -49,11 +51,11 @@ export default async function OrderReceipt({ params }: { params: Promise<{ busin
         {item.notes && <p>{item.notes}</p>}
       </td><td>{item.quantity}</td><td>{money(item.lineTotalMinor)}</td></tr>)}</tbody>
     </table>
-    <p>الأصناف بعد الخصم · Items after discounts: {money(order.subtotalMinor)}</p>
-    {details?.discountMinor != null && <p>الخصومات · Discounts: {money(details.discountMinor)}</p>}
-    <p>التوصيل · Delivery: {money(order.deliveryFeeMinor)}</p>
-    {details?.taxMinor != null && <p>ضريبة مشمولة · Included tax: {money(details.taxMinor)}</p>}
-    <strong>الإجمالي · Total: {money(order.totalMinor)}</strong>
+    <p><AdminLabel value={"الأصناف بعد الخصم · Items after discounts: "} />{money(order.subtotalMinor)}</p>
+    {details?.discountMinor != null && <p><AdminLabel value={"الخصومات · Discounts: "} />{money(details.discountMinor)}</p>}
+    <p><AdminLabel value={"التوصيل · Delivery: "} />{money(order.deliveryFeeMinor)}</p>
+    {details?.taxMinor != null && <p><AdminLabel value={"ضريبة مشمولة · Included tax: "} />{money(details.taxMinor)}</p>}
+    <strong><AdminLabel value={"الإجمالي · Total: "} />{money(order.totalMinor)}</strong>
     <div className="admin__actions"><PrintOrder /></div>
     {history.length > 0 && <section className="branch-order-history">
       <h2><AdminText ar={"طلبات العميل السابقة في الفرع"} en={"Customer order history for this branch"} both={"طلبات العميل السابقة في الفرع · Customer order history for this branch"} /></h2>

@@ -1,4 +1,6 @@
 
+import { AdminAttributes } from '@/app/admin/locale';
+
 import { AdminLabel, AdminText } from '@/app/admin/locale';
 import { CopyPublicLink } from './copy-public-link';
 import { restoreBranchAction, setBranchPublicationAction } from '@/server/admin/branch-lifecycle-actions';
@@ -49,46 +51,42 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
           <h1 className="admin__title"><AdminLabel value={"Restaurants"} /></h1>
           <p className="admin__subtitle">
             {totals.all === 0
-              ? 'No restaurants yet — create your first one below.'
+              ? <AdminLabel value={"No restaurants yet — create your first one below."} />
               : `${totals.all} ${totals.all === 1 ? 'profile' : 'profiles'} you can manage.`}
           </p>
         </div>
         <div className="admin__actions">
-          <Link href="/admin/create" className="admin__button">
-            + New restaurant
-          </Link>
-          <Link href="/admin/businesses/new" className="admin__button admin__button--secondary">
-            Detailed form
-          </Link>
+          <Link href="/admin/create" className="admin__button"><AdminLabel value={"+ New restaurant"} /></Link>
+          <Link href="/admin/businesses/new" className="admin__button admin__button--secondary"><AdminLabel value={"Detailed form"} /></Link>
         </div>
       </header>
 
       {totals.all > 0 ? (
-        <section className="business-stats" aria-label="Totals">
+        <AdminAttributes><section className="business-stats" aria-label="Totals">
           <StatTile label="Active" value={totals.active} tone="ok" />
           <StatTile label="Draft" value={totals.draft} tone="warn" />
           <StatTile label="Inactive" value={totals.inactive} tone="muted" />
-        </section>
+        </section></AdminAttributes>
       ) : null}
 
-      <form className="admin__actions" aria-label="بحث المطاعم · Search restaurants">
-        <label>المطعم · Restaurant <input className="admin__input" name="q" type="search" defaultValue={query} /></label>
-        <label>حالة النشر · Status <select className="admin__select" name="status" defaultValue={status ?? ''}>
+      <AdminAttributes><form className="admin__actions" aria-label="بحث المطاعم · Search restaurants">
+        <label><AdminLabel value={"المطعم · Restaurant "} /><input className="admin__input" name="q" type="search" defaultValue={query} /></label>
+        <label><AdminLabel value={"حالة النشر · Status "} /><select className="admin__select" name="status" defaultValue={status ?? ''}>
           <option value=""><AdminText ar={"الكل"} en={"All"} both={"الكل · All"} /></option><option value="ACTIVE"><AdminText ar={"منشور"} en={"Live"} both={"منشور · Live"} /></option>
           <option value="DRAFT"><AdminText ar={"مسودة"} en={"Draft"} both={"مسودة · Draft"} /></option><option value="INACTIVE"><AdminText ar={"مؤرشف"} en={"Archived"} both={"مؤرشف · Archived"} /></option>
         </select></label>
-        <label>حالة الفرع · Branch status <select className="admin__select" name="branchStatus" defaultValue={branchStatus ?? ''}>
+        <label><AdminLabel value={"حالة الفرع · Branch status "} /><select className="admin__select" name="branchStatus" defaultValue={branchStatus ?? ''}>
           <option value=""><AdminText ar={"الكل"} en={"All"} both={"الكل · All"} /></option><option value="active"><AdminText ar={"مفعّل"} en={"Active"} both={"مفعّل · Active"} /></option>
           <option value="closed"><AdminText ar={"مغلق"} en={"Closed"} both={"مغلق · Closed"} /></option><option value="archived"><AdminText ar={"مؤرشف"} en={"Archived"} both={"مؤرشف · Archived"} /></option>
         </select></label>
         <button type="submit" className="admin__button"><AdminText ar={"بحث"} en={"Search"} both={"بحث · Search"} /></button>
-      </form>
+      </form></AdminAttributes>
       {filteredBusinesses.length === 0 ? (
         <section className="admin__panel">
           <p className="admin__empty"><AdminText ar={"لا توجد مطاعم مطابقة"} en={"No matching restaurants."} both={"لا توجد مطاعم مطابقة · No matching restaurants."} /></p>
         </section>
       ) : (
-        <section className="business-grid" aria-label="Restaurants">
+        <AdminAttributes><section className="business-grid" aria-label="Restaurants">
           {filteredBusinesses.map((business) => {
             const logoUrl = business.logo
               ? resolveMediaUrl(business.logo, (key) => getStorage().publicUrl(key))
@@ -143,45 +141,40 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
 
                   <p className="business-card__meta">
                     {business.type.toLowerCase()} ·{' '}
-                    <code>{business.publicId}</code> · {business._count.categories} أقسام
-                  </p>
+                    <code>{business.publicId}</code> · {business._count.categories}<AdminLabel value={" أقسام"} /></p>
 
                   <dl className="business-card__stats">
                     <div>
-                      <dt>Menus</dt>
+                      <dt><AdminLabel value={"Menus"} /></dt>
                       <dd>{business._count.menus}</dd>
                     </div>
                     <div>
-                      <dt>Items</dt>
+                      <dt><AdminLabel value={"Items"} /></dt>
                       <dd>{business._count.items}</dd>
                     </div>
                     <div>
-                      <dt>Branches</dt>
+                      <dt><AdminLabel value={"Branches"} /></dt>
                       <dd>{business._count.branches}</dd>
                     </div>
                   </dl>
 
                   {brand ? (
-                    <ul className="business-card__swatches" aria-label="Brand colours">
-                      <li style={{ background: brand.colorPrimary }} title="Primary" />
-                      <li style={{ background: brand.colorAccent }} title="Accent" />
-                      <li style={{ background: brand.colorBackground }} title="Background" />
-                    </ul>
+                    <AdminAttributes><ul className="business-card__swatches" aria-label="Brand colours">
+                      <AdminAttributes><li style={{ background: brand.colorPrimary }} title="Primary" /></AdminAttributes>
+                      <AdminAttributes><li style={{ background: brand.colorAccent }} title="Accent" /></AdminAttributes>
+                      <AdminAttributes><li style={{ background: brand.colorBackground }} title="Background" /></AdminAttributes>
+                    </ul></AdminAttributes>
                   ) : null}
 
                   <footer className="business-card__actions">
                     <Link
                       href={`/admin/businesses/${business.id}`}
                       className="admin__button admin__button--small"
-                    >
-                      Manage
-                    </Link>
+                    ><AdminLabel value={"Manage"} /></Link>
                     <Link
                       href={`/admin/businesses/${business.id}/design`}
                       className="admin__button admin__button--small admin__button--secondary"
-                    >
-                      Design
-                    </Link>
+                    ><AdminLabel value={"Design"} /></Link>
                     <Link
                       href={`/m/${business.publicId}`}
                       target="_blank"
@@ -198,10 +191,10 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
                   </footer>
                   {business.workspaceForBranch && <Link href={`/admin/locations/${business.workspaceForBranch.businessId}/${business.workspaceForBranch.id}`}><AdminText ar={"رابط إدارة الفرع"} en={"Branch link settings"} both={"رابط إدارة الفرع · Branch link settings"} /></Link>}
                   {business.branches.length > 0 && <details>
-                    <summary>إدارة الفروع · Branch actions ({business.branches.length})</summary>
+                    <summary><AdminLabel value={"إدارة الفروع · Branch actions ("} />{business.branches.length})</summary>
                     <ul>{business.branches.filter(branchMatches).map((branch) => <li key={branch.id}>
                       <strong>{branch.nameEn ?? branch.nameAr}</strong>
-                      {' · '}{branch.deletedAt ? 'مؤرشف · Archived' : branch.isActive ? 'مفعّل · Active' : 'مغلق · Closed'}
+                      {' · '}{branch.deletedAt ? <AdminLabel value={"مؤرشف · Archived"} /> : branch.isActive ? <AdminLabel value={"مفعّل · Active"} /> : <AdminLabel value={"مغلق · Closed"} />}
                       {branch.deletedAt && user.role === 'SUPER_ADMIN' && <ActionButton
                         action={restoreBranchAction.bind(null, business.id, branch.id)} label="استعادة الفرع · Restore branch" />}
                       {!branch.deletedAt && <><div className="admin__actions">
@@ -237,7 +230,7 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
               </article>
             );
           })}
-        </section>
+        </section></AdminAttributes>
       )}
     </>
   );

@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import Link from 'next/link';
 
 import { MoveButtons } from '../../../move-buttons';
@@ -80,7 +82,7 @@ export function MenuEditor({
   return (
     <>
       <section className="admin__panel">
-        <h2 className="admin__panel-title">New menu</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"New menu"} /></h2>
         <ActionForm action={createMenu} submitLabel="Create menu">
           <div className="admin__grid">
             <TextField name="key" label="Key" hint="e.g. main, breakfast, drinks" required />
@@ -111,11 +113,10 @@ export function MenuEditor({
               </h2>
               <p className="admin__hint">
                 {menu.publishedVersion === null
-                  ? 'Never published — not visible to visitors.'
+                  ? <AdminLabel value={"Never published — not visible to visitors."} />
                   : `Published version ${menu.publishedVersion}${
                       menu.publishedAt ? ` on ${menu.publishedAt.slice(0, 10)}` : ''
-                    }.`}{' '}
-                Status: {menu.status}.
+                    }.`}{' '}<AdminLabel value={"Status: "} />{menu.status}.
               </p>
             </div>
             <div className="admin__actions">
@@ -124,9 +125,7 @@ export function MenuEditor({
               <Link
                 href={`/admin/businesses/${businessId}/menus/${menu.id}/versions`}
                 className="admin__button admin__button--secondary"
-              >
-                History &amp; changes
-              </Link>
+              ><AdminLabel value={"History & changes"} /></Link>
               <ActionButton
                 action={publishMenu.bind(null, businessId, menu.id, publicId)}
                 label="Publish"
@@ -140,14 +139,14 @@ export function MenuEditor({
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th scope="col">Code</th>
-                  <th scope="col">Item</th>
-                  <th scope="col">Category</th>
-                  <th scope="col" className="admin__numeric">Price ({currency})</th>
-                  <th scope="col" className="admin__numeric">Calories</th>
-                  <th scope="col">Availability</th>
-                  <th scope="col">Order</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col"><AdminLabel value={"Code"} /></th>
+                  <th scope="col"><AdminLabel value={"Item"} /></th>
+                  <th scope="col"><AdminLabel value={"Category"} /></th>
+                  <th scope="col" className="admin__numeric"><AdminLabel value={"Price ("} />{currency})</th>
+                  <th scope="col" className="admin__numeric"><AdminLabel value={"Calories"} /></th>
+                  <th scope="col"><AdminLabel value={"Availability"} /></th>
+                  <th scope="col"><AdminLabel value={"Order"} /></th>
+                  <th scope="col"><AdminLabel value={"Actions"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -191,9 +190,7 @@ export function MenuEditor({
                 )}
                 {menu.categories.every((category) => category.items.length === 0) ? (
                   <tr>
-                    <td colSpan={8} className="admin__empty">
-                      No items yet.
-                    </td>
+                    <td colSpan={8} className="admin__empty"><AdminLabel value={"No items yet."} /></td>
                   </tr>
                 ) : null}
               </tbody>
@@ -201,7 +198,7 @@ export function MenuEditor({
           </div>
 
           <details>
-            <summary className="admin__label">Add a category</summary>
+            <summary className="admin__label"><AdminLabel value={"Add a category"} /></summary>
             <ActionForm
               action={createCategory.bind(null, businessId, menu.id, publicId)}
               submitLabel="Add category"
@@ -217,7 +214,7 @@ export function MenuEditor({
 
           {menu.categories.length > 0 ? (
             <>
-              <h3 className="admin__label">Sections</h3>
+              <h3 className="admin__label"><AdminLabel value={"Sections"} /></h3>
               <ul className="admin__section-list">
                 {menu.categories.map((category, index) => (
                   <li key={category.id} data-category-admin={category.key}>
@@ -256,11 +253,8 @@ export function MenuEditor({
       ))}
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Add or update an item</h2>
-        <p className="admin__hint">
-          Matched on item code: an existing code updates that item rather than creating a
-          duplicate. Leave calories empty unless the business supplied a measured figure.
-        </p>
+        <h2 className="admin__panel-title"><AdminLabel value={"Add or update an item"} /></h2>
+        <p className="admin__hint"><AdminLabel value={"Matched on item code: an existing code updates that item rather than creating a duplicate. Leave calories empty unless the business supplied a measured figure."} /></p>
         <ActionForm action={upsertItem} submitLabel="Save item">
           <div className="admin__grid">
             <TextField name="itemCode" label="Item code" hint="e.g. MN-001" required />

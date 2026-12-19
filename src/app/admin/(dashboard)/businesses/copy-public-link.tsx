@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { useState } from 'react';
 
 export function CopyPublicLink({ path }: { path: string }) {
@@ -13,9 +15,7 @@ export function CopyPublicLink({ path }: { path: string }) {
     }
   };
   return <>
-    <button type="button" className="admin__button admin__button--small admin__button--secondary" onClick={() => void copy()}>
-      نسخ الرابط · Copy link
-    </button>
+    <button type="button" className="admin__button admin__button--small admin__button--secondary" onClick={() => void copy()}><AdminLabel value={"نسخ الرابط · Copy link"} /></button>
     {message && <span role="status">{message}</span>}
   </>;
 }

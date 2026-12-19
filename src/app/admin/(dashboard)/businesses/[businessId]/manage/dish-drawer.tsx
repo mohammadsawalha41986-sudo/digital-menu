@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useEffect, useRef, useState } from 'react';
@@ -159,29 +161,29 @@ export function DishDrawer({
           <p className="admin__hint">{dish.itemCode}</p>
           <h3>{dish.nameAr}{dish.nameEn ? <span className="mg__en"> · {dish.nameEn}</span> : null}</h3>
         </div>
-        <button type="button" className="mg__icon" onClick={() => void close()} aria-label="Close">×</button>
+        <AdminAttributes><button type="button" className="mg__icon" onClick={() => void close()} aria-label="Close">×</button></AdminAttributes>
       </header>
 
       <div className="mg__drawer-feedback">
         <div className="mg__drawer-status" aria-live="polite">
           {status !== 'idle' ? <span className={`mg__status mg__status--${status}`}>{STATUS_TEXT[status]}{error ? ` — ${error}` : ''}</span> : <span className="admin__hint"><AdminText ar={"كل التعديلات تُحفظ تلقائياً"} en={"Changes save automatically"} both={"كل التعديلات تُحفظ تلقائياً · Changes save automatically"} /></span>}
-          {status === 'error' ? <button type="button" className="mg__retry" onClick={() => saves.retry(dish.id)}>إعادة المحاولة · Retry</button> : null}
+          {status === 'error' ? <button type="button" className="mg__retry" onClick={() => saves.retry(dish.id)}><AdminLabel value={"إعادة المحاولة · Retry"} /></button> : null}
         </div>
 
         {status === 'conflict' && current ? (
           <div className="mg__conflict-box" role="alert">
             <p><AdminText ar={"تغيّر هذا الصنف في مكان آخر، ولم نحفظ تعديلك."} en={"This dish was changed elsewhere, and your edit was not saved."} both={"تغيّر هذا الصنف في مكان آخر، ولم نحفظ تعديلك. · This dish was changed elsewhere, and your edit was not saved."} /></p>
-            <p className="admin__hint">الآن: {current.nameAr} · {current.priceMinor === null ? 'no price' : formatMinorAsDecimal(current.priceMinor, currency)} {currency} · {current.availability}</p>
+            <p className="admin__hint"><AdminLabel value={"الآن: "} />{current.nameAr} · {current.priceMinor === null ? <AdminLabel value={"no price"} /> : formatMinorAsDecimal(current.priceMinor, currency)} {currency} · {current.availability}</p>
             <div className="admin__actions">
-              <button type="button" className="admin__button admin__button--secondary" onClick={() => onTakeTheirs(dish.id)}>أخذ النسخة الحالية · Use theirs</button>
-              <button type="button" className="admin__button" onClick={() => saves.keepMine(dish.id)}>الإبقاء على تعديلي · Keep mine</button>
+              <button type="button" className="admin__button admin__button--secondary" onClick={() => onTakeTheirs(dish.id)}><AdminLabel value={"أخذ النسخة الحالية · Use theirs"} /></button>
+              <button type="button" className="admin__button" onClick={() => saves.keepMine(dish.id)}><AdminLabel value={"الإبقاء على تعديلي · Keep mine"} /></button>
             </div>
           </div>
         ) : null}
       </div>
 
       <div className="mg__drawer-body">
-        <section className="mg__drawer-section" aria-label="Photo">
+        <AdminAttributes><section className="mg__drawer-section" aria-label="Photo">
           <DishImagePicker
             key={dish.id}
             itemCode={dish.itemCode}
@@ -190,7 +192,7 @@ export function DishDrawer({
             library={library}
             actions={{ upload: picker.upload, assign: picker.assign, focal: picker.focal }}
           />
-        </section>
+        </section></AdminAttributes>
 
         <fieldset key={revision} className="mg__fields" disabled={!canEdit}>
           <label className="admin__field">
@@ -230,27 +232,23 @@ export function DishDrawer({
             </select>
           </label>
           {dish.choices > 0 ? (
-            <p className="admin__hint">لهذا الصنف {dish.choices} خيارات، تُدار من صفحة الخيارات · {dish.choices} option group(s), managed on the Options page.</p>
+            <p className="admin__hint"><AdminLabel value={"لهذا الصنف "} />{dish.choices}<AdminLabel value={" خيارات، تُدار من صفحة الخيارات · "} />{dish.choices}<AdminLabel value={" option group(s), managed on the Options page."} /></p>
           ) : null}
         </fieldset>
       </div>
 
       <footer className="mg__drawer-foot">
         {canEdit ? (
-          <button type="button" className="admin__button admin__button--secondary" onClick={() => void duplicate()} disabled={busy}>
-            نسخ · Duplicate
-          </button>
+          <button type="button" className="admin__button admin__button--secondary" onClick={() => void duplicate()} disabled={busy}><AdminLabel value={"نسخ · Duplicate"} /></button>
         ) : null}
         {canManage && !confirmDelete ? (
-          <button type="button" className="admin__button admin__button--danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
-            حذف · Delete
-          </button>
+          <button type="button" className="admin__button admin__button--danger" onClick={() => setConfirmDelete(true)} disabled={busy}><AdminLabel value={"حذف · Delete"} /></button>
         ) : null}
         {confirmDelete ? (
           <span className="mg__confirm-inline" role="alert">
             <span><AdminText ar={"حذف هذا الصنف؟ يمكن استعادته لاحقاً."} en={"Delete this dish? It can be restored later."} both={"حذف هذا الصنف؟ يمكن استعادته لاحقاً. · Delete this dish? It can be restored later."} /></span>
-            <button type="button" className="admin__button admin__button--secondary" onClick={() => setConfirmDelete(false)}>إلغاء · Cancel</button>
-            <button type="button" className="admin__button admin__button--danger" onClick={() => void remove()} disabled={busy}>حذف · Delete</button>
+            <button type="button" className="admin__button admin__button--secondary" onClick={() => setConfirmDelete(false)}><AdminLabel value={"إلغاء · Cancel"} /></button>
+            <button type="button" className="admin__button admin__button--danger" onClick={() => void remove()} disabled={busy}><AdminLabel value={"حذف · Delete"} /></button>
           </span>
         ) : null}
       </footer>
@@ -277,7 +275,7 @@ function PriceInput({ dish, currency, saves }: { dish: DishRowView; currency: st
   }
   return (
     <label className="admin__field">
-      <span className="admin__label">السعر · Price ({currency})</span>
+      <span className="admin__label"><AdminLabel value={"السعر · Price ("} />{currency})</span>
       <input
         className="admin__input"
         inputMode="decimal"

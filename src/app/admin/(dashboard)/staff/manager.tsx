@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { useActionState } from 'react';
 import { ActionButton, ActionForm, TextField } from '../components';
 import type { ActionState } from '@/server/admin/actions';
@@ -32,7 +34,7 @@ function CreatePanel({
 
   return (
     <section className="admin__panel">
-      <h2 className="admin__panel-title">Add a person</h2>
+      <h2 className="admin__panel-title"><AdminLabel value={"Add a person"} /></h2>
 
       {state.error ? (
         <p className="admin__message admin__message--error" role="alert">
@@ -43,14 +45,10 @@ function CreatePanel({
       {state.ok && state.password ? (
         <div className="admin__message admin__message--ok" role="status">
           <p>{state.message}</p>
-          <p>
-            Password for <strong>{state.email}</strong>:{' '}
+          <p><AdminLabel value={"Password for "} /><strong>{state.email}</strong>:{' '}
             <code data-generated-password="">{state.password}</code>
           </p>
-          <p className="admin__hint">
-            Hand this over now. It is not stored and cannot be shown again — a reset is the
-            only way back.
-          </p>
+          <p className="admin__hint"><AdminLabel value={"Hand this over now. It is not stored and cannot be shown again — a reset is the only way back."} /></p>
         </div>
       ) : null}
 
@@ -59,17 +57,15 @@ function CreatePanel({
         <TextField name="email" label="Email" type="email" required />
 
         <label className="admin__field">
-          <span className="admin__label">Platform role</span>
+          <span className="admin__label"><AdminLabel value={"Platform role"} /></span>
           <select name="role" className="admin__select" defaultValue="STAFF">
-            <option value="STAFF">Staff — works only on businesses they are granted</option>
-            <option value="SUPER_ADMIN">Super admin — every business, and staff management</option>
+            <option value="STAFF"><AdminLabel value={"Staff — works only on businesses they are granted"} /></option>
+            <option value="SUPER_ADMIN"><AdminLabel value={"Super admin — every business, and staff management"} /></option>
           </select>
         </label>
 
         <div className="admin__actions">
-          <button type="submit" className="admin__button">
-            Create account
-          </button>
+          <button type="submit" className="admin__button"><AdminLabel value={"Create account"} /></button>
         </div>
       </form>
     </section>
@@ -84,12 +80,9 @@ function ResetPassword({ action }: { action: () => Promise<StaffActionState> }) 
 
   return (
     <form action={formAction}>
-      <button type="submit" className="admin__button admin__button--secondary">
-        Reset password
-      </button>
+      <button type="submit" className="admin__button admin__button--secondary"><AdminLabel value={"Reset password"} /></button>
       {state.password ? (
-        <p className="admin__message admin__message--ok" role="status">
-          New password: <code data-generated-password="">{state.password}</code>
+        <p className="admin__message admin__message--ok" role="status"><AdminLabel value={"New password: "} /><code data-generated-password="">{state.password}</code>
         </p>
       ) : null}
       {state.error ? (
@@ -133,21 +126,21 @@ export function StaffManager({
               <h2 className="admin__panel-title">
                 {person.name}{' '}
                 {person.role === 'SUPER_ADMIN' ? (
-                  <span className="admin__badge">super admin</span>
+                  <span className="admin__badge"><AdminLabel value={"super admin"} /></span>
                 ) : null}
-                {!person.isActive ? <span className="admin__badge">deactivated</span> : null}
+                {!person.isActive ? <span className="admin__badge"><AdminLabel value={"deactivated"} /></span> : null}
               </h2>
               <p className="admin__hint">
-                {person.email} · last signed in{' '}
+                {person.email}<AdminLabel value={" · last signed in"} />{' '}
                 {person.lastLoginAt
                   ? new Date(person.lastLoginAt).toLocaleString('en-GB')
-                  : 'never'}
+                  : <AdminLabel value={"never"} />}
               </p>
             </div>
 
             <div className="admin__actions">
               {person.id === currentUserId ? (
-                <span className="admin__hint">This is you</span>
+                <span className="admin__hint"><AdminLabel value={"This is you"} /></span>
               ) : (
                 <>
                   <ActionButton
@@ -179,25 +172,20 @@ export function StaffManager({
             </div>
           </header>
 
-          <h3 className="admin__label">Business access</h3>
+          <h3 className="admin__label"><AdminLabel value={"Business access"} /></h3>
 
           {person.role === 'SUPER_ADMIN' ? (
-            <p className="admin__hint">
-              A super admin reaches every business without a grant, so individual access is not
-              listed.
-            </p>
+            <p className="admin__hint"><AdminLabel value={"A super admin reaches every business without a grant, so individual access is not listed."} /></p>
           ) : person.memberships.length === 0 ? (
-            <p className="admin__empty">
-              No businesses yet — this person can sign in and see nothing.
-            </p>
+            <p className="admin__empty"><AdminLabel value={"No businesses yet — this person can sign in and see nothing."} /></p>
           ) : (
             <div className="admin__table-scroll">
               <table className="admin__table">
                 <thead>
                   <tr>
-                    <th scope="col">Business</th>
-                    <th scope="col">Role</th>
-                    <th scope="col">Actions</th>
+                    <th scope="col"><AdminLabel value={"Business"} /></th>
+                    <th scope="col"><AdminLabel value={"Role"} /></th>
+                    <th scope="col"><AdminLabel value={"Actions"} /></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -225,9 +213,9 @@ export function StaffManager({
               <input type="hidden" name="userId" value={person.id} />
 
               <label className="admin__field">
-                <span className="admin__label">Business</span>
+                <span className="admin__label"><AdminLabel value={"Business"} /></span>
                 <select name="businessId" className="admin__select" required>
-                  <option value="">Choose a business…</option>
+                  <option value=""><AdminLabel value={"Choose a business…"} /></option>
                   {businesses.map((business) => (
                     <option key={business.id} value={business.id}>
                       {business.label}
@@ -237,7 +225,7 @@ export function StaffManager({
               </label>
 
               <label className="admin__field">
-                <span className="admin__label">Role on this business</span>
+                <span className="admin__label"><AdminLabel value={"Role on this business"} /></span>
                 <select name="role" className="admin__select" defaultValue="EDITOR">
                   {BUSINESS_ROLES.map((role) => (
                     <option key={role} value={role}>
@@ -245,10 +233,7 @@ export function StaffManager({
                     </option>
                   ))}
                 </select>
-                <span className="admin__hint">
-                  Viewer reads. Editor changes content. Manager also publishes and edits the
-                  business. Owner is everything short of platform administration.
-                </span>
+                <span className="admin__hint"><AdminLabel value={"Viewer reads. Editor changes content. Manager also publishes and edits the business. Owner is everything short of platform administration."} /></span>
               </label>
             </ActionForm>
           ) : null}

@@ -1,4 +1,6 @@
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -99,17 +101,14 @@ export default async function DiscountsPage({
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"الخصومات والعروض"} en={"Discounts & offers"} both={"الخصومات والعروض · Discounts & offers"} /></h1>
-          <p className="admin__subtitle">
-            أي صنف عليه خصم نشط يظهر تلقائياً في قسم «العروض والتوفير» في المنيو، وفي قسمه الأصلي أيضاً. لا تحتاج إلى
-            نسخ الصنف ولا إلى نشر المنيو من جديد.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"أي صنف عليه خصم نشط يظهر تلقائياً في قسم «العروض والتوفير» في المنيو، وفي قسمه الأصلي أيضاً. لا تحتاج إلى نسخ الصنف ولا إلى نشر المنيو من جديد."} /></p>
         </div>
         <div className="admin__actions">
           <a href={`/m/${business.publicId}`} target="_blank" rel="noreferrer" className="admin__button admin__button--secondary"><AdminText ar={"معاينة المنيو"} en={"Preview"} both={"معاينة المنيو · Preview"} /></a>
         </div>
       </header>
 
-      <nav className="admin__panel" aria-label="Discount views">
+      <AdminAttributes><nav className="admin__panel" aria-label="Discount views">
         {VIEWS.map((key) => (
           <Link
             key={key}
@@ -120,7 +119,7 @@ export default async function DiscountsPage({
             {VIEW_LABEL[key]} ({counts[key]})
           </Link>
         ))}
-      </nav>
+      </nav></AdminAttributes>
 
       <DiscountsManager
         rows={rows}
@@ -133,7 +132,7 @@ export default async function DiscountsPage({
         actions={{ setEnabled, applyBulk, saveSettings }}
       />
 
-      <section className="admin__panel" aria-label="Discount history">
+      <AdminAttributes><section className="admin__panel" aria-label="Discount history">
         <h2 className="admin__panel-title"><AdminText ar={"سجل التعديلات"} en={"History"} both={"سجل التعديلات · History"} /></h2>
         {history.length === 0 ? (
           <p className="admin__empty"><AdminText ar={"لا توجد تعديلات بعد."} en={"No changes yet."} both={"لا توجد تعديلات بعد. · No changes yet."} /></p>
@@ -155,7 +154,7 @@ export default async function DiscountsPage({
             </tbody>
           </table>
         )}
-      </section>
+      </section></AdminAttributes>
     </>
   );
 }

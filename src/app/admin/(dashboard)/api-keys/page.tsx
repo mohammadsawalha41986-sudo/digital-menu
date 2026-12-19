@@ -38,10 +38,7 @@ export default async function ApiKeysPage() {
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminLabel value={"API keys"} /></h1>
-          <p className="admin__subtitle">
-            Scoped programmatic access to <code>/api/v1</code>. Read/write keys are explicit,
-            stored as hashes and shown only once when issued.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"Scoped programmatic access to "} /><code>/api/v1</code><AdminLabel value={". Read/write keys are explicit, stored as hashes and shown only once when issued."} /></p>
         </div>
       </header>
 

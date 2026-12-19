@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import type { ActionState } from '@/server/admin/actions';
@@ -18,12 +20,9 @@ export function ImageZipImporter({
 
   return (
     <section className="admin__panel" data-image-zip-import="">
-      <h2 className="admin__panel-title">Bulk item photography</h2>
-      <p className="admin__hint">
-        Name each image after the stable <code>item_id</code> in your spreadsheet, for example{' '}
-        <code>BURGER-001.jpg</code>, then place the images in a ZIP. Preview is read-only; nothing is
-        uploaded until you confirm.
-      </p>
+      <h2 className="admin__panel-title"><AdminLabel value={"Bulk item photography"} /></h2>
+      <p className="admin__hint"><AdminLabel value={"Name each image after the stable "} /><code>item_id</code><AdminLabel value={" in your spreadsheet, for example"} />{' '}
+        <code>BURGER-001.jpg</code><AdminLabel value={", then place the images in a ZIP. Preview is read-only; nothing is uploaded until you confirm."} /></p>
 
       <form action={previewAction} className="admin__form">
         {previewState.error ? (
@@ -32,9 +31,7 @@ export function ImageZipImporter({
           </p>
         ) : null}
         <div className="admin__field">
-          <label className="admin__label" htmlFor="image-zip-preview">
-            Images ZIP
-          </label>
+          <label className="admin__label" htmlFor="image-zip-preview"><AdminLabel value={"Images ZIP"} /></label>
           <input
             id="image-zip-preview"
             name="imageZip"
@@ -43,10 +40,7 @@ export function ImageZipImporter({
             className="admin__input"
             required
           />
-          <span className="admin__hint">
-            JPG, PNG and WebP only. Maximum archive 24MB, maximum 500 entries. Unsafe paths,
-            encrypted entries and suspicious compression are rejected.
-          </span>
+          <span className="admin__hint"><AdminLabel value={"JPG, PNG and WebP only. Maximum archive 24MB, maximum 500 entries. Unsafe paths, encrypted entries and suspicious compression are rejected."} /></span>
         </div>
         <div className="admin__actions">
           <PendingButton label="Preview image matches" pendingLabel="Checking ZIP…" />
@@ -55,35 +49,35 @@ export function ImageZipImporter({
 
       {result ? (
         <div data-image-zip-preview="">
-          <div className="admin__cards" aria-label="Image ZIP preview">
+          <AdminAttributes><div className="admin__cards" aria-label="Image ZIP preview">
             <p className="admin__card">
               <strong>{result.imageCount}</strong>
-              <span>Images</span>
+              <span><AdminLabel value={"Images"} /></span>
             </p>
             <p className="admin__card">
               <strong>{result.matchedCount}</strong>
-              <span>Matched</span>
+              <span><AdminLabel value={"Matched"} /></span>
             </p>
             <p className="admin__card">
               <strong>{result.replacedCount}</strong>
-              <span>Replace a photo</span>
+              <span><AdminLabel value={"Replace a photo"} /></span>
             </p>
             <p className="admin__card">
               <strong>{result.unmatchedCount}</strong>
-              <span>Unmatched</span>
+              <span><AdminLabel value={"Unmatched"} /></span>
             </p>
-          </div>
+          </div></AdminAttributes>
 
           {result.matches.length > 0 ? (
             <div className="admin__table-scroll">
               <table className="admin__table">
-                <caption className="admin__label">Images that will be assigned</caption>
+                <caption className="admin__label"><AdminLabel value={"Images that will be assigned"} /></caption>
                 <thead>
                   <tr>
-                    <th scope="col">Image</th>
+                    <th scope="col"><AdminLabel value={"Image"} /></th>
                     <th scope="col">item_id</th>
-                    <th scope="col">Menu item</th>
-                    <th scope="col">Effect</th>
+                    <th scope="col"><AdminLabel value={"Menu item"} /></th>
+                    <th scope="col"><AdminLabel value={"Effect"} /></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -92,7 +86,7 @@ export function ImageZipImporter({
                       <td>{match.fileName}</td>
                       <td><code>{match.itemCode}</code></td>
                       <td>{match.itemName}</td>
-                      <td>{match.replaces ? 'Replaces the current photo' : 'Adds a first photo'}</td>
+                      <td>{match.replaces ? <AdminLabel value={"Replaces the current photo"} /> : <AdminLabel value={"Adds a first photo"} />}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -102,10 +96,7 @@ export function ImageZipImporter({
 
           {result.unmatched.length > 0 ? (
             <details>
-              <summary className="admin__label">
-                Unmatched filenames ({result.unmatchedCount}) — skipped, and the items they name
-                keep whatever photograph they already have
-              </summary>
+              <summary className="admin__label"><AdminLabel value={"Unmatched filenames ("} />{result.unmatchedCount}<AdminLabel value={") — skipped, and the items they name keep whatever photograph they already have"} /></summary>
               <ul className="admin__findings">
                 {result.unmatched.map((row) => (
                   <li key={row.fileName}>
@@ -130,9 +121,7 @@ export function ImageZipImporter({
             ) : null}
             <input type="hidden" name="expectedDigest" value={result.digest} />
             <div className="admin__field">
-              <label className="admin__label" htmlFor="image-zip-confirm">
-                Confirm with the same ZIP
-              </label>
+              <label className="admin__label" htmlFor="image-zip-confirm"><AdminLabel value={"Confirm with the same ZIP"} /></label>
               <input
                 id="image-zip-confirm"
                 name="imageZip"
@@ -141,9 +130,7 @@ export function ImageZipImporter({
                 className="admin__input"
                 required
               />
-              <span className="admin__hint">
-                The archive fingerprint must match this preview, so a different ZIP cannot be imported accidentally.
-              </span>
+              <span className="admin__hint"><AdminLabel value={"The archive fingerprint must match this preview, so a different ZIP cannot be imported accidentally."} /></span>
             </div>
             <div className="admin__actions">
               <PendingButton

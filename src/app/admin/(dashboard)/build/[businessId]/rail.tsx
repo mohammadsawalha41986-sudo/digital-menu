@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BUILD_STEPS } from './steps';
@@ -10,7 +12,7 @@ export function BuildRail({ businessId }: { businessId: string }) {
   const current = pathname.split('/').at(-1) ?? '';
 
   return (
-    <nav className="build__rail" aria-label="Steps">
+    <AdminAttributes><nav className="build__rail" aria-label="Steps">
       <ol>
         {BUILD_STEPS.map((step) => {
           const active = step.key === current;
@@ -24,14 +26,14 @@ export function BuildRail({ businessId }: { businessId: string }) {
               >
                 <span className="build__rail-number">{step.number}</span>
                 <span>
-                  <span className="build__rail-title">{step.title}</span>
-                  <span className="build__rail-summary">{step.summary}</span>
+                  <span className="build__rail-title"><AdminLabel value={step.title} /></span>
+                  <span className="build__rail-summary"><AdminLabel value={step.summary} /></span>
                 </span>
               </Link>
             </li>
           );
         })}
       </ol>
-    </nav>
+    </nav></AdminAttributes>
   );
 }

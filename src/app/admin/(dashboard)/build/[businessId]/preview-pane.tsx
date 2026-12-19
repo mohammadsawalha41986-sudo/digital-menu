@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { useState } from 'react';
 
 /**
@@ -34,9 +36,9 @@ export function PreviewPane({
   const active = DEVICES.find((entry) => entry.key === device)!;
 
   return (
-    <aside className="build__preview" aria-label="Live preview">
+    <AdminAttributes><aside className="build__preview" aria-label="Live preview">
       <div className="build__preview-bar">
-        <div className="studio__device-switch" role="group" aria-label="Device">
+        <AdminAttributes><div className="studio__device-switch" role="group" aria-label="Device">
           {DEVICES.map((entry) => (
             <button
               key={entry.key}
@@ -48,42 +50,38 @@ export function PreviewPane({
               {entry.label}
             </button>
           ))}
-        </div>
+        </div></AdminAttributes>
 
-        <div className="studio__device-switch" role="group" aria-label="Language">
+        <AdminAttributes><div className="studio__device-switch" role="group" aria-label="Language">
           <button
             type="button"
             className="studio__device"
             aria-pressed={locale === 'ar'}
             onClick={() => setLocale('ar')}
-          >
-            العربية
-          </button>
+          ><AdminLabel value={"العربية"} /></button>
           <button
             type="button"
             className="studio__device"
             aria-pressed={locale === 'en'}
             onClick={() => setLocale('en')}
-          >
-            English
-          </button>
-        </div>
+          ><AdminLabel value={"English"} /></button>
+        </div></AdminAttributes>
       </div>
 
       <div className={`build__frame build__frame--${device}`}>
-        <iframe
+        <AdminAttributes key={`${device}-${locale}-${version}`}><iframe
           key={`${device}-${locale}-${version}`}
           title="Live preview"
           src={`/admin/preview/${businessId}?lang=${locale}&v=${encodeURIComponent(version)}`}
           width={active.width}
           height={active.height}
           className="studio__iframe"
-        />
+        /></AdminAttributes>
       </div>
 
       <p className="admin__hint">
         {emptyHint ?? 'This is the real menu page, not a mock-up. It updates as you work.'}
       </p>
-    </aside>
+    </aside></AdminAttributes>
   );
 }
