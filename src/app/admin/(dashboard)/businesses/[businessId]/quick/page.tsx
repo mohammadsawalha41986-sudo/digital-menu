@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -88,8 +90,8 @@ export default async function QuickPage({
         <div>
           <h1 className="admin__title"><AdminText ar={"وضع الخدمة"} en={"Service mode"} both={"Service mode"} /></h1>
           <p className="admin__subtitle">
-            {business.nameEn ?? business.nameAr} — the changes that cannot wait.{' '}
-            <Link href={`/admin/businesses/${businessId}`}>Full admin</Link>
+            {business.nameEn ?? business.nameAr}<AdminLabel value={" — the changes that cannot wait."} />{' '}
+            <Link href={`/admin/businesses/${businessId}`}><AdminLabel value={"Full admin"} /></Link>
           </p>
         </div>
       </header>

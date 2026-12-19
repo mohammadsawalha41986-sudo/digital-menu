@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -70,8 +72,7 @@ export default async function MenusPage({
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"القوائم"} en={"Menus"} both={"Menus"} /></h1>
-          <p className="admin__subtitle">
-            Content for {business.nameEn ?? business.nameAr}. Currency: {business.currency}.
+          <p className="admin__subtitle"><AdminLabel value={"Content for "} />{business.nameEn ?? business.nameAr}<AdminLabel value={". Currency: "} />{business.currency}.
           </p>
         </div>
       </header>

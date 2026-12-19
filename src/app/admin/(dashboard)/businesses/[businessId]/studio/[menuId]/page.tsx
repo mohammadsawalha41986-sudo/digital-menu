@@ -1,3 +1,5 @@
+
+import { AdminLabel } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -96,8 +98,8 @@ export default async function StudioEditorPage({
         <div>
           <h1 className="admin__title">{menu.titleEn ?? menu.titleAr}</h1>
           <p className="admin__subtitle">
-            {allItems.length} items ·{' '}
-            {menu.currentVersion ? `published v${menu.currentVersion.version}` : 'not published'} ·{' '}
+            {allItems.length}<AdminLabel value={" items ·"} />{' '}
+            {menu.currentVersion ? `published v${menu.currentVersion.version}` : <AdminLabel value={"not published"} />} ·{' '}
             {design.resolved.theme.label}
           </p>
         </div>
@@ -105,12 +107,8 @@ export default async function StudioEditorPage({
           <Link
             href={`/admin/businesses/${business.id}/menus`}
             className="admin__button admin__button--secondary"
-          >
-            Edit content
-          </Link>
-          <Link href={`/admin/businesses/${business.id}/studio`} className="admin__button admin__button--secondary">
-            All menus
-          </Link>
+          ><AdminLabel value={"Edit content"} /></Link>
+          <Link href={`/admin/businesses/${business.id}/studio`} className="admin__button admin__button--secondary"><AdminLabel value={"All menus"} /></Link>
         </div>
       </header>
 

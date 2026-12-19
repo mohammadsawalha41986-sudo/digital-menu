@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { useActionState, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import type { ActionState } from '@/server/admin/actions';
@@ -153,39 +155,37 @@ export function BuilderStep({
 
   return (
     <div className="build__builder">
-      <section className="build__card build__builder-list" aria-label="Menu contents">
-        <h2 className="build__step-subtitle">Your menu</h2>
+      <AdminAttributes><section className="build__card build__builder-list" aria-label="Menu contents">
+        <h2 className="build__step-subtitle"><AdminLabel value={"Your menu"} /></h2>
 
         {categories.length === 0 ? (
-          <p className="admin__empty">No sections yet.</p>
+          <p className="admin__empty"><AdminLabel value={"No sections yet."} /></p>
         ) : (
           <ol className="build__sections">
             {categories.map((category, index) => (
               <li key={category.key} data-builder-section={category.key}>
                 {renaming === category.id ? (
-                  <form action={submitRename} className="build__inline-form" aria-label="Rename section">
+                  <AdminAttributes><form action={submitRename} className="build__inline-form" aria-label="Rename section">
                     <input type="hidden" name="categoryId" value={category.id} />
-                    <input
+                    <AdminAttributes><input
                       name="nameAr"
                       dir="rtl"
                       className="admin__input"
                       defaultValue={category.nameAr}
                       aria-label="اسم القسم بالعربي · Section name (AR)"
                       required
-                    />
-                    <input
+                    /></AdminAttributes>
+                    <AdminAttributes><input
                       name="nameEn"
                       className="admin__input"
                       defaultValue={category.nameEn}
                       aria-label="Section name (EN)"
-                    />
+                    /></AdminAttributes>
                     <div className="build__actions">
                       <Save label="حفظ الاسم · Save name" />
-                      <button type="button" className="admin__button admin__button--secondary" onClick={() => setRenaming(null)}>
-                        إلغاء · Cancel
-                      </button>
+                      <button type="button" className="admin__button admin__button--secondary" onClick={() => setRenaming(null)}><AdminLabel value={"إلغاء · Cancel"} /></button>
                     </div>
-                  </form>
+                  </form></AdminAttributes>
                 ) : (
                   <div className="studio__category build__section-head">
                     <span className="studio__category-name">{category.name}</span>
@@ -252,11 +252,11 @@ export function BuilderStep({
                         <span>{item.nameEn || item.nameAr}</span>
                         <span className="studio__item-meta">
                           {item.price === '' ? (
-                            <span className="studio__item-flag">no price</span>
+                            <span className="studio__item-flag"><AdminLabel value={"no price"} /></span>
                           ) : (
                             `${item.price} ${currency}`
                           )}
-                          {item.imageUrl ? null : <span className="studio__item-flag">no photo</span>}
+                          {item.imageUrl ? null : <span className="studio__item-flag"><AdminLabel value={"no photo"} /></span>}
                         </span>
                       </button>
                     </li>
@@ -279,16 +279,14 @@ export function BuilderStep({
             className="admin__button admin__button--secondary"
             onClick={() => setAddingSection((value) => !value)}
           >
-            {addingSection ? 'Cancel' : 'Add a section'}
+            {addingSection ? <AdminLabel value={"Cancel"} /> : <AdminLabel value={"Add a section"} />}
           </button>
           {categories.length > 0 ? (
             <button
               type="button"
               className="admin__button admin__button--secondary"
               onClick={() => setSelected(null)}
-            >
-              Add a dish
-            </button>
+            ><AdminLabel value={"Add a dish"} /></button>
           ) : null}
         </div>
 
@@ -306,9 +304,7 @@ export function BuilderStep({
             ) : null}
 
             <div className="admin__field">
-              <label className="admin__label" htmlFor="section-name-ar">
-                Section name, in Arabic
-              </label>
+              <label className="admin__label" htmlFor="section-name-ar"><AdminLabel value={"Section name, in Arabic"} /></label>
               <input
                 id="section-name-ar"
                 name="nameAr"
@@ -318,19 +314,17 @@ export function BuilderStep({
               />
             </div>
             <div className="admin__field">
-              <label className="admin__label" htmlFor="section-name-en">
-                Section name, in English
-              </label>
+              <label className="admin__label" htmlFor="section-name-en"><AdminLabel value={"Section name, in English"} /></label>
               <input id="section-name-en" name="nameEn" className="admin__input" />
             </div>
 
             <Save label="Add section" />
           </form>
         ) : null}
-      </section>
+      </section></AdminAttributes>
 
-      <form ref={dishForm} action={submitItem} className="build__card build__builder-edit" aria-label="Edit dish">
-        <h2 className="build__step-subtitle">{selected ? 'Edit dish' : 'New dish'}</h2>
+      <AdminAttributes><form ref={dishForm} action={submitItem} className="build__card build__builder-edit" aria-label="Edit dish">
+        <h2 className="build__step-subtitle">{selected ? <AdminLabel value={"Edit dish"} /> : <AdminLabel value={"New dish"} />}</h2>
 
         {itemState.error ? (
           <p className="admin__message admin__message--error" role="alert">
@@ -344,7 +338,7 @@ export function BuilderStep({
         ) : null}
 
         {categories.length === 0 ? (
-          <p className="admin__empty">Add a section first — every dish belongs to one.</p>
+          <p className="admin__empty"><AdminLabel value={"Add a section first — every dish belongs to one."} /></p>
         ) : (
           <>
             {/* The code is the stable key the spreadsheet matches on. It is
@@ -368,9 +362,7 @@ export function BuilderStep({
             />
 
             <div className="admin__field">
-              <label className="admin__label" htmlFor="item-name-ar">
-                Name, in Arabic
-              </label>
+              <label className="admin__label" htmlFor="item-name-ar"><AdminLabel value={"Name, in Arabic"} /></label>
               <input
                 id="item-name-ar"
                 name="nameAr"
@@ -383,9 +375,7 @@ export function BuilderStep({
             </div>
 
             <div className="admin__field">
-              <label className="admin__label" htmlFor="item-name-en">
-                Name, in English
-              </label>
+              <label className="admin__label" htmlFor="item-name-en"><AdminLabel value={"Name, in English"} /></label>
               <input
                 id="item-name-en"
                 name="nameEn"
@@ -397,8 +387,7 @@ export function BuilderStep({
 
             <div className="admin__grid">
               <div className="admin__field">
-                <label className="admin__label" htmlFor="item-price">
-                  Price ({currency})
+                <label className="admin__label" htmlFor="item-price"><AdminLabel value={"Price ("} />{currency})
                 </label>
                 <input
                   id="item-price"
@@ -411,9 +400,7 @@ export function BuilderStep({
               </div>
 
               <div className="admin__field">
-                <label className="admin__label" htmlFor="item-calories">
-                  Calories
-                </label>
+                <label className="admin__label" htmlFor="item-calories"><AdminLabel value={"Calories"} /></label>
                 <input
                   id="item-calories"
                   name="calories"
@@ -421,14 +408,12 @@ export function BuilderStep({
                   defaultValue={editing.calories}
                   key={`kcal-${editing.code}`}
                 />
-                <span className="admin__hint">Only if you know it. Left empty, none is shown.</span>
+                <span className="admin__hint"><AdminLabel value={"Only if you know it. Left empty, none is shown."} /></span>
               </div>
             </div>
 
             <div className="admin__field">
-              <label className="admin__label" htmlFor="item-description">
-                Description, in Arabic
-              </label>
+              <label className="admin__label" htmlFor="item-description"><AdminLabel value={"Description, in Arabic"} /></label>
               <textarea
                 id="item-description"
                 name="descriptionAr"
@@ -441,9 +426,7 @@ export function BuilderStep({
             </div>
 
             <div className="admin__field">
-              <label className="admin__label" htmlFor="item-description-en">
-                Description, in English
-              </label>
+              <label className="admin__label" htmlFor="item-description-en"><AdminLabel value={"Description, in English"} /></label>
               <textarea
                 id="item-description-en"
                 name="descriptionEn"
@@ -490,9 +473,7 @@ export function BuilderStep({
 
             <div className="admin__grid">
               <div className="admin__field">
-                <label className="admin__label" htmlFor="item-category">
-                  Section
-                </label>
+                <label className="admin__label" htmlFor="item-category"><AdminLabel value={"Section"} /></label>
                 <select
                   id="item-category"
                   name="categoryKey"
@@ -511,9 +492,7 @@ export function BuilderStep({
               </div>
 
               <div className="admin__field">
-                <label className="admin__label" htmlFor="item-availability">
-                  Availability
-                </label>
+                <label className="admin__label" htmlFor="item-availability"><AdminLabel value={"Availability"} /></label>
                 <select
                   id="item-availability"
                   name="availability"
@@ -521,10 +500,10 @@ export function BuilderStep({
                   defaultValue={editing.availability}
                   key={`avail-${editing.code}-${editing.availability}`}
                 >
-                  <option value="AVAILABLE">Available</option>
-                  <option value="UNAVAILABLE">Temporarily unavailable</option>
-                  <option value="SEASONAL">Seasonal</option>
-                  <option value="HIDDEN">Hidden</option>
+                  <option value="AVAILABLE"><AdminLabel value={"Available"} /></option>
+                  <option value="UNAVAILABLE"><AdminLabel value={"Temporarily unavailable"} /></option>
+                  <option value="SEASONAL"><AdminLabel value={"Seasonal"} /></option>
+                  <option value="HIDDEN"><AdminLabel value={"Hidden"} /></option>
                 </select>
               </div>
             </div>
@@ -532,10 +511,10 @@ export function BuilderStep({
             <Save label={selected ? 'Save dish' : 'Add dish'} />
           </>
         )}
-      </form>
+      </form></AdminAttributes>
 
       {selected ? (
-        <div className="build__card build__dish-tools" aria-label="Dish tools">
+        <AdminAttributes><div className="build__card build__dish-tools" aria-label="Dish tools">
           {[dishDeleteState, copyState].map((state, index) =>
             state.error ? (
               <p key={index} className="admin__message admin__message--error" role="alert">
@@ -562,7 +541,7 @@ export function BuilderStep({
               <Save label="حذف الطبق · Delete dish" danger />
             </form>
           </div>
-        </div>
+        </div></AdminAttributes>
       ) : null}
     </div>
   );
@@ -575,7 +554,7 @@ function Save({ label, secondary, danger }: { label: string; secondary?: boolean
   return (
     <div className="build__actions">
       <button type="submit" className={`admin__button${tone}`} disabled={pending}>
-        {pending ? 'Saving…' : label}
+        {pending ? <AdminLabel value={"Saving…"} /> : label}
       </button>
     </div>
   );

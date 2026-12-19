@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { startTransition, useActionState, useState } from 'react';
 import type { ActionState } from '@/server/admin/actions';
 import { DEFAULT_TEMPLATE_KEY } from '@/templates/default-template';
@@ -65,7 +67,7 @@ export function PhotoLayoutPicker({
       <input type="hidden" name="templateKey" value={DEFAULT_TEMPLATE_KEY} />
       <input type="hidden" name="variantKey" value={selected} />
 
-      <div className="build__styles" role="radiogroup" aria-label="Photo layout">
+      <AdminAttributes><div className="build__styles" role="radiogroup" aria-label="Photo layout">
         {layouts.map((layout) => (
           <label
             key={layout.key}
@@ -99,7 +101,7 @@ export function PhotoLayoutPicker({
             </span>
           </label>
         ))}
-      </div>
+      </div></AdminAttributes>
 
       <Apply pending={isPending} />
     </form>
@@ -110,7 +112,7 @@ function Apply({ pending }: { pending: boolean }) {
   return (
     <div className="build__actions">
       <button type="submit" className="admin__button build__cta" disabled={pending}>
-        {pending ? 'Saving…' : 'حفظ شكل العرض · Save layout'}
+        {pending ? <AdminLabel value={"Saving…"} /> : <AdminLabel value={"حفظ شكل العرض · Save layout"} />}
       </button>
     </div>
   );

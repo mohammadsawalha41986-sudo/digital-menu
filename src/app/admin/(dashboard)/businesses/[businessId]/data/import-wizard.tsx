@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useActionState, useRef, useState } from 'react';
@@ -45,10 +47,8 @@ export function ImportWizard({
   return (
     <>
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Import a spreadsheet</h2>
-        <p className="admin__hint">
-          Nothing is written until you confirm the preview below.
-        </p>
+        <h2 className="admin__panel-title"><AdminLabel value={"Import a spreadsheet"} /></h2>
+        <p className="admin__hint"><AdminLabel value={"Nothing is written until you confirm the preview below."} /></p>
 
         <form action={previewAction} className="admin__form">
           {previewState.error ? (
@@ -58,9 +58,7 @@ export function ImportWizard({
           ) : null}
 
           <div className="admin__field">
-            <label className="admin__label" htmlFor="import-file">
-              File (.xlsx or .csv)
-            </label>
+            <label className="admin__label" htmlFor="import-file"><AdminLabel value={"File (.xlsx or .csv)"} /></label>
 
             {/* Drag and drop, with the file input kept as the real control so
                 the form still works with a keyboard and with no JavaScript. */}
@@ -87,7 +85,7 @@ export function ImportWizard({
                 {fileName ? (
                   <strong>{fileName}</strong>
                 ) : (
-                  'Drop a spreadsheet here, or choose one below.'
+                  <AdminLabel value={"Drop a spreadsheet here, or choose one below."} />
                 )}
               </p>
               <input
@@ -111,7 +109,7 @@ export function ImportWizard({
 
       {result ? (
         <section className="admin__panel" data-import-preview="">
-          <h2 className="admin__panel-title">Preview — {result.fileName}</h2>
+          <h2 className="admin__panel-title"><AdminLabel value={"Preview — "} />{result.fileName}</h2>
 
           <p
             className={`admin__message admin__message--${blocked ? 'error' : 'ok'}`}
@@ -123,42 +121,42 @@ export function ImportWizard({
           </p>
 
           {/* The change summary comes first: it is the question being asked. */}
-          <div className="admin__cards" aria-label="What this import will do">
+          <AdminAttributes><div className="admin__cards" aria-label="What this import will do">
             <p className="admin__card">
               <strong>{result.plan.counts.create}</strong>
-              <span>New</span>
+              <span><AdminLabel value={"New"} /></span>
             </p>
             <p className="admin__card">
               <strong>{result.plan.counts.update}</strong>
-              <span>Updated</span>
+              <span><AdminLabel value={"Updated"} /></span>
             </p>
             <p className="admin__card">
               <strong>{result.plan.counts.unchanged}</strong>
-              <span>Unchanged</span>
+              <span><AdminLabel value={"Unchanged"} /></span>
             </p>
             <p className="admin__card">
               <strong>{result.plan.counts.error}</strong>
-              <span>Errors</span>
+              <span><AdminLabel value={"Errors"} /></span>
             </p>
-          </div>
+          </div></AdminAttributes>
 
           {result.plan.conflicts.length > 0 ? (
             <div data-import-conflicts="">
-              <h3 className="admin__label">Worth resolving first</h3>
+              <h3 className="admin__label"><AdminLabel value={"Worth resolving first"} /></h3>
               <ul className="admin__findings">
                 {result.plan.conflicts.map((conflict) => (
                   <li key={`${conflict.kind}-${conflict.subject}`} data-conflict={conflict.kind}>
                     <span className="admin__finding-area">
                       {conflict.kind === 'duplicate_in_file'
-                        ? 'Duplicate'
+                        ? <AdminLabel value={"Duplicate"} />
                         : conflict.kind === 'category_new'
-                          ? 'New category'
-                          : 'No item code'}
+                          ? <AdminLabel value={"New category"} />
+                          : <AdminLabel value={"No item code"} />}
                     </span>
                     <span className="admin__finding-message">
                       <strong>{conflict.subject}</strong> — {conflict.detail}
                       {conflict.rows.length > 0 ? (
-                        <span className="admin__hint"> Rows {conflict.rows.join(', ')}.</span>
+                        <span className="admin__hint"><AdminLabel value={" Rows "} />{conflict.rows.join(', ')}.</span>
                       ) : null}
                     </span>
                   </li>
@@ -170,13 +168,13 @@ export function ImportWizard({
           {result.plan.priceChanges.length > 0 ? (
             <div className="admin__table-scroll" data-import-price-changes="">
               <table className="admin__table">
-                <caption className="admin__label">Prices that will change</caption>
+                <caption className="admin__label"><AdminLabel value={"Prices that will change"} /></caption>
                 <thead>
                   <tr>
-                    <th scope="col">Row</th>
-                    <th scope="col">Item</th>
-                    <th scope="col" className="admin__numeric">Now</th>
-                    <th scope="col" className="admin__numeric">After import</th>
+                    <th scope="col"><AdminLabel value={"Row"} /></th>
+                    <th scope="col"><AdminLabel value={"Item"} /></th>
+                    <th scope="col" className="admin__numeric"><AdminLabel value={"Now"} /></th>
+                    <th scope="col" className="admin__numeric"><AdminLabel value={"After import"} /></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -197,13 +195,11 @@ export function ImportWizard({
 
           {result.plan.updates.length > 0 ? (
             <details>
-              <summary className="admin__label">
-                Other fields being updated ({result.plan.updates.length} items)
-              </summary>
+              <summary className="admin__label"><AdminLabel value={"Other fields being updated ("} />{result.plan.updates.length}<AdminLabel value={" items)"} /></summary>
               <ul className="admin__findings">
                 {result.plan.updates.map((update) => (
                   <li key={update.rowNumber}>
-                    <span className="admin__finding-area">Row {update.rowNumber}</span>
+                    <span className="admin__finding-area"><AdminLabel value={"Row "} />{update.rowNumber}</span>
                     <span className="admin__finding-message">
                       {update.name} — {update.changes.join(', ')}
                     </span>
@@ -216,18 +212,15 @@ export function ImportWizard({
           {/* Re-previewing with a corrected mapping re-reads the same file
               through the operator's choices instead of the guess (§14). */}
           <form action={previewAction} className="admin__form" data-import-mapping="">
-            <h3 className="admin__label">Detected columns</h3>
-            <p className="admin__hint">
-              Change anything that was read wrongly, choose the file again, and preview
-              once more.
-            </p>
+            <h3 className="admin__label"><AdminLabel value={"Detected columns"} /></h3>
+            <p className="admin__hint"><AdminLabel value={"Change anything that was read wrongly, choose the file again, and preview once more."} /></p>
 
             <div className="admin__table-scroll">
               <table className="admin__table">
                 <thead>
                   <tr>
-                    <th scope="col">Column in your file</th>
-                    <th scope="col">Imported as</th>
+                    <th scope="col"><AdminLabel value={"Column in your file"} /></th>
+                    <th scope="col"><AdminLabel value={"Imported as"} /></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -243,7 +236,7 @@ export function ImportWizard({
                           defaultValue={result.mapping[index] ?? ''}
                           aria-label={`Import ${header} as`}
                         >
-                          <option value="">(ignore this column)</option>
+                          <option value=""><AdminLabel value={"(ignore this column)"} /></option>
                           {result.availableColumns.map((column) => (
                             <option key={column.key} value={column.key}>
                               {column.label}
@@ -259,9 +252,7 @@ export function ImportWizard({
             </div>
 
             <div className="admin__field">
-              <label className="admin__label" htmlFor="remap-file">
-                The same file again
-              </label>
+              <label className="admin__label" htmlFor="remap-file"><AdminLabel value={"The same file again"} /></label>
               <input
                 id="remap-file"
                 name="file"
@@ -281,12 +272,12 @@ export function ImportWizard({
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th scope="col">Row</th>
-                  <th scope="col">Category</th>
-                  <th scope="col">Item</th>
-                  <th scope="col" className="admin__numeric">Price</th>
-                  <th scope="col" className="admin__numeric">Calories</th>
-                  <th scope="col">Status</th>
+                  <th scope="col"><AdminLabel value={"Row"} /></th>
+                  <th scope="col"><AdminLabel value={"Category"} /></th>
+                  <th scope="col"><AdminLabel value={"Item"} /></th>
+                  <th scope="col" className="admin__numeric"><AdminLabel value={"Price"} /></th>
+                  <th scope="col" className="admin__numeric"><AdminLabel value={"Calories"} /></th>
+                  <th scope="col"><AdminLabel value={"Status"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -297,7 +288,7 @@ export function ImportWizard({
                     <td>{row.name}</td>
                     <td className="admin__numeric">{row.price || '—'}</td>
                     <td className="admin__numeric">{row.calories || '—'}</td>
-                    <td>{row.valid ? 'Valid' : (row.problem ?? 'Problem')}</td>
+                    <td>{row.valid ? <AdminLabel value={"Valid"} /> : (row.problem ?? 'Problem')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -307,17 +298,16 @@ export function ImportWizard({
           {result.issues.length > 0 ? (
             <details>
               <summary className="admin__label">
-                {result.issues.length} problems — row, column, value, fix
-              </summary>
+                {result.issues.length}<AdminLabel value={" problems — row, column, value, fix"} /></summary>
               <div className="admin__table-scroll">
                 <table className="admin__table">
                   <thead>
                     <tr>
-                      <th scope="col">Row</th>
-                      <th scope="col">Column</th>
-                      <th scope="col">Value</th>
-                      <th scope="col">Problem</th>
-                      <th scope="col">Suggested fix</th>
+                      <th scope="col"><AdminLabel value={"Row"} /></th>
+                      <th scope="col"><AdminLabel value={"Column"} /></th>
+                      <th scope="col"><AdminLabel value={"Value"} /></th>
+                      <th scope="col"><AdminLabel value={"Problem"} /></th>
+                      <th scope="col"><AdminLabel value={"Suggested fix"} /></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -366,30 +356,23 @@ export function ImportWizard({
                         </option>
                       ))}
                     </select>
-                    <span className="admin__hint">
-                      Rows with their own menu column override this.
-                    </span>
+                    <span className="admin__hint"><AdminLabel value={"Rows with their own menu column override this."} /></span>
                   </>
                 ) : (
-                  <span className="admin__hint" id="import-menu" data-import-new-menu="">
-                    لا يوجد منيو بعد: سيُنشأ منيو باسم «المنيو» تلقائياً، وتدخل فيه كل الأصناف بأقسامها. · No menu yet: one is
-                    created for this import, and every row goes into it with its sections.
-                  </span>
+                  <span className="admin__hint" id="import-menu" data-import-new-menu=""><AdminLabel value={"لا يوجد منيو بعد: سيُنشأ منيو باسم «المنيو» تلقائياً، وتدخل فيه كل الأصناف بأقسامها. · No menu yet: one is created for this import, and every row goes into it with its sections."} /></span>
                 )}
               </div>
 
               <div className="admin__field">
-                <label className="admin__label" htmlFor="import-duplicates">
-                  When an item code already exists
-                </label>
+                <label className="admin__label" htmlFor="import-duplicates"><AdminLabel value={"When an item code already exists"} /></label>
                 <select
                   id="import-duplicates"
                   name="duplicateStrategy"
                   className="admin__select"
                   defaultValue="update"
                 >
-                  <option value="update">Update the existing item</option>
-                  <option value="skip">Skip the row</option>
+                  <option value="update"><AdminLabel value={"Update the existing item"} /></option>
+                  <option value="skip"><AdminLabel value={"Skip the row"} /></option>
                 </select>
               </div>
             </div>

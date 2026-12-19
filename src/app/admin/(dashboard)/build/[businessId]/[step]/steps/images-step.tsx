@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useActionState } from 'react';
@@ -92,9 +94,7 @@ export function ImagesStep({
 
         <div className="admin__grid">
           <div className="admin__field">
-            <label className="admin__label" htmlFor="image-file">
-              Photo
-            </label>
+            <label className="admin__label" htmlFor="image-file"><AdminLabel value={"Photo"} /></label>
             <input
               id="image-file"
               name="file"
@@ -105,22 +105,17 @@ export function ImagesStep({
             />
           </div>
           <div className="admin__field">
-            <label className="admin__label" htmlFor="image-alt">
-              What it shows
-            </label>
-            <input
+            <label className="admin__label" htmlFor="image-alt"><AdminLabel value={"What it shows"} /></label>
+            <AdminAttributes><input
               id="image-alt"
               name="altEn"
               className="admin__input"
               placeholder="Grilled lamb chops"
-            />
-            <span className="admin__hint">Read aloud to visitors who cannot see the photo.</span>
+            /></AdminAttributes>
+            <span className="admin__hint"><AdminLabel value={"Read aloud to visitors who cannot see the photo."} /></span>
           </div>
           <div className="admin__field">
-            <span className="admin__hint">
-              Saved as WebP automatically, at most 2000px on the longest side, with smaller
-              copies for phones.
-            </span>
+            <span className="admin__hint"><AdminLabel value={"Saved as WebP automatically, at most 2000px on the longest side, with smaller copies for phones."} /></span>
           </div>
         </div>
 
@@ -142,7 +137,7 @@ export function ImagesStep({
         ) : null}
 
         {images.length === 0 ? (
-          <p className="admin__empty">Nothing uploaded yet.</p>
+          <p className="admin__empty"><AdminLabel value={"Nothing uploaded yet."} /></p>
         ) : (
           <ul className="photo-library">
             {images.map((image) => (
@@ -169,7 +164,7 @@ export function ImagesStep({
 
       {items.length > 0 && images.length > 0 ? (
         <form action={assign} className="build__card">
-          <h3 className="build__step-subtitle">Put a photo on a dish</h3>
+          <h3 className="build__step-subtitle"><AdminLabel value={"Put a photo on a dish"} /></h3>
 
           {assignState.error ? (
             <p className="admin__message admin__message--error" role="alert">
@@ -185,22 +180,20 @@ export function ImagesStep({
           <input type="hidden" name="targetType" value="item" />
 
           <div className="admin__field">
-            <label className="admin__label" htmlFor="assign-item">
-              Dish
-            </label>
+            <label className="admin__label" htmlFor="assign-item"><AdminLabel value={"Dish"} /></label>
             <select id="assign-item" name="targetKey" className="admin__select">
               {items.map((item) => (
                 <option key={item.code} value={item.code}>
                   {item.label}
-                  {item.currentUrl ? ' — has a photo' : ''}
+                  {item.currentUrl ? <AdminLabel value={" — has a photo"} /> : ''}
                 </option>
               ))}
             </select>
           </div>
 
           <fieldset className="admin__fieldset">
-            <legend className="admin__label">Photo</legend>
-            <div className="build__thumbs" role="radiogroup" aria-label="Choose a photo">
+            <legend className="admin__label"><AdminLabel value={"Photo"} /></legend>
+            <AdminAttributes><div className="build__thumbs" role="radiogroup" aria-label="Choose a photo">
               {images.map((image) => (
                 <label key={image.id} className="build__thumb">
                   <input type="radio" name="mediaId" value={image.id} required />
@@ -208,7 +201,7 @@ export function ImagesStep({
                   <img src={image.url} alt={image.alt} loading="lazy" />
                 </label>
               ))}
-            </div>
+            </div></AdminAttributes>
           </fieldset>
 
           <Submit label="Use this photo" />
@@ -229,7 +222,7 @@ export function ImagesStep({
             {withPhotos.map((item) => (
               <li key={item.code} className="photo-dishes__item">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.currentUrl ?? ''} alt="" loading="lazy" />
+                <AdminAttributes><img src={item.currentUrl ?? ''} alt="" loading="lazy" /></AdminAttributes>
                 <span className="photo-dishes__name">{item.label}</span>
                 <form action={clear}>
                   <input type="hidden" name="targetType" value="item" />
@@ -240,7 +233,7 @@ export function ImagesStep({
               </li>
             ))}
           </ul>
-          <p className="admin__hint">Removing takes the photo off the dish; the photo stays in your library.</p>
+          <p className="admin__hint"><AdminLabel value={"Removing takes the photo off the dish; the photo stays in your library."} /></p>
         </section>
       ) : null}
     </div>
@@ -251,7 +244,7 @@ function RemoveButton() {
   const { pending } = useFormStatus();
   return (
     <button type="submit" className="admin__button admin__button--secondary admin__button--small" disabled={pending}>
-      {pending ? '…' : 'إزالة الصورة · Remove photo'}
+      {pending ? '…' : <AdminLabel value={"إزالة الصورة · Remove photo"} />}
     </button>
   );
 }
@@ -260,7 +253,7 @@ function DeleteButton() {
   const { pending } = useFormStatus();
   return (
     <button type="submit" className="admin__button admin__button--danger admin__button--small" disabled={pending}>
-      {pending ? '…' : 'حذف · Delete'}
+      {pending ? '…' : <AdminLabel value={"حذف · Delete"} />}
     </button>
   );
 }

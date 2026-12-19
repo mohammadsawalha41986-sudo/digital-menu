@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -59,36 +61,31 @@ export default async function VersionsPage({
           <h1 className="admin__title"><AdminText ar={"سجل الإصدارات"} en={"Version history"} both={"Version history"} /></h1>
           <p className="admin__subtitle">
             {menu.titleEn ?? menu.titleAr} ·{' '}
-            <Link href={`/admin/businesses/${businessId}/menus`}>Back to menus</Link>
+            <Link href={`/admin/businesses/${businessId}/menus`}><AdminLabel value={"Back to menus"} /></Link>
           </p>
         </div>
       </header>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Draft compared with live</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"Draft compared with live"} /></h2>
 
         {!pending ? (
-          <p className="admin__empty">This menu has not been published yet.</p>
+          <p className="admin__empty"><AdminLabel value={"This menu has not been published yet."} /></p>
         ) : !pending.hasChanges ? (
-          <p className="admin__message admin__message--ok" role="status">
-            The draft matches what is live. Publishing now would change nothing.
-          </p>
+          <p className="admin__message admin__message--ok" role="status"><AdminLabel value={"The draft matches what is live. Publishing now would change nothing."} /></p>
         ) : (
           <>
-            <p className="admin__hint">
-              Publishing will apply the following. The public URL and the QR code do not
-              change.
-            </p>
+            <p className="admin__hint"><AdminLabel value={"Publishing will apply the following. The public URL and the QR code do not change."} /></p>
 
             {diff && diff.priceChanges.length > 0 ? (
               <div className="admin__table-scroll">
                 <table className="admin__table">
-                  <caption className="admin__label">Prices</caption>
+                  <caption className="admin__label"><AdminLabel value={"Prices"} /></caption>
                   <thead>
                     <tr>
-                      <th scope="col">Item</th>
-                      <th scope="col" className="admin__numeric">Now live</th>
-                      <th scope="col" className="admin__numeric">After publishing</th>
+                      <th scope="col"><AdminLabel value={"Item"} /></th>
+                      <th scope="col" className="admin__numeric"><AdminLabel value={"Now live"} /></th>
+                      <th scope="col" className="admin__numeric"><AdminLabel value={"After publishing"} /></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -108,14 +105,14 @@ export default async function VersionsPage({
 
             {diff && diff.itemsAdded.length > 0 ? (
               <p className="admin__hint">
-                <strong>Added:</strong>{' '}
+                <strong><AdminLabel value={"Added:"} /></strong>{' '}
                 {diff.itemsAdded.map((item) => item.nameEn ?? item.nameAr).join(', ')}
               </p>
             ) : null}
 
             {diff && diff.itemsRemoved.length > 0 ? (
               <p className="admin__hint">
-                <strong>Removed:</strong>{' '}
+                <strong><AdminLabel value={"Removed:"} /></strong>{' '}
                 {diff.itemsRemoved.map((item) => item.nameEn ?? item.nameAr).join(', ')}
               </p>
             ) : null}
@@ -123,13 +120,13 @@ export default async function VersionsPage({
             {diff && diff.fieldChanges.length > 0 ? (
               <div className="admin__table-scroll">
                 <table className="admin__table">
-                  <caption className="admin__label">Other changes</caption>
+                  <caption className="admin__label"><AdminLabel value={"Other changes"} /></caption>
                   <thead>
                     <tr>
-                      <th scope="col">Item</th>
-                      <th scope="col">What</th>
-                      <th scope="col">From</th>
-                      <th scope="col">To</th>
+                      <th scope="col"><AdminLabel value={"Item"} /></th>
+                      <th scope="col"><AdminLabel value={"What"} /></th>
+                      <th scope="col"><AdminLabel value={"From"} /></th>
+                      <th scope="col"><AdminLabel value={"To"} /></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -146,26 +143,26 @@ export default async function VersionsPage({
               </div>
             ) : null}
 
-            {diff?.designChanged ? <p className="admin__hint">The menu design changed.</p> : null}
+            {diff?.designChanged ? <p className="admin__hint"><AdminLabel value={"The menu design changed."} /></p> : null}
           </>
         )}
       </section>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Published versions</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"Published versions"} /></h2>
 
         {versions.length === 0 ? (
-          <p className="admin__empty">Nothing has been published yet.</p>
+          <p className="admin__empty"><AdminLabel value={"Nothing has been published yet."} /></p>
         ) : (
           <div className="admin__table-scroll">
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th scope="col">Version</th>
-                  <th scope="col">Published</th>
-                  <th scope="col">By</th>
-                  <th scope="col">Changes</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col"><AdminLabel value={"Version"} /></th>
+                  <th scope="col"><AdminLabel value={"Published"} /></th>
+                  <th scope="col"><AdminLabel value={"By"} /></th>
+                  <th scope="col"><AdminLabel value={"Changes"} /></th>
+                  <th scope="col"><AdminLabel value={"Actions"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -185,11 +182,10 @@ export default async function VersionsPage({
                     <tr key={version.id} data-version={version.version}>
                       <th scope="row">
                         v{version.version}
-                        {version.isLive ? <span className="admin__badge"> live</span> : null}
+                        {version.isLive ? <span className="admin__badge"><AdminLabel value={" live"} /></span> : null}
                         {version.restoredFromVersion !== null ? (
                           <span className="admin__hint">
-                            {' '}
-                            restored v{version.restoredFromVersion}
+                            {' '}<AdminLabel value={"restored v"} />{version.restoredFromVersion}
                           </span>
                         ) : null}
                       </th>
@@ -199,10 +195,10 @@ export default async function VersionsPage({
                           : '—'}
                       </td>
                       <td>{version.publishedBy ?? '—'}</td>
-                      <td>{parts.length > 0 ? parts.join(', ') : 'No content change'}</td>
+                      <td>{parts.length > 0 ? parts.join(', ') : <AdminLabel value={"No content change"} />}</td>
                       <td>
                         {version.isLive ? (
-                          <span className="admin__hint">Currently live</span>
+                          <span className="admin__hint"><AdminLabel value={"Currently live"} /></span>
                         ) : version.restorable ? (
                           <RestoreButton
                             action={restoreMenuVersionAction.bind(
@@ -215,9 +211,7 @@ export default async function VersionsPage({
                             version={version.version}
                           />
                         ) : (
-                          <span className="admin__hint">
-                            Published before snapshots — cannot be restored
-                          </span>
+                          <span className="admin__hint"><AdminLabel value={"Published before snapshots — cannot be restored"} /></span>
                         )}
                       </td>
                     </tr>

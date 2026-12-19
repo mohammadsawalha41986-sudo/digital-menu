@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { saveDetailsAction } from '@/server/admin/wizard-actions';
@@ -58,11 +60,9 @@ export function DetailsStep({
   return (
     <form action={submit} className="build__card">
       <h2 className="build__step-title">
-        {variant === 'about' ? 'Tell people about the place' : 'Connect your restaurant'}
+        {variant === 'about' ? <AdminLabel value={"Tell people about the place"} /> : <AdminLabel value={"Connect your restaurant"} />}
       </h2>
-      <p className="build__lede">
-        Only what you fill in appears on the menu. Leave the rest empty.
-      </p>
+      <p className="build__lede"><AdminLabel value={"Only what you fill in appears on the menu. Leave the rest empty."} /></p>
 
       {state.error ? (
         <p className="admin__message admin__message--error" role="alert">
@@ -80,9 +80,7 @@ export function DetailsStep({
       {variant === 'about' ? (
         <>
           <div className="admin__field">
-            <label className="admin__label" htmlFor="description-ar">
-              About, in Arabic
-            </label>
+            <label className="admin__label" htmlFor="description-ar"><AdminLabel value={"About, in Arabic"} /></label>
             <textarea
               id="description-ar"
               name="descriptionAr"
@@ -94,9 +92,7 @@ export function DetailsStep({
           </div>
 
           <div className="admin__field">
-            <label className="admin__label" htmlFor="description-en">
-              About, in English
-            </label>
+            <label className="admin__label" htmlFor="description-en"><AdminLabel value={"About, in English"} /></label>
             <textarea
               id="description-en"
               name="descriptionEn"
@@ -104,16 +100,12 @@ export function DetailsStep({
               className="admin__input"
               defaultValue={values.descriptionEn}
             />
-            <span className="admin__hint">
-              Written by you in each language — the platform never translates for you.
-            </span>
+            <span className="admin__hint"><AdminLabel value={"Written by you in each language — the platform never translates for you."} /></span>
           </div>
 
           <div className="admin__grid">
             <div className="admin__field">
-              <label className="admin__label" htmlFor="address-ar">
-                Address, in Arabic
-              </label>
+              <label className="admin__label" htmlFor="address-ar"><AdminLabel value={"Address, in Arabic"} /></label>
               <input
                 id="address-ar"
                 name="addressAr"
@@ -123,9 +115,7 @@ export function DetailsStep({
               />
             </div>
             <div className="admin__field">
-              <label className="admin__label" htmlFor="address-en">
-                Address, in English
-              </label>
+              <label className="admin__label" htmlFor="address-en"><AdminLabel value={"Address, in English"} /></label>
               <input
                 id="address-en"
                 name="addressEn"
@@ -165,7 +155,7 @@ function Save() {
   return (
     <div className="build__actions">
       <button type="submit" className="admin__button" disabled={pending}>
-        {pending ? 'Saving…' : 'Save'}
+        {pending ? <AdminLabel value={"Saving…"} /> : <AdminLabel value={"Save"} />}
       </button>
     </div>
   );

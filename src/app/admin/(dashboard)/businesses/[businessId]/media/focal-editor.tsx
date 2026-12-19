@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { useActionState, useState } from 'react';
 import type { ActionState } from '@/server/admin/actions';
 
@@ -47,7 +49,7 @@ export function FocalEditor({
       ) : null}
 
       <div className="focal">
-        <button
+        <AdminAttributes><button
           type="button"
           className="focal__canvas"
           aria-label="Click where the subject of this image is"
@@ -66,7 +68,7 @@ export function FocalEditor({
             style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
             aria-hidden="true"
           />
-        </button>
+        </button></AdminAttributes>
 
         <div className="focal__previews">
           {[
@@ -76,11 +78,11 @@ export function FocalEditor({
           ].map((preview) => (
             <figure key={preview.label} className="focal__preview">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <AdminAttributes><img
                 src={url}
                 alt=""
                 style={{ aspectRatio: preview.ratio, objectPosition: position }}
-              />
+              /></AdminAttributes>
               <figcaption>{preview.label}</figcaption>
             </figure>
           ))}
@@ -91,9 +93,7 @@ export function FocalEditor({
       <input type="hidden" name="focalY" value={point.y} />
 
       <div className="admin__actions">
-        <button type="submit" className="admin__button">
-          Save focal point
-        </button>
+        <button type="submit" className="admin__button"><AdminLabel value={"Save focal point"} /></button>
         {(['centre', 'top', 'bottom', 'left', 'right'] as const).map((preset) => (
           <button
             key={preset}
@@ -110,9 +110,7 @@ export function FocalEditor({
           name="preset"
           value="clear"
           className="admin__button admin__button--secondary"
-        >
-          Clear
-        </button>
+        ><AdminLabel value={"Clear"} /></button>
       </div>
     </form>
   );

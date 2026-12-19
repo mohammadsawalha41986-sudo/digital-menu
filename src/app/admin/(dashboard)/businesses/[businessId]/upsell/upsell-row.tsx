@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { startTransition, useActionState } from 'react';
@@ -46,9 +48,7 @@ export function UpsellRow({
         <span className="upsell__name">{name}</span>
 
         <label className="upsell__new">
-          <input type="checkbox" name="isNew" defaultChecked={isNew} />
-          جديد · New
-        </label>
+          <input type="checkbox" name="isNew" defaultChecked={isNew} /><AdminLabel value={"جديد · New"} /></label>
 
         <div className="upsell__picks">
           {Array.from({ length: max }, (_, index) => (
@@ -74,8 +74,7 @@ export function UpsellRow({
         ) : null}
 
         {automatic.length > 0 && pairsWith.length === 0 ? (
-          <span className="admin__hint upsell__auto-hint" data-automatic={code}>
-            يقترح المنيو تلقائياً: {automatic.join('، ')} · Automatic: {automatic.join(', ')}
+          <span className="admin__hint upsell__auto-hint" data-automatic={code}><AdminLabel value={"يقترح المنيو تلقائياً: "} />{automatic.join('، ')}<AdminLabel value={" · Automatic: "} />{automatic.join(', ')}
           </span>
         ) : null}
 
@@ -97,7 +96,7 @@ export function UpsellRow({
 function Save({ pending }: { pending: boolean }) {
   return (
     <button type="submit" className="admin__button admin__button--small" disabled={pending}>
-      {pending ? '…' : 'حفظ · Save'}
+      {pending ? '…' : <AdminLabel value={"حفظ · Save"} />}
     </button>
   );
 }

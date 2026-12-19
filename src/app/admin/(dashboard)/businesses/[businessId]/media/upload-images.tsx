@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useEffect, useRef, useState } from 'react';
@@ -28,12 +30,9 @@ export function UploadImages({ upload }: { upload: Upload }) {
 
   return <ActionForm action={save} submitLabel="رفع الصور · Upload images">
     <label className="admin__field admin__card" onDragOver={(event) => event.preventDefault()}
-      onDrop={(event) => { event.preventDefault(); setFiles(Array.from(event.dataTransfer.files)); }}>
-      اختر الصور أو اسحبها هنا · Choose or drop images
-      <input className="admin__input" type="file" multiple accept={allowed.join(',')} onChange={(event) => setFiles(Array.from(event.target.files ?? []))} />
+      onDrop={(event) => { event.preventDefault(); setFiles(Array.from(event.dataTransfer.files)); }}><AdminLabel value={"اختر الصور أو اسحبها هنا · Choose or drop images"} /><input className="admin__input" type="file" multiple accept={allowed.join(',')} onChange={(event) => setFiles(Array.from(event.target.files ?? []))} />
     </label>
-    <label className="admin__field">نوع الصورة · Image type
-      <select className="admin__select" name="kind" defaultValue="ITEM_IMAGE">
+    <label className="admin__field"><AdminLabel value={"نوع الصورة · Image type"} /><select className="admin__select" name="kind" defaultValue="ITEM_IMAGE">
         {['ITEM_IMAGE', 'CATEGORY_IMAGE', 'OFFER_IMAGE', 'LOGO', 'OG_IMAGE', 'GALLERY'].map((kind) => <option key={kind}>{kind}</option>)}
       </select>
     </label>
@@ -84,12 +83,12 @@ function CropPreview({ file, onCrop }: { file: File; onCrop: (file: File) => voi
     {supported ? <>
       <div style={{ aspectRatio: '16 / 10', overflow: 'hidden', maxWidth: '24rem' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img ref={previewRef} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${x}% ${y}%`, transform: `scale(${zoom})`, transformOrigin: `${x}% ${y}%` }} />
+        <AdminAttributes><img ref={previewRef} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${x}% ${y}%`, transform: `scale(${zoom})`, transformOrigin: `${x}% ${y}%` }} /></AdminAttributes>
       </div>
       <div className="admin__grid">
-        <label>تكبير · Zoom <input type="range" min="1" max="3" step=".05" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label>
-        <label>أفقي · Horizontal <input type="range" value={x} onChange={(event) => setX(Number(event.target.value))} /></label>
-        <label>عمودي · Vertical <input type="range" value={y} onChange={(event) => setY(Number(event.target.value))} /></label>
+        <label><AdminLabel value={"تكبير · Zoom "} /><input type="range" min="1" max="3" step=".05" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label>
+        <label><AdminLabel value={"أفقي · Horizontal "} /><input type="range" value={x} onChange={(event) => setX(Number(event.target.value))} /></label>
+        <label><AdminLabel value={"عمودي · Vertical "} /><input type="range" value={y} onChange={(event) => setY(Number(event.target.value))} /></label>
       </div>
       <button type="button" className="admin__button admin__button--secondary" onClick={crop}><AdminText ar={"اعتماد القص"} en={"Apply crop"} both={"اعتماد القص · Apply crop"} /></button>
     </> : <p><AdminText ar={"صيغة غير مدعومة"} en={"Unsupported format"} both={"صيغة غير مدعومة · Unsupported format"} /></p>}

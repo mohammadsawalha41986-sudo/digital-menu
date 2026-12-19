@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useState } from 'react';
@@ -75,15 +77,13 @@ export function MediaLibrary({
   return (
     <>
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Upload an image</h2>
-        <p className="admin__hint">
-          JPEG, PNG or WebP, up to 8MB. Identical files are reused rather than stored twice.
-        </p>
+        <h2 className="admin__panel-title"><AdminLabel value={"Upload an image"} /></h2>
+        <p className="admin__hint"><AdminLabel value={"JPEG, PNG or WebP, up to 8MB. Identical files are reused rather than stored twice."} /></p>
         <UploadImages upload={uploadMedia} />
       </section>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Assign an image</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"Assign an image"} /></h2>
         <ActionForm action={assignMedia} submitLabel="Assign">
           <div className="admin__grid">
             <SelectField
@@ -120,47 +120,42 @@ export function MediaLibrary({
             />
           </div>
           {categoryKeys.length > 0 ? (
-            <p className="admin__hint">Categories: {categoryKeys.join(', ')}</p>
+            <p className="admin__hint"><AdminLabel value={"Categories: "} />{categoryKeys.join(', ')}</p>
           ) : null}
         </ActionForm>
       </section>
 
       <section className="admin__panel">
         <h2 className="admin__panel-title"><AdminText ar={"مراجعة الوسائط"} en={"Library"} both={"Library · مراجعة الوسائط"} /></h2>
-        <div className="admin__actions" role="group" aria-label="Media review">
+        <AdminAttributes><div className="admin__actions" role="group" aria-label="Media review">
           {MEDIA_REVIEW_FILTERS.map(({ key, label }) => (
             <button key={key} type="button" className="admin__button admin__button--secondary"
               aria-pressed={review === key} onClick={() => setReview(key)}>
               {label} ({media.filter((entry) => matchesMediaReview(entry, key)).length})
             </button>
           ))}
-        </div>
-        <p className="admin__hint">Review flags are not proof of a wrong dish photo. Confirm the image before assigning or replacing it.</p>
+        </div></AdminAttributes>
+        <p className="admin__hint"><AdminLabel value={"Review flags are not proof of a wrong dish photo. Confirm the image before assigning or replacing it."} /></p>
         <div className="admin__actions">
           <ActionButton
             action={optimiseAll.bind(null, businessId, publicId)}
             label="Generate smaller versions"
             pendingLabel="Optimising…"
           />
-          <span className="admin__hint">
-            Images uploaded from now on are optimised automatically. This catches up on
-            anything uploaded earlier — twenty at a time.
-          </span>
+          <span className="admin__hint"><AdminLabel value={"Images uploaded from now on are optimised automatically. This catches up on anything uploaded earlier — twenty at a time."} /></span>
         </div>
 
         <div className="admin__grid">
-          <label className="admin__field">اسم الصورة · Image name
-            <input type="search" className="admin__input" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <label className="admin__field"><AdminLabel value={"اسم الصورة · Image name"} /><input type="search" className="admin__input" value={query} onChange={(event) => setQuery(event.target.value)} />
           </label>
-          <label className="admin__field">القسم · Category
-            <select className="admin__select" value={category} onChange={(event) => setCategory(event.target.value)}>
+          <label className="admin__field"><AdminLabel value={"القسم · Category"} /><select className="admin__select" value={category} onChange={(event) => setCategory(event.target.value)}>
               <option value=""><AdminText ar={"كل الأقسام"} en={"All categories"} both={"كل الأقسام · All categories"} /></option>
               {linkedCategories.map((name) => <option key={name}>{name}</option>)}
             </select>
           </label>
         </div>
         {filtered.length === 0 ? (
-          <p className="admin__empty">No images match the current filters.</p>
+          <p className="admin__empty"><AdminLabel value={"No images match the current filters."} /></p>
         ) : (
           <div className="admin__qr-grid">
             {filtered.map((entry) => (
@@ -168,15 +163,15 @@ export function MediaLibrary({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={entry.url} alt={entry.altEn ?? entry.altAr ?? ''} loading="lazy" />
                 <figcaption className="admin__hint">
-                  {entry.sourceUrl ? 'Linked' : (entry.originalName ?? entry.id)} · {entry.kind}
+                  {entry.sourceUrl ? <AdminLabel value={"Linked"} /> : (entry.originalName ?? entry.id)} · {entry.kind}
                   {entry.sourceUrl ? '' : ` · ${entry.sizeKb} KB`}
                   {entry.width && entry.height ? ` · ${entry.width}×${entry.height}` : ''}
                   {entry.sourceUrl
-                    ? ' · served from its own origin'
+                    ? <AdminLabel value={" · served from its own origin"} />
                     : entry.derivativeWidths.length > 0
                       ? ` · ${entry.derivativeWidths.length} smaller versions`
-                      : ' · not optimised'}
-                  {entry.altAr || entry.altEn ? '' : ' · no alt text'}
+                      : <AdminLabel value={" · not optimised"} />}
+                  {entry.altAr || entry.altEn ? '' : <AdminLabel value={" · no alt text"} />}
                 </figcaption>
 
                 {entry.quality ? (
@@ -195,7 +190,7 @@ export function MediaLibrary({
                 ) : null}
 
                 <details>
-                  <summary className="admin__label">Focal point</summary>
+                  <summary className="admin__label"><AdminLabel value={"Focal point"} /></summary>
                   <FocalEditor
                     url={entry.url}
                     alt={entry.altEn ?? entry.altAr ?? ''}
@@ -206,7 +201,7 @@ export function MediaLibrary({
                 </details>
 
                 <details>
-                  <summary className="admin__label">Alt text</summary>
+                  <summary className="admin__label"><AdminLabel value={"Alt text"} /></summary>
                   <ActionForm
                     action={setAltText.bind(null, businessId, publicId, entry.id)}
                     submitLabel="Save alt text"

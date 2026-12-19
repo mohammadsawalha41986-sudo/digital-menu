@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import { requireSuperAdmin } from '@/server/auth/current-user';
 import { createBusinessAction } from '@/server/admin/actions';
@@ -16,9 +18,7 @@ export default async function NewBusinessPage() {
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"إنشاء مطعم"} en={"Create business"} both={"Create business"} /></h1>
-          <p className="admin__subtitle">
-            A permanent public identifier is allocated on save and never changes.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"A permanent public identifier is allocated on save and never changes."} /></p>
         </div>
       </header>
 

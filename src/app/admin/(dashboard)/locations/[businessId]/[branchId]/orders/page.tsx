@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -36,13 +38,13 @@ export default async function BranchOrders({ params }: { params: Promise<{ busin
   const currency = branch.business.currency;
   return <>
     <Link href={`/admin/locations/${businessId}/${branchId}`}><AdminText ar={"إدارة الفرع"} en={"Branch workspace"} both={"إدارة الفرع · Branch workspace"} /></Link>
-    <h1>طلبات الفرع · Branch orders — {branch.nameAr}</h1>
+    <h1><AdminLabel value={"طلبات الفرع · Branch orders — "} />{branch.nameAr}</h1>
     <OrderAlerts latest={recent} />
     <section className="admin__panel">
       <h2><AdminText ar={"تقرير الفرع"} en={"Branch report"} both={"تقرير الفرع · Branch report"} /></h2>
-      <p>{totals.reduce((sum, row) => sum + row._count, 0)} طلبات · Orders</p>
-      <p>مبيعات مكتملة · Completed sales: {formatMinorAsDecimal(completed?._sum.totalMinor ?? 0, currency)} {currency}</p>
-      <p>رسوم التوصيل المكتملة · Completed delivery fees: {formatMinorAsDecimal(completed?._sum.deliveryFeeMinor ?? 0, currency)} {currency}</p>
+      <p>{totals.reduce((sum, row) => sum + row._count, 0)}<AdminLabel value={" طلبات · Orders"} /></p>
+      <p><AdminLabel value={"مبيعات مكتملة · Completed sales: "} />{formatMinorAsDecimal(completed?._sum.totalMinor ?? 0, currency)} {currency}</p>
+      <p><AdminLabel value={"رسوم التوصيل المكتملة · Completed delivery fees: "} />{formatMinorAsDecimal(completed?._sum.deliveryFeeMinor ?? 0, currency)} {currency}</p>
       <ul>{totals.map(({ status, _count }) => <li key={status}>{ORDER_STATUS_LABELS[status]} · {_count}</li>)}</ul>
     </section>
     <h2><AdminText ar={"آخر 50 طلبًا"} en={"Latest 50 orders"} both={"آخر 50 طلبًا · Latest 50 orders"} /></h2>

@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { publishProjectAction, saveDraftAction } from '@/server/admin/wizard-actions';
@@ -43,46 +45,46 @@ export function ReviewStep({
     <div className="build__stack">
       <section className="build__card">
         <h2 className="build__step-title">
-          {published ? 'Your menu is live' : 'Your menu is ready'}
+          {published ? <AdminLabel value={"Your menu is live"} /> : <AdminLabel value={"Your menu is ready"} />}
         </h2>
 
         <div className="build__review">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="build__review-logo" src={logoUrl} alt="" />
+            <AdminAttributes><img className="build__review-logo" src={logoUrl} alt="" /></AdminAttributes>
           ) : null}
 
           <dl className="build__facts">
             <div>
-              <dt>Restaurant</dt>
+              <dt><AdminLabel value={"Restaurant"} /></dt>
               <dd>{summary.name}</dd>
             </div>
             <div>
-              <dt>Style</dt>
+              <dt><AdminLabel value={"Style"} /></dt>
               <dd>{summary.style}</dd>
             </div>
             <div>
-              <dt>Sections</dt>
+              <dt><AdminLabel value={"Sections"} /></dt>
               <dd>{summary.categories}</dd>
             </div>
             <div>
-              <dt>Dishes</dt>
+              <dt><AdminLabel value={"Dishes"} /></dt>
               <dd>{summary.items}</dd>
             </div>
             <div>
-              <dt>With a photo</dt>
+              <dt><AdminLabel value={"With a photo"} /></dt>
               <dd>
-                {summary.photos} of {summary.items}
+                {summary.photos}<AdminLabel value={" of "} />{summary.items}
               </dd>
             </div>
             <div>
-              <dt>With a price</dt>
+              <dt><AdminLabel value={"With a price"} /></dt>
               <dd>
-                {summary.priced} of {summary.items}
+                {summary.priced}<AdminLabel value={" of "} />{summary.items}
               </dd>
             </div>
             <div>
-              <dt>Public link</dt>
+              <dt><AdminLabel value={"Public link"} /></dt>
               <dd>
                 <code>{publicUrl}</code>
               </dd>
@@ -91,9 +93,7 @@ export function ReviewStep({
         </div>
 
         {!ready ? (
-          <p className="admin__message admin__message--error" role="status">
-            There are no dishes yet. Add at least one before publishing.
-          </p>
+          <p className="admin__message admin__message--error" role="status"><AdminLabel value={"There are no dishes yet. Add at least one before publishing."} /></p>
         ) : null}
       </section>
 
@@ -117,14 +117,10 @@ export function ReviewStep({
         <div className="build__actions build__actions--split">
           <form action={saveDraft}>
             <input type="hidden" name="businessId" value={businessId} />
-            <button type="submit" className="admin__button admin__button--secondary">
-              Save draft
-            </button>
+            <button type="submit" className="admin__button admin__button--secondary"><AdminLabel value={"Save draft"} /></button>
           </form>
 
-          <a className="admin__button admin__button--secondary" href={`/admin/preview/${businessId}`} target="_blank" rel="noreferrer">
-            Preview menu
-          </a>
+          <a className="admin__button admin__button--secondary" href={`/admin/preview/${businessId}`} target="_blank" rel="noreferrer"><AdminLabel value={"Preview menu"} /></a>
 
           <form action={publish}>
             <input type="hidden" name="businessId" value={businessId} />
@@ -134,9 +130,7 @@ export function ReviewStep({
 
         {published ? (
           <div className="build__actions">
-            <a className="admin__button" href={publicPath} target="_blank" rel="noreferrer">
-              View live menu
-            </a>
+            <a className="admin__button" href={publicPath} target="_blank" rel="noreferrer"><AdminLabel value={"View live menu"} /></a>
           </div>
         ) : null}
       </section>
@@ -149,7 +143,7 @@ function PublishButton({ label, disabled }: { label: string; disabled: boolean }
 
   return (
     <button type="submit" className="admin__button build__cta" disabled={pending || disabled}>
-      {pending ? 'Publishing…' : label}
+      {pending ? <AdminLabel value={"Publishing…"} /> : label}
     </button>
   );
 }

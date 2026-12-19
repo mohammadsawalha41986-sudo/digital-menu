@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -64,8 +66,7 @@ export default async function StudioPage({
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"استوديو المنيو"} en={"Menu Studio"} both={"Menu Studio"} /></h1>
-          <p className="admin__subtitle">
-            Build, brand and design the menus for {business.nameEn ?? business.nameAr}.
+          <p className="admin__subtitle"><AdminLabel value={"Build, brand and design the menus for "} />{business.nameEn ?? business.nameAr}.
           </p>
         </div>
       </header>
@@ -100,13 +101,11 @@ export default async function StudioPage({
       />
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Menu projects</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"Menu projects"} /></h2>
 
         {menus.length === 0 ? (
-          <p className="admin__empty">
-            No menus yet. <Link href={`/admin/businesses/${business.id}/menus`}>Create one</Link>, or
-            import a spreadsheet from{' '}
-            <Link href={`/admin/businesses/${business.id}/data`}>Import &amp; export</Link>.
+          <p className="admin__empty"><AdminLabel value={"No menus yet. "} /><Link href={`/admin/businesses/${business.id}/menus`}><AdminLabel value={"Create one"} /></Link><AdminLabel value={", or import a spreadsheet from"} />{' '}
+            <Link href={`/admin/businesses/${business.id}/data`}><AdminLabel value={"Import & export"} /></Link>.
           </p>
         ) : (
           <ul className="studio__projects">
@@ -130,55 +129,51 @@ export default async function StudioPage({
 
                   <dl className="studio__meta">
                     <div>
-                      <dt>Theme</dt>
+                      <dt><AdminLabel value={"Theme"} /></dt>
                       <dd>
                         {theme.label} · {layout.label}
                       </dd>
                     </div>
                     <div>
-                      <dt>Items</dt>
+                      <dt><AdminLabel value={"Items"} /></dt>
                       <dd>{items.length}</dd>
                     </div>
                     <div>
-                      <dt>With a photograph</dt>
+                      <dt><AdminLabel value={"With a photograph"} /></dt>
                       <dd>
-                        {withImages} of {items.length}
+                        {withImages}<AdminLabel value={" of "} />{items.length}
                       </dd>
                     </div>
                     <div>
-                      <dt>Published</dt>
+                      <dt><AdminLabel value={"Published"} /></dt>
                       <dd>
                         {menu.currentVersion
                           ? `v${menu.currentVersion.version}`
-                          : 'Not yet published'}
+                          : <AdminLabel value={"Not yet published"} />}
                       </dd>
                     </div>
                     <div>
-                      <dt>Last edited</dt>
+                      <dt><AdminLabel value={"Last edited"} /></dt>
                       <dd>{menu.updatedAt.toISOString().slice(0, 10)}</dd>
                     </div>
                     <div>
-                      <dt>Cost entered</dt>
+                      <dt><AdminLabel value={"Cost entered"} /></dt>
                       {/* Stated as coverage, never as an average over items that
                           have no cost — that number would be fiction. */}
                       <dd>
                         {costs.covered === 0
-                          ? 'None'
+                          ? <AdminLabel value={"None"} />
                           : `${costs.covered} of ${costs.total} items`}
                       </dd>
                     </div>
                   </dl>
 
                   <div className="studio__project-actions">
-                    <Link href={`/admin/businesses/${business.id}/studio/${menu.id}`} className="admin__button">
-                      Open in studio
-                    </Link>
+                    <Link href={`/admin/businesses/${business.id}/studio/${menu.id}`} className="admin__button"><AdminLabel value={"Open in studio"} /></Link>
                     <Link
                       href={`/admin/businesses/${business.id}/menus`}
                       className="admin__button admin__button--secondary"
-                    >
-                      Edit content
-                    </Link>
+                    ><AdminLabel value={"Edit content"} /></Link>
                   </div>
                 </li>
               );

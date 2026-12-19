@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { useActionState, useId, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import {
@@ -61,11 +63,8 @@ export function ModifiersPanel({
 
   return (
     <section className="admin__panel">
-      <h2 className="admin__panel-title">Modifiers and add-ons</h2>
-      <p className="admin__hint">
-        A group belongs to the business, not to one item, so editing “Milk” changes it everywhere
-        it is offered. Prices are differences: “Large +3.00” survives a change to the base price.
-      </p>
+      <h2 className="admin__panel-title"><AdminLabel value={"Modifiers and add-ons"} /></h2>
+      <p className="admin__hint"><AdminLabel value={"A group belongs to the business, not to one item, so editing “Milk” changes it everywhere it is offered. Prices are differences: “Large +3.00” survives a change to the base price."} /></p>
 
       {deleteState.error ? (
         <p className="admin__message admin__message--error" role="alert">
@@ -79,7 +78,7 @@ export function ModifiersPanel({
       ) : null}
 
       {groups.length === 0 ? (
-        <p className="admin__empty">No modifier groups yet.</p>
+        <p className="admin__empty"><AdminLabel value={"No modifier groups yet."} /></p>
       ) : (
         <ul className="studio__groups">
           {groups.map((group) => (
@@ -88,12 +87,11 @@ export function ModifiersPanel({
                 <strong>{group.nameEn ?? group.nameAr}</strong>{' '}
                 <code className="admin__hint">{group.key}</code>
                 <p className="admin__hint">
-                  {group.minSelect > 0 ? 'Required' : 'Optional'} · choose{' '}
+                  {group.minSelect > 0 ? <AdminLabel value={"Required"} /> : <AdminLabel value={"Optional"} />}<AdminLabel value={" · choose"} />{' '}
                   {group.minSelect === group.maxSelect
                     ? group.maxSelect
                     : `${group.minSelect}–${group.maxSelect}`}{' '}
-                  · {group.options.length} options
-                </p>
+                  · {group.options.length}<AdminLabel value={" options"} /></p>
                 <p className="admin__hint">
                   {group.options
                     .map((entry) =>
@@ -115,9 +113,7 @@ export function ModifiersPanel({
                     setEditing(group);
                     setRows(Math.max(4, group.options.length + 1));
                   }}
-                >
-                  Edit
-                </button>
+                ><AdminLabel value={"Edit"} /></button>
 
                 <form
                   action={remove}
@@ -151,13 +147,11 @@ export function ModifiersPanel({
 
         <input type="hidden" name="businessId" value={businessId} />
 
-        <h3 className="studio__subhead">{editing ? `Edit ${editing.key}` : 'New group'}</h3>
+        <h3 className="studio__subhead">{editing ? `Edit ${editing.key}` : <AdminLabel value={"New group"} />}</h3>
 
         <div className="admin__grid">
           <div className="admin__field">
-            <label className="admin__label" htmlFor={`${formId}-key`}>
-              Key
-            </label>
+            <label className="admin__label" htmlFor={`${formId}-key`}><AdminLabel value={"Key"} /></label>
             <input
               id={`${formId}-key`}
               name="key"
@@ -167,9 +161,7 @@ export function ModifiersPanel({
             />
           </div>
           <div className="admin__field">
-            <label className="admin__label" htmlFor={`${formId}-name-ar`}>
-              Name (Arabic)
-            </label>
+            <label className="admin__label" htmlFor={`${formId}-name-ar`}><AdminLabel value={"Name (Arabic)"} /></label>
             <input
               id={`${formId}-name-ar`}
               name="nameAr"
@@ -180,9 +172,7 @@ export function ModifiersPanel({
             />
           </div>
           <div className="admin__field">
-            <label className="admin__label" htmlFor={`${formId}-name-en`}>
-              Name (English)
-            </label>
+            <label className="admin__label" htmlFor={`${formId}-name-en`}><AdminLabel value={"Name (English)"} /></label>
             <input
               id={`${formId}-name-en`}
               name="nameEn"
@@ -191,9 +181,7 @@ export function ModifiersPanel({
             />
           </div>
           <div className="admin__field">
-            <label className="admin__label" htmlFor={`${formId}-min`}>
-              Minimum choices
-            </label>
+            <label className="admin__label" htmlFor={`${formId}-min`}><AdminLabel value={"Minimum choices"} /></label>
             <input
               id={`${formId}-min`}
               name="minSelect"
@@ -204,9 +192,7 @@ export function ModifiersPanel({
             />
           </div>
           <div className="admin__field">
-            <label className="admin__label" htmlFor={`${formId}-max`}>
-              Maximum choices
-            </label>
+            <label className="admin__label" htmlFor={`${formId}-max`}><AdminLabel value={"Maximum choices"} /></label>
             <input
               id={`${formId}-max`}
               name="maxSelect"
@@ -218,17 +204,17 @@ export function ModifiersPanel({
           </div>
         </div>
 
-        <h3 className="studio__subhead">Options</h3>
+        <h3 className="studio__subhead"><AdminLabel value={"Options"} /></h3>
         {/* Four columns of inputs cannot fit a phone. The table scrolls inside
             its own container rather than widening the page under it. */}
         <div className="admin__table-scroll">
           <table className="admin__table">
           <thead>
             <tr>
-              <th scope="col">Key</th>
-              <th scope="col">Name (Arabic)</th>
-              <th scope="col">Name (English)</th>
-              <th scope="col">Price change ({currency})</th>
+              <th scope="col"><AdminLabel value={"Key"} /></th>
+              <th scope="col"><AdminLabel value={"Name (Arabic)"} /></th>
+              <th scope="col"><AdminLabel value={"Name (English)"} /></th>
+              <th scope="col"><AdminLabel value={"Price change ("} />{currency})</th>
             </tr>
           </thead>
           <tbody>
@@ -282,9 +268,7 @@ export function ModifiersPanel({
             type="button"
             className="admin__button admin__button--secondary"
             onClick={() => setRows((count) => count + 1)}
-          >
-            Add a row
-          </button>
+          ><AdminLabel value={"Add a row"} /></button>
           {editing ? (
             <button
               type="button"
@@ -293,9 +277,7 @@ export function ModifiersPanel({
                 setEditing(null);
                 setRows(4);
               }}
-            >
-              Cancel
-            </button>
+            ><AdminLabel value={"Cancel"} /></button>
           ) : null}
           <Submit label="Save group" />
         </div>

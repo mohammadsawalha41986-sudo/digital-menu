@@ -1,4 +1,6 @@
 
+import { AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText, AdminLabel } from '@/app/admin/locale';
 import { randomUUID } from 'node:crypto';
 import { notFound } from 'next/navigation';
@@ -22,12 +24,12 @@ export default async function LoyaltyPage({ params }: { params: Promise<{ busine
   return (
     <>
       <header className="admin__header"><div><h1 className="admin__title"><AdminText ar={"الولاء"} en={"Loyalty"} both={"الولاء · Loyalty"} /></h1><p className="admin__subtitle"><AdminText ar="إدارة المكافآت والرصد الداخلي للنقاط" en="Manage rewards and internal points tracking" both="إدارة المكافآت والرصد الداخلي للنقاط" /></p></div><a className="admin__button admin__button--secondary" href={`/admin/businesses/${businessId}/compare`}><AdminText ar="معاينة المنيو" en="Preview menu" both="معاينة المنيو" /></a></header>
-      <section className="admin__cards" aria-label="Loyalty summary">
+      <AdminAttributes><section className="admin__cards" aria-label="Loyalty summary">
         <div className="admin__card"><span className="admin__metric">{program?.enabled ? <AdminText ar="مفعّل" en="Enabled" both="مفعّل" /> : <AdminText ar="غير مفعّل" en="Disabled" both="غير مفعّل" />}</span><span className="admin__metric-label"><AdminText ar="حالة البرنامج" en="Programme status" both="حالة البرنامج" /></span></div>
         <div className="admin__card"><span className="admin__metric">{customers.length}</span><span className="admin__metric-label"><AdminText ar="حسابات نقاط (آخر 100)" en="Points accounts (latest 100)" both="حسابات نقاط (آخر 100)" /></span></div>
         <div className="admin__card"><span className="admin__metric">{eligible.length}</span><span className="admin__metric-label"><AdminText ar="مؤهلون للمكافأة" en="Eligible for a reward" both="مؤهلون للمكافأة" /></span></div>
         <div className="admin__card"><span className="admin__metric">{entries.length}</span><span className="admin__metric-label"><AdminText ar="آخر حركات النقاط" en="Recent points activity" both="آخر حركات النقاط" /></span></div>
-      </section>
+      </section></AdminAttributes>
       <section className="admin__panel" aria-labelledby="loyalty-settings">
         <h2 id="loyalty-settings"><AdminText ar={"برنامج النقاط"} en={"Points programme"} both={"برنامج النقاط · Points programme"} /></h2>
         <p><AdminText ar={"يكتسب العميل النقاط عند اكتمال طلب مرتبط برقم جوال."} en={"Points are earned when an order linked to a phone number is completed."} both={"يكتسب العميل النقاط عند اكتمال طلب مرتبط برقم جوال. · Points are earned when an order linked to a phone number is completed."} /></p>
@@ -53,7 +55,7 @@ export default async function LoyaltyPage({ params }: { params: Promise<{ busine
       {program?.enabled && eligible.length > 0 ? (
         <section className="admin__panel" aria-labelledby="reward-redemption">
           <h2 id="reward-redemption"><AdminText ar={"استبدال النقاط"} en={"Redeem points"} both={"استبدال النقاط · Redeem points"} /></h2>
-          <p>{program.rewardName} · {program.rewardCost} points</p>
+          <p>{program.rewardName} · {program.rewardCost}<AdminLabel value={" points"} /></p>
           <ActionForm action={redeemLoyaltyAction.bind(null, businessId)} submitLabel="Redeem reward">
             <input type="hidden" name="redemptionId" value={randomUUID()} />
             <label className="admin__field"><AdminText ar="العميل" en="Customer" both="العميل · Customer" />

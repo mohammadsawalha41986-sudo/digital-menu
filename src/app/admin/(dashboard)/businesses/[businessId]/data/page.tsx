@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -47,31 +49,20 @@ export default async function DataPage({
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"الاستيراد والتصدير"} en={"Import and export"} both={"Import and export"} /></h1>
-          <p className="admin__subtitle">
-            Export, edit prices in the spreadsheet, re-import. Items are matched on their code,
-            so edits update in place — and the QR never changes.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"Export, edit prices in the spreadsheet, re-import. Items are matched on their code, so edits update in place — and the QR never changes."} /></p>
         </div>
       </header>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Download</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"Download"} /></h2>
         <div className="admin__actions">
-          <a className="admin__button admin__button--secondary" href={`${base}?kind=template`}>
-            Excel template
-          </a>
-          <a className="admin__button" href={`${base}?audience=admin&format=xlsx`}>
-            Export menu (.xlsx)
-          </a>
-          <a className="admin__button admin__button--secondary" href={`${base}?audience=admin&format=csv`}>
-            Export menu (.csv)
-          </a>
+          <a className="admin__button admin__button--secondary" href={`${base}?kind=template`}><AdminLabel value={"Excel template"} /></a>
+          <a className="admin__button" href={`${base}?audience=admin&format=xlsx`}><AdminLabel value={"Export menu (.xlsx)"} /></a>
+          <a className="admin__button admin__button--secondary" href={`${base}?audience=admin&format=csv`}><AdminLabel value={"Export menu (.csv)"} /></a>
           <a
             className="admin__button admin__button--secondary"
             href={`${base}?audience=client&format=xlsx`}
-          >
-            Client copy (no internal codes)
-          </a>
+          ><AdminLabel value={"Client copy (no internal codes)"} /></a>
         </div>
       </section>
 
@@ -89,22 +80,22 @@ export default async function DataPage({
       />
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Import history</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"Import history"} /></h2>
         {batches.length === 0 ? (
-          <p className="admin__empty">No imports yet.</p>
+          <p className="admin__empty"><AdminLabel value={"No imports yet."} /></p>
         ) : (
           <div className="admin__table-scroll">
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">File</th>
-                  <th scope="col">By</th>
-                  <th scope="col">Status</th>
-                  <th scope="col" className="admin__numeric">Created</th>
-                  <th scope="col" className="admin__numeric">Updated</th>
-                  <th scope="col" className="admin__numeric">Errors</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col"><AdminLabel value={"When"} /></th>
+                  <th scope="col"><AdminLabel value={"File"} /></th>
+                  <th scope="col"><AdminLabel value={"By"} /></th>
+                  <th scope="col"><AdminLabel value={"Status"} /></th>
+                  <th scope="col" className="admin__numeric"><AdminLabel value={"Created"} /></th>
+                  <th scope="col" className="admin__numeric"><AdminLabel value={"Updated"} /></th>
+                  <th scope="col" className="admin__numeric"><AdminLabel value={"Errors"} /></th>
+                  <th scope="col"><AdminLabel value={"Actions"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -123,9 +114,7 @@ export default async function DataPage({
                           <a
                             className="admin__button admin__button--secondary"
                             href={`${base}?kind=errors&batch=${batch.id}`}
-                          >
-                            Error report
-                          </a>
+                          ><AdminLabel value={"Error report"} /></a>
                         ) : null}
                         {batch.status === 'COMPLETED' ? (
                           <RollbackButton

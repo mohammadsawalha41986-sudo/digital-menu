@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { uploadLogoAction } from '@/server/admin/wizard-actions';
@@ -30,10 +32,8 @@ export function BrandStep({
   return (
     <div className="build__stack">
       <form action={submit} className="build__card" encType="multipart/form-data">
-        <h2 className="build__step-title">Upload your logo</h2>
-        <p className="build__lede">
-          Your menu takes its colours from your logo, so this one step sets the whole look.
-        </p>
+        <h2 className="build__step-title"><AdminLabel value={"Upload your logo"} /></h2>
+        <p className="build__lede"><AdminLabel value={"Your menu takes its colours from your logo, so this one step sets the whole look."} /></p>
 
         {state.error ? (
           <p className="admin__message admin__message--error" role="alert">
@@ -49,9 +49,7 @@ export function BrandStep({
         <input type="hidden" name="businessId" value={businessId} />
 
         <div className="build__upload">
-          <label className="admin__label" htmlFor="logo-file">
-            Logo image
-          </label>
+          <label className="admin__label" htmlFor="logo-file"><AdminLabel value={"Logo image"} /></label>
           <input
             id="logo-file"
             name="file"
@@ -59,7 +57,7 @@ export function BrandStep({
             accept="image/png,image/jpeg,image/webp"
             className="admin__input"
           />
-          <span className="admin__hint">PNG, JPEG or WebP.</span>
+          <span className="admin__hint"><AdminLabel value={"PNG, JPEG or WebP."} /></span>
         </div>
 
         <Submit label="Upload logo" pending="Reading your logo…" />
@@ -67,10 +65,10 @@ export function BrandStep({
 
       {images.length > 0 ? (
         <form action={submit} className="build__card">
-          <h3 className="build__step-subtitle">Or choose one you already uploaded</h3>
+          <h3 className="build__step-subtitle"><AdminLabel value={"Or choose one you already uploaded"} /></h3>
           <input type="hidden" name="businessId" value={businessId} />
 
-          <div className="build__thumbs" role="radiogroup" aria-label="Choose a logo">
+          <AdminAttributes><div className="build__thumbs" role="radiogroup" aria-label="Choose a logo">
             {images.map((image) => (
               <label key={image.id} className="build__thumb">
                 <input type="radio" name="mediaId" value={image.id} />
@@ -78,7 +76,7 @@ export function BrandStep({
                 <img src={image.url} alt={image.alt} loading="lazy" />
               </label>
             ))}
-          </div>
+          </div></AdminAttributes>
 
           <Submit label="Use this logo" pending="Reading your logo…" secondary />
         </form>
@@ -86,13 +84,10 @@ export function BrandStep({
 
       {preset ? (
         <section className="build__card">
-          <h3 className="build__step-subtitle">Your brand</h3>
+          <h3 className="build__step-subtitle"><AdminLabel value={"Your brand"} /></h3>
 
           {!preset.fromLogo ? (
-            <p className="admin__message admin__message--error" role="status">
-              No colours could be measured from that image, so these are platform defaults. You
-              can set them by hand in Design.
-            </p>
+            <p className="admin__message admin__message--error" role="status"><AdminLabel value={"No colours could be measured from that image, so these are platform defaults. You can set them by hand in Design."} /></p>
           ) : null}
 
           <ul className="studio__palette">
@@ -111,20 +106,20 @@ export function BrandStep({
 
           <dl className="build__facts">
             <div>
-              <dt>Headings</dt>
+              <dt><AdminLabel value={"Headings"} /></dt>
               <dd>{typographyLabels.heading}</dd>
             </div>
             <div>
-              <dt>Body</dt>
+              <dt><AdminLabel value={"Body"} /></dt>
               <dd>{typographyLabels.body}</dd>
             </div>
             <div>
-              <dt>Page</dt>
-              <dd>{preset.tone === 'dark' ? 'Dark' : 'Light'}</dd>
+              <dt><AdminLabel value={"Page"} /></dt>
+              <dd>{preset.tone === 'dark' ? <AdminLabel value={"Dark"} /> : <AdminLabel value={"Light"} />}</dd>
             </div>
             {preset.mood.length > 0 ? (
               <div>
-                <dt>Reads as</dt>
+                <dt><AdminLabel value={"Reads as"} /></dt>
                 <dd>{preset.mood.join(', ')}</dd>
               </div>
             ) : null}

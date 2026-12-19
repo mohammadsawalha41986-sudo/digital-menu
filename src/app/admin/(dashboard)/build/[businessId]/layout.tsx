@@ -1,8 +1,11 @@
+
+import { AdminLabel, AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
+import { isFoodBusinessType } from '@/server/admin/validation';
 import { TenantAccessError } from '@/server/tenancy/context';
 import { BuildRail } from './rail';
 import { RestaurantNav } from '../../restaurant-nav';
@@ -38,14 +41,16 @@ export default async function BuildLayout({
     <RestaurantNav
       businessId={business.id}
       name={business.nameEn ?? business.nameAr}
+        nameAr={business.nameAr}
       live={business.status === 'ACTIVE'}
+      asad={isFoodBusinessType(business.type)}
     />
     <div className="build">
       <header className="build__header">
         <div>
-          <p className="build__eyebrow">{business.status === 'ACTIVE' ? 'Published' : 'Draft'}</p>
+          <p className="build__eyebrow">{business.status === 'ACTIVE' ? <AdminLabel value={"Published"} /> : <AdminLabel value={"Draft"} />}</p>
           <h1 className="build__title build__title--compact">
-            {business.nameEn ?? business.nameAr}
+            <AdminText ar={business.nameAr} en={business.nameEn ?? business.nameAr} />
           </h1>
         </div>
 
@@ -56,9 +61,7 @@ export default async function BuildLayout({
               target="_blank"
               rel="noreferrer"
               className="admin__button"
-            >
-              View live menu
-            </Link>
+            ><AdminLabel value={"View live menu"} /></Link>
           ) : null}
         </div>
       </header>

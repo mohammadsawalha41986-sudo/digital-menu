@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { useActionState } from 'react';
 import { ActionButton, ActionForm } from '../../../components';
 import type { ActionState } from '@/server/admin/actions';
@@ -46,12 +48,8 @@ function CreateLink({
 
   return (
     <section className="admin__panel">
-      <h2 className="admin__panel-title">Send for review</h2>
-      <p className="admin__hint">
-        Creates a link the client can open without an account. It shows the profile as it will
-        look, including work that is not published yet, and records nothing in the business’s
-        visitor numbers.
-      </p>
+      <h2 className="admin__panel-title"><AdminLabel value={"Send for review"} /></h2>
+      <p className="admin__hint"><AdminLabel value={"Creates a link the client can open without an account. It shows the profile as it will look, including work that is not published yet, and records nothing in the business’s visitor numbers."} /></p>
 
       {state.error ? (
         <p className="admin__message admin__message--error" role="alert">
@@ -65,39 +63,34 @@ function CreateLink({
           <p>
             <code data-preview-url="">{state.url}</code>
           </p>
-          <p className="admin__hint">
-            The link is not stored, so it cannot be shown again. If it is lost, create another
-            and revoke this one.
-          </p>
+          <p className="admin__hint"><AdminLabel value={"The link is not stored, so it cannot be shown again. If it is lost, create another and revoke this one."} /></p>
         </div>
       ) : null}
 
       <form action={formAction} className="admin__form">
         <label className="admin__field">
-          <span className="admin__label">Who is it for?</span>
-          <input
+          <span className="admin__label"><AdminLabel value={"Who is it for?"} /></span>
+          <AdminAttributes><input
             name="recipientNote"
             className="admin__input"
             placeholder="e.g. Abu Khalid, owner"
-          />
-          <span className="admin__hint">A note for your own records. Never shown to anyone.</span>
+          /></AdminAttributes>
+          <span className="admin__hint"><AdminLabel value={"A note for your own records. Never shown to anyone."} /></span>
         </label>
 
         <label className="admin__field">
-          <span className="admin__label">Expires after</span>
+          <span className="admin__label"><AdminLabel value={"Expires after"} /></span>
           <select name="days" className="admin__select" defaultValue="14">
-            <option value="3">3 days</option>
-            <option value="7">7 days</option>
-            <option value="14">14 days</option>
-            <option value="30">30 days</option>
-            <option value="90">90 days</option>
+            <option value="3"><AdminLabel value={"3 days"} /></option>
+            <option value="7"><AdminLabel value={"7 days"} /></option>
+            <option value="14"><AdminLabel value={"14 days"} /></option>
+            <option value="30"><AdminLabel value={"30 days"} /></option>
+            <option value="90"><AdminLabel value={"90 days"} /></option>
           </select>
         </label>
 
         <div className="admin__actions">
-          <button type="submit" className="admin__button">
-            Create preview link
-          </button>
+          <button type="submit" className="admin__button"><AdminLabel value={"Create preview link"} /></button>
         </div>
       </form>
     </section>
@@ -128,20 +121,20 @@ export function ReviewManager({
       <CreateLink action={createLink} />
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Links sent</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"Links sent"} /></h2>
 
         {links.length === 0 ? (
-          <p className="admin__empty">No preview link has been sent yet.</p>
+          <p className="admin__empty"><AdminLabel value={"No preview link has been sent yet."} /></p>
         ) : (
           <div className="admin__table-scroll">
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th scope="col">For</th>
-                  <th scope="col">State</th>
-                  <th scope="col">Opened</th>
-                  <th scope="col">Expires</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col"><AdminLabel value={"For"} /></th>
+                  <th scope="col"><AdminLabel value={"State"} /></th>
+                  <th scope="col"><AdminLabel value={"Opened"} /></th>
+                  <th scope="col"><AdminLabel value={"Expires"} /></th>
+                  <th scope="col"><AdminLabel value={"Actions"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -149,7 +142,7 @@ export function ReviewManager({
                   <tr key={link.id} data-preview-link={link.key}>
                     <td>
                       {link.recipientNote ?? '—'}
-                      <span className="admin__hint"> · by {link.createdBy ?? 'unknown'}</span>
+                      <span className="admin__hint"><AdminLabel value={" · by "} />{link.createdBy ?? 'unknown'}</span>
                     </td>
                     <td>
                       {STATE_LABEL[link.state]}
@@ -162,14 +155,14 @@ export function ReviewManager({
                     </td>
                     <td>
                       {link.viewCount === 0
-                        ? 'Not yet'
+                        ? <AdminLabel value={"Not yet"} />
                         : `${link.viewCount}×, last ${new Date(link.lastViewed as string).toLocaleDateString('en-GB')}`}
                     </td>
                     <td>
                       {link.revokedAt
-                        ? 'Revoked'
+                        ? <AdminLabel value={"Revoked"} />
                         : link.isExpired
-                          ? 'Expired'
+                          ? <AdminLabel value={"Expired"} />
                           : new Date(link.expiresAt).toLocaleDateString('en-GB')}
                     </td>
                     <td>
@@ -181,7 +174,7 @@ export function ReviewManager({
                           confirm="Revoke this link? Anyone holding it will immediately see nothing."
                         />
                       ) : (
-                        <span className="admin__hint">No longer usable</span>
+                        <span className="admin__hint"><AdminLabel value={"No longer usable"} /></span>
                       )}
                     </td>
                   </tr>
@@ -193,17 +186,12 @@ export function ReviewManager({
       </section>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">
-          Change requests {open.length > 0 ? `(${open.length} open)` : ''}
+        <h2 className="admin__panel-title"><AdminLabel value={"Change requests "} />{open.length > 0 ? `(${open.length} open)` : ''}
         </h2>
-        <p className="admin__hint">
-          What the client asked for, whether it arrived through a preview link or over the
-          phone. Client notes are recorded exactly as written and are never acted on
-          automatically.
-        </p>
+        <p className="admin__hint"><AdminLabel value={"What the client asked for, whether it arrived through a preview link or over the phone. Client notes are recorded exactly as written and are never acted on automatically."} /></p>
 
         {requests.length === 0 ? (
-          <p className="admin__empty">Nothing outstanding.</p>
+          <p className="admin__empty"><AdminLabel value={"Nothing outstanding."} /></p>
         ) : (
           <ul className="admin__findings">
             {requests.map((request) => (
@@ -217,7 +205,7 @@ export function ReviewManager({
                 >
                   {request.body}
                   {request.isDone && request.completedBy ? (
-                    <span className="admin__hint"> · done by {request.completedBy}</span>
+                    <span className="admin__hint"><AdminLabel value={" · done by "} />{request.completedBy}</span>
                   ) : null}
                 </span>
                 <ActionButton
@@ -231,13 +219,13 @@ export function ReviewManager({
 
         <ActionForm action={addRequest} submitLabel="Record request">
           <label className="admin__field">
-            <span className="admin__label">Add one yourself</span>
-            <textarea
+            <span className="admin__label"><AdminLabel value={"Add one yourself"} /></span>
+            <AdminAttributes><textarea
               name="body"
               rows={3}
               className="admin__input"
               placeholder="Client called: change the burger price to 45."
-            />
+            /></AdminAttributes>
           </label>
         </ActionForm>
       </section>

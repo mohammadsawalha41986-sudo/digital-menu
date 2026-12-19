@@ -52,23 +52,19 @@ export default async function StaffPage() {
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminLabel value={"Staff"} /></h1>
-          <p className="admin__subtitle">
-            Accounts, platform roles, and which businesses each person may work on.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"Accounts, platform roles, and which businesses each person may work on."} /></p>
         </div>
       </header>
 
       {branches.length > 0 && branchStaff.length > 0 ? (
         <section className="admin__panel" aria-labelledby="branch-access">
-          <h2 id="branch-access">Branch access</h2>
+          <h2 id="branch-access"><AdminLabel value={"Branch access"} /></h2>
           <ActionForm action={setBranchAccessAction} submitLabel="Save branch access">
-            <label className="admin__field">Staff member
-              <select className="admin__select" name="userId" required>
+            <label className="admin__field"><AdminLabel value={"Staff member"} /><select className="admin__select" name="userId" required>
                 {branchStaff.map((person) => <option key={person.id} value={person.id}>{person.name} ({person.email})</option>)}
               </select>
             </label>
-            <label className="admin__field">Branch
-              <select className="admin__select" name="branchId" required>
+            <label className="admin__field"><AdminLabel value={"Branch"} /><select className="admin__select" name="branchId" required>
                 {branches.map((branch) => (
                   <option key={branch.id} value={branch.id}>
                     {branch.business.nameEn ?? branch.business.nameAr} · {branch.nameEn ?? branch.nameAr}
@@ -76,11 +72,10 @@ export default async function StaffPage() {
                 ))}
               </select>
             </label>
-            <label className="admin__field">Branch permission
-              <select className="admin__select" name="operation">
-                <option value="VIEWER">View branch hours</option>
-                <option value="MANAGER">Edit branch hours</option>
-                <option value="revoke">Revoke branch grant</option>
+            <label className="admin__field"><AdminLabel value={"Branch permission"} /><select className="admin__select" name="operation">
+                <option value="VIEWER"><AdminLabel value={"View branch hours"} /></option>
+                <option value="MANAGER"><AdminLabel value={"Edit branch hours"} /></option>
+                <option value="revoke"><AdminLabel value={"Revoke branch grant"} /></option>
               </select>
             </label>
           </ActionForm>

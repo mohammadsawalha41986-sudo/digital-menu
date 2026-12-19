@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { startTransition, useActionState, useEffect, useState } from 'react';
@@ -173,7 +175,7 @@ export function OptionsManager({
       ) : null}
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">المجموعات · Groups ({groups.length})</h2>
+        <h2 className="admin__panel-title"><AdminLabel value={"المجموعات · Groups ("} />{groups.length})</h2>
         {copyState.error ? (
           <p className="admin__message admin__message--error" role="alert">
             {copyState.error}
@@ -189,7 +191,7 @@ export function OptionsManager({
           </p>
         ) : null}
         {groups.length === 0 ? (
-          <p className="admin__empty">لا توجد مجموعات بعد. ابدأ من أحد الأشكال بالأعلى.</p>
+          <p className="admin__empty"><AdminLabel value={"لا توجد مجموعات بعد. ابدأ من أحد الأشكال بالأعلى."} /></p>
         ) : (
           <ul className="options__list">
             {groups.map((group) => (
@@ -208,7 +210,7 @@ export function OptionsManager({
                 </p>
                 <p className="admin__hint">
                   {group.items.length === 0
-                    ? 'ليست على أي طبق بعد · on no dish yet'
+                    ? <AdminLabel value={"ليست على أي طبق بعد · on no dish yet"} />
                     : `على ${group.items.length} ${group.items.length === 1 ? 'طبق' : 'أطباق'}: ` +
                       group.items
                         .slice(0, 4)
@@ -221,9 +223,7 @@ export function OptionsManager({
                     type="button"
                     className="admin__button admin__button--small"
                     onClick={() => setEditing({ group: structuredClone(group), isNew: false })}
-                  >
-                    تعديل · Edit
-                  </button>
+                  ><AdminLabel value={"تعديل · Edit"} /></button>
                   <form
                     onSubmit={(event) => {
                       event.preventDefault();
@@ -301,7 +301,7 @@ function Editor({
     });
 
   return (
-    <section className="admin__panel options__editor" aria-label="Group editor">
+    <AdminAttributes><section className="admin__panel options__editor" aria-label="Group editor">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -321,7 +321,7 @@ function Editor({
           startTransition(() => submit(data));
         }}
       >
-        <h2 className="admin__panel-title">{isNew ? 'مجموعة جديدة' : `تعديل «${initial.nameAr}»`}</h2>
+        <h2 className="admin__panel-title">{isNew ? <AdminLabel value={"مجموعة جديدة"} /> : `تعديل «${initial.nameAr}»`}</h2>
 
         <div className="options__names">
           <label className="admin__field">
@@ -329,7 +329,7 @@ function Editor({
             <input className="admin__input" value={group.nameAr} onChange={(event) => update({ nameAr: event.target.value })} required />
           </label>
           <label className="admin__field">
-            <span>Name (EN)</span>
+            <span><AdminLabel value={"Name (EN)"} /></span>
             <input className="admin__input" dir="ltr" value={group.nameEn} onChange={(event) => update({ nameEn: event.target.value })} />
           </label>
         </div>
@@ -337,34 +337,28 @@ function Editor({
         <div className="options__names">
           <label className="admin__field">
             <span><AdminText ar={"وصف قصير (اختياري)"} en={"Note (AR)"} both={"وصف قصير (اختياري) · Note (AR)"} /></span>
-            <input
+            <AdminAttributes><input
               className="admin__input"
               value={group.descriptionAr ?? ''}
               placeholder="مثال: مشروب واحد مجاني مع الوجبة"
               onChange={(event) => update({ descriptionAr: event.target.value })}
-            />
+            /></AdminAttributes>
           </label>
           <label className="admin__field">
-            <span>Note (EN)</span>
+            <span><AdminLabel value={"Note (EN)"} /></span>
             <input className="admin__input" dir="ltr" value={group.descriptionEn ?? ''} onChange={(event) => update({ descriptionEn: event.target.value })} />
           </label>
         </div>
 
         {!isNew && initial.items.length > 1 ? (
-          <p className="admin__hint" data-shared-warning="">
-            ⚠ مستخدمة على {initial.items.length} أطباق: أي تعديل هنا يظهر عليها كلها. · Shared by {initial.items.length} dishes.
-          </p>
+          <p className="admin__hint" data-shared-warning=""><AdminLabel value={"⚠ مستخدمة على "} />{initial.items.length}<AdminLabel value={" أطباق: أي تعديل هنا يظهر عليها كلها. · Shared by "} />{initial.items.length}<AdminLabel value={" dishes."} /></p>
         ) : null}
 
         <div className="options__rules">
           <label className="options__check">
-            <input type="checkbox" checked={group.required} onChange={(event) => update({ required: event.target.checked })} />
-            إجباري — لا يُضاف الطبق للطلب قبل الاختيار · Required
-          </label>
+            <input type="checkbox" checked={group.required} onChange={(event) => update({ required: event.target.checked })} /><AdminLabel value={"إجباري — لا يُضاف الطبق للطلب قبل الاختيار · Required"} /></label>
           {group.required && !single ? (
-            <label className="options__check">
-              عدد الاختيارات المطلوبة على الأقل
-              <input
+            <label className="options__check"><AdminLabel value={"عدد الاختيارات المطلوبة على الأقل"} /><AdminAttributes><input
                 type="number"
                 min={1}
                 max={group.max}
@@ -372,17 +366,13 @@ function Editor({
                 value={group.min ?? 1}
                 onChange={(event) => update({ min: Math.max(1, Math.min(group.max, Number(event.target.value) || 1)) })}
                 aria-label="At least"
-              />
+              /></AdminAttributes>
             </label>
           ) : null}
           <label className="options__check">
-            <input type="radio" name="pick" checked={single} onChange={() => update({ max: 1 })} />
-            اختيار واحد فقط · One choice
-          </label>
+            <input type="radio" name="pick" checked={single} onChange={() => update({ max: 1 })} /><AdminLabel value={"اختيار واحد فقط · One choice"} /></label>
           <label className="options__check">
-            <input type="radio" name="pick" checked={!single} onChange={() => update({ max: Math.max(2, group.options.length) })} />
-            أكثر من اختيار، حتى
-            <input
+            <input type="radio" name="pick" checked={!single} onChange={() => update({ max: Math.max(2, group.options.length) })} /><AdminLabel value={"أكثر من اختيار، حتى"} /><AdminAttributes><input
               type="number"
               min={2}
               className="admin__input options__max"
@@ -390,36 +380,31 @@ function Editor({
               disabled={single}
               onChange={(event) => update({ max: Math.max(2, Number(event.target.value) || 2) })}
               aria-label="Up to"
-            />
+            /></AdminAttributes>
           </label>
         </div>
 
         <fieldset className="options__rows">
           <legend><AdminText ar={"الخيارات"} en={"Options"} both={"الخيارات · Options"} /></legend>
-          <p className="admin__hint">
-            السعر هو الزيادة على سعر الطبق ({currency}). اتركه فارغاً إذا كان مجانياً. مثال: الطبق 15 والكبير +5 = 20.
-          </p>
-          <p className="admin__hint">
-            السعرات: فرق السعرات عن الطبق الأساسي — الإضافة بسعراتها (+120)، والبديل بالفرق فقط (بدون رز: −350). اتركها
-            فارغة إن لم تكن معروفة؛ لا تُخمَّن. «حتى ×» يسمح للعميل بأخذ نفس الخيار أكثر من مرة (مشروبان).
-          </p>
+          <p className="admin__hint"><AdminLabel value={"السعر هو الزيادة على سعر الطبق ("} />{currency}<AdminLabel value={"). اتركه فارغاً إذا كان مجانياً. مثال: الطبق 15 والكبير +5 = 20."} /></p>
+          <p className="admin__hint"><AdminLabel value={"السعرات: فرق السعرات عن الطبق الأساسي — الإضافة بسعراتها (+120)، والبديل بالفرق فقط (بدون رز: −350). اتركها فارغة إن لم تكن معروفة؛ لا تُخمَّن. «حتى ×» يسمح للعميل بأخذ نفس الخيار أكثر من مرة (مشروبان)."} /></p>
           {group.options.map((option, index) => (
             <div key={index} className="options__row" data-option-row>
-              <input
+              <AdminAttributes><input
                 className="admin__input"
                 placeholder="الاسم بالعربي"
                 aria-label={`خيار ${index + 1} — الاسم`}
                 value={option.nameAr}
                 onChange={(event) => setOption(index, { nameAr: event.target.value })}
-              />
-              <input
+              /></AdminAttributes>
+              <AdminAttributes><input
                 className="admin__input"
                 dir="ltr"
                 placeholder="English"
                 aria-label={`Option ${index + 1} — English`}
                 value={option.nameEn}
                 onChange={(event) => setOption(index, { nameEn: event.target.value })}
-              />
+              /></AdminAttributes>
               <input
                 className="admin__input options__price"
                 inputMode="decimal"
@@ -439,9 +424,7 @@ function Editor({
                 onChange={(event) => setOption(index, { calories: event.target.value })}
               />
               {single ? null : (
-                <label className="options__check" title="How many of this one option a customer may take">
-                  حتى ×
-                  <input
+                <AdminAttributes><label className="options__check" title="How many of this one option a customer may take"><AdminLabel value={"حتى ×"} /><input
                     type="number"
                     min={1}
                     max={Math.max(1, group.max)}
@@ -452,24 +435,20 @@ function Editor({
                       setOption(index, { maxQty: Math.max(1, Math.min(group.max, Number(event.target.value) || 1)) })
                     }
                   />
-                </label>
+                </label></AdminAttributes>
               )}
               <label className="options__check options__default">
                 <input
                   type="checkbox"
                   checked={option.isDefault}
                   onChange={(event) => setOption(index, { isDefault: event.target.checked })}
-                />
-                مختار مسبقاً
-              </label>
-              <label className="options__check" title="Unavailable options are hidden from customers">
+                /><AdminLabel value={"مختار مسبقاً"} /></label>
+              <AdminAttributes><label className="options__check" title="Unavailable options are hidden from customers">
                 <input
                   type="checkbox"
                   checked={option.isActive ?? true}
                   onChange={(event) => setOption(index, { isActive: event.target.checked })}
-                />
-                متوفر
-              </label>
+                /><AdminLabel value={"متوفر"} /></label></AdminAttributes>
               <button
                 type="button"
                 className="admin__button admin__button--small admin__button--secondary"
@@ -484,13 +463,11 @@ function Editor({
             type="button"
             className="admin__button admin__button--small admin__button--secondary"
             onClick={() => update({ options: [...group.options, { ...BLANK_OPTION }] })}
-          >
-            + خيار · Add option
-          </button>
+          ><AdminLabel value={"+ خيار · Add option"} /></button>
         </fieldset>
 
         <fieldset className="options__dishes">
-          <legend>على أي أطباق؟ · On which dishes? ({group.items.length})</legend>
+          <legend><AdminLabel value={"على أي أطباق؟ · On which dishes? ("} />{group.items.length})</legend>
           {sections.map((section) => {
             const codes = section.dishes.map((dish) => dish.code);
             const all = codes.every((code) => group.items.includes(code));
@@ -498,8 +475,7 @@ function Editor({
               <div key={section.key} className="options__section">
                 <label className="options__check options__section-all">
                   <input type="checkbox" checked={all} onChange={(event) => toggleDishes(codes, event.target.checked)} />
-                  <strong>{section.name}</strong> — كل القسم
-                </label>
+                  <strong>{section.name}</strong><AdminLabel value={" — كل القسم"} /></label>
                 <div className="options__dish-list">
                   {section.dishes.map((dish) => (
                     <label key={dish.code} className="options__check">
@@ -519,7 +495,7 @@ function Editor({
 
         <div className="options__footer">
           <button type="submit" className="admin__button" disabled={isPending}>
-            {isPending ? '…' : 'حفظ · Save'}
+            {isPending ? '…' : <AdminLabel value={"حفظ · Save"} />}
           </button>
           <button type="button" className="admin__button admin__button--secondary" onClick={onClose}><AdminText ar={"إغلاق"} en={"Close"} both={"إغلاق · Close"} /></button>
           {state.error ? (
@@ -533,6 +509,6 @@ function Editor({
           ) : null}
         </div>
       </form>
-    </section>
+    </section></AdminAttributes>
   );
 }

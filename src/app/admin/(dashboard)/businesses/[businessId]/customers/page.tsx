@@ -1,4 +1,6 @@
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import type React from 'react';
 import Link from 'next/link';
@@ -77,10 +79,7 @@ export default async function CustomersPage({
     return (
       <section className="admin__panel">
         <h1 className="admin__title"><AdminText ar={"العملاء والطلبات"} en={"Customers"} both={"العملاء والطلبات · Customers"} /></h1>
-        <p className="admin__message" role="note">
-          هذه الصفحة تعرض أرقام هواتف العملاء، لذلك هي متاحة للمدير والمالك فقط. · This page shows customers’ phone
-          numbers, so only a manager or the owner can open it.
-        </p>
+        <p className="admin__message" role="note"><AdminLabel value={"هذه الصفحة تعرض أرقام هواتف العملاء، لذلك هي متاحة للمدير والمالك فقط. · This page shows customers’ phone numbers, so only a manager or the owner can open it."} /></p>
       </section>
     );
   }
@@ -113,15 +112,11 @@ export default async function CustomersPage({
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"العملاء والطلبات"} en={"Customers & orders"} both={"العملاء والطلبات · Customers & orders"} /></h1>
-          <p className="admin__subtitle">
-            الطلبات المرسلة من المنيو عبر واتساب، ومن طلب العروض. القيم كما ظهرت للعميل عند الإرسال، والطلب الملغى لا
-            يُحسب. · Orders sent from the menu by WhatsApp. Amounts are as the customer saw them; cancelled orders are
-            not counted.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"الطلبات المرسلة من المنيو عبر واتساب، ومن طلب العروض. القيم كما ظهرت للعميل عند الإرسال، والطلب الملغى لا يُحسب. · Orders sent from the menu by WhatsApp. Amounts are as the customer saw them; cancelled orders are not counted."} /></p>
         </div>
       </header>
 
-      <nav className="admin__actions" aria-label="الفترة · Time range">
+      <AdminAttributes><nav className="admin__actions" aria-label="الفترة · Time range">
         {RANGES.map((option) => (
           <Link
             key={option}
@@ -129,12 +124,11 @@ export default async function CustomersPage({
             className={`admin__button ${option === days ? '' : 'admin__button--secondary'}`}
             aria-current={option === days ? 'page' : undefined}
           >
-            <bdi dir="rtl">{RANGE_LABELS[option]}</bdi> · {option} days
-          </Link>
+            <bdi dir="rtl">{RANGE_LABELS[option]}</bdi> · {option}<AdminLabel value={" days"} /></Link>
         ))}
-      </nav>
+      </nav></AdminAttributes>
 
-      <section className="admin__cards" aria-label="ملخص · Summary">
+      <AdminAttributes><section className="admin__cards" aria-label="ملخص · Summary">
         <Metric value={String(data.totals.orders)} label="طلبات مرسلة · Orders sent" />
         <Metric value={money(data.totals.salesMinor)} label="قيمة الطلبات · Order value" />
         <Metric value={money(data.totals.averageMinor)} label="متوسط الطلب · Average order" />
@@ -142,26 +136,19 @@ export default async function CustomersPage({
         <Metric value={percent(data.totals.returningCustomers, data.totals.customers)} label="عملاء عائدون · Returning" />
         <Metric
           value={String(data.totals.subscribers)}
-          label={<><bdi dir="rtl">مشتركو العروض، {data.totals.newSubscribers} جديد</bdi> · Offers list</>}
+          label={<><bdi dir="rtl"><AdminLabel value={"مشتركو العروض، "} />{data.totals.newSubscribers}<AdminLabel value={" جديد"} /></bdi><AdminLabel value={" · Offers list"} /></>}
         />
-      </section>
+      </section></AdminAttributes>
 
       <section className="admin__panel cu__panel">
         <h2 className="admin__panel-title"><AdminText ar={"الاشتراك بالعروض"} en={"Offers sign-up"} both={"الاشتراك بالعروض · Offers sign-up"} /></h2>
-        <p className="admin__hint">
-          عند التفعيل يظهر في منيو المطعم نموذج «اشترك ليصلك جديد العروض»، ومربع اختياري في سلة الطلب. لا يُضاف للقائمة إلا
-          من وافق بنفسه، ويمكن إزالة أي عميل عند طلبه. · When on, the menu shows a sign-up card and an optional box in
-          the cart. Only customers who agree are added.
-        </p>
+        <p className="admin__hint"><AdminLabel value={"عند التفعيل يظهر في منيو المطعم نموذج «اشترك ليصلك جديد العروض»، ومربع اختياري في سلة الطلب. لا يُضاف للقائمة إلا من وافق بنفسه، ويمكن إزالة أي عميل عند طلبه. · When on, the menu shows a sign-up card and an optional box in the cart. Only customers who agree are added."} /></p>
         <OffersSignupToggle businessId={businessId} enabled={data.offersSignupEnabled} />
         <div className="admin__actions">
           <a className="admin__button" href={`${base}/export?scope=subscribers`}><AdminText ar={"تنزيل قائمة العروض (Excel/CSV)"} en={"Download offers list"} both={"تنزيل قائمة العروض (Excel/CSV) · Download offers list"} /></a>
           <a className="admin__button admin__button--secondary" href={`${base}/export?scope=all`}><AdminText ar={"تنزيل كل العملاء"} en={"Download all customers"} both={"تنزيل كل العملاء · Download all customers"} /></a>
         </div>
-        <p className="admin__hint">
-          أرسل العروض فقط لقائمة العروض. «كل العملاء» للمتابعة وخدمة الطلبات، لا للتسويق. · Send offers only to the offers
-          list.
-        </p>
+        <p className="admin__hint"><AdminLabel value={"أرسل العروض فقط لقائمة العروض. «كل العملاء» للمتابعة وخدمة الطلبات، لا للتسويق. · Send offers only to the offers list."} /></p>
       </section>
 
       {notes.length > 0 ? (
@@ -172,9 +159,7 @@ export default async function CustomersPage({
               <li key={note}>{note}</li>
             ))}
           </ul>
-          <p className="admin__hint">
-            محسوبة من الطلبات المرسلة في آخر {days} يوم فقط؛ الطلب المرسل لا يعني أنه استُلم، فعلّم الملغى ليبقى الحساب دقيقاً.
-          </p>
+          <p className="admin__hint"><AdminLabel value={"محسوبة من الطلبات المرسلة في آخر "} />{days}<AdminLabel value={" يوم فقط؛ الطلب المرسل لا يعني أنه استُلم، فعلّم الملغى ليبقى الحساب دقيقاً."} /></p>
         </section>
       ) : null}
 
@@ -273,10 +258,7 @@ export default async function CustomersPage({
       <section className="admin__panel cu__panel" aria-labelledby="cu-orders">
         <h2 id="cu-orders" className="admin__panel-title"><AdminText ar={"آخر الطلبات"} en={"Latest orders"} both={"آخر الطلبات · Latest orders"} /></h2>
         {data.recentOrders.length === 0 ? (
-          <p className="admin__empty">
-            لم يُرسل أي طلب من المنيو بعد. تظهر الطلبات هنا لحظة إرسالها من سلة المنيو. · No orders yet; they appear here as
-            customers send them.
-          </p>
+          <p className="admin__empty"><AdminLabel value={"لم يُرسل أي طلب من المنيو بعد. تظهر الطلبات هنا لحظة إرسالها من سلة المنيو. · No orders yet; they appear here as customers send them."} /></p>
         ) : (
           <OrderTable businessId={businessId} orders={data.recentOrders} asad={data.publicId === ASAD_MENU_ID} />
         )}
@@ -309,7 +291,7 @@ export default async function CustomersPage({
                   <th scope="col"><AdminText ar={"المجموع"} en={"Spent"} both={"المجموع · Spent"} /></th>
                   <th scope="col"><AdminText ar={"آخر طلب"} en={"Last order"} both={"آخر طلب · Last order"} /></th>
                   <th scope="col"><AdminText ar={"العروض"} en={"Offers"} both={"العروض · Offers"} /></th>
-                  <th scope="col" aria-label="إجراءات · Actions" />
+                  <AdminAttributes><th scope="col" aria-label="إجراءات · Actions" /></AdminAttributes>
                 </tr>
               </thead>
               <tbody>
@@ -342,7 +324,7 @@ export default async function CustomersPage({
             </table>
           </div>
         )}
-        {customers.length >= 500 ? <p className="admin__hint">يظهر أحدث 500 عميل؛ استخدم البحث أو التنزيل للباقي.</p> : null}
+        {customers.length >= 500 ? <p className="admin__hint"><AdminLabel value={"يظهر أحدث 500 عميل؛ استخدم البحث أو التنزيل للباقي."} /></p> : null}
       </section>
     </div>
   );

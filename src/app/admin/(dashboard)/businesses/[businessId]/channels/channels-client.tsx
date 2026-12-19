@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { startTransition, useActionState } from 'react';
@@ -145,8 +147,7 @@ export function PlatformConfigCard({
               {platform.isCustomPlatform ? (
                 <span className="v2-badge" style={{ marginInlineStart: '0.4rem' }}><AdminText ar={"منصة مخصصة"} en={"Custom"} both={"منصة مخصصة · Custom"} /></span>
               ) : null}
-              <div style={{ fontSize: '0.75rem', color: '#4b5563' }}>
-                عمولة {fmtPct(platform.commissionBps)}% · دفع {fmtPct(platform.paymentBps)}% · ضريبة رسوم {fmtPct(platform.feeTaxBps)}%
+              <div style={{ fontSize: '0.75rem', color: '#4b5563' }}><AdminLabel value={"عمولة "} />{fmtPct(platform.commissionBps)}<AdminLabel value={"% · دفع "} />{fmtPct(platform.paymentBps)}<AdminLabel value={"% · ضريبة رسوم "} />{fmtPct(platform.feeTaxBps)}%
                 {platform.unitEconomics100
                   ? ` · صافي تحويل لكل 100 ${currency}: ${fmtMoney(platform.unitEconomics100.settlementMinor)} ${currency}`
                   : ''}
@@ -156,13 +157,12 @@ export function PlatformConfigCard({
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
             <span className={`v2-badge ${platform.isEnabled ? 'v2-badge--ok' : ''}`}>
-              {platform.isEnabled ? 'مفعّل · Enabled' : 'معطّل · Disabled'}
+              {platform.isEnabled ? <AdminLabel value={"مفعّل · Enabled"} /> : <AdminLabel value={"معطّل · Disabled"} />}
             </span>
             <span className={`v2-badge ${platform.apiDiag.credentialsConfigured ? 'v2-badge--ok' : 'v2-badge--warn'}`}>
               {platform.apiDiag.statusLabelAr}
             </span>
-            <span className="v2-badge">
-              نقرات: {platform.metrics30d.outboundClicks} · طلبات مؤكدة: {platform.metrics30d.confirmedOrders}
+            <span className="v2-badge"><AdminLabel value={"نقرات: "} />{platform.metrics30d.outboundClicks}<AdminLabel value={" · طلبات مؤكدة: "} />{platform.metrics30d.confirmedOrders}
             </span>
           </div>
         </div>
@@ -174,34 +174,26 @@ export function PlatformConfigCard({
           aria-label={`مصفوفة حالة الربط لمنصة ${platform.channel}`}
           style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}
         >
-          <span className={`v2-badge ${stages.externalLinkConnected ? 'v2-badge--ok' : ''}`}>
-            1. رابط الطلب الخارجي: {stages.externalLinkConnected ? 'متصل' : 'غير مضاف'}
+          <span className={`v2-badge ${stages.externalLinkConnected ? 'v2-badge--ok' : ''}`}><AdminLabel value={"1. رابط الطلب الخارجي: "} />{stages.externalLinkConnected ? <AdminLabel value={"متصل"} /> : <AdminLabel value={"غير مضاف"} />}
           </span>
-          <span className={`v2-badge ${stages.outboundClickTrackingEnabled ? 'v2-badge--ok' : ''}`}>
-            2. تتبع النقرات الصادرة: {stages.outboundClickTrackingEnabled ? 'مفعّل' : 'متوقف'}
+          <span className={`v2-badge ${stages.outboundClickTrackingEnabled ? 'v2-badge--ok' : ''}`}><AdminLabel value={"2. تتبع النقرات الصادرة: "} />{stages.outboundClickTrackingEnabled ? <AdminLabel value={"مفعّل"} /> : <AdminLabel value={"متوقف"} />}
           </span>
-          <span className={`v2-badge ${stages.officialApiCredentialsConfigured ? 'v2-badge--ok' : 'v2-badge--warn'}`}>
-            3. بيانات اعتماد API الرسمية: {stages.officialApiCredentialsConfigured ? 'مهيأة' : 'غير مهيأة'}
+          <span className={`v2-badge ${stages.officialApiCredentialsConfigured ? 'v2-badge--ok' : 'v2-badge--warn'}`}><AdminLabel value={"3. بيانات اعتماد API الرسمية: "} />{stages.officialApiCredentialsConfigured ? <AdminLabel value={"مهيأة"} /> : <AdminLabel value={"غير مهيأة"} />}
           </span>
-          <span className={`v2-badge ${stages.apiConnectionVerified ? 'v2-badge--ok' : 'v2-badge--warn'}`}>
-            4. التحقق الفعلي من اتصال API: {stages.apiConnectionVerified ? 'مُتحقق منه' : 'غير مُتحقق منه'}
+          <span className={`v2-badge ${stages.apiConnectionVerified ? 'v2-badge--ok' : 'v2-badge--warn'}`}><AdminLabel value={"4. التحقق الفعلي من اتصال API: "} />{stages.apiConnectionVerified ? <AdminLabel value={"مُتحقق منه"} /> : <AdminLabel value={"غير مُتحقق منه"} />}
           </span>
-          <span className={`v2-badge ${stages.menuSyncEnabled ? 'v2-badge--ok' : ''}`}>
-            5. مزامنة القائمة: {stages.menuSyncEnabled ? 'مفعّلة' : 'غير مفعّلة'}
+          <span className={`v2-badge ${stages.menuSyncEnabled ? 'v2-badge--ok' : ''}`}><AdminLabel value={"5. مزامنة القائمة: "} />{stages.menuSyncEnabled ? <AdminLabel value={"مفعّلة"} /> : <AdminLabel value={"غير مفعّلة"} />}
           </span>
-          <span className={`v2-badge ${stages.orderSyncEnabled ? 'v2-badge--ok' : ''}`}>
-            6. مزامنة الطلبات: {stages.orderSyncEnabled ? 'مفعّلة' : 'غير مفعّلة'}
+          <span className={`v2-badge ${stages.orderSyncEnabled ? 'v2-badge--ok' : ''}`}><AdminLabel value={"6. مزامنة الطلبات: "} />{stages.orderSyncEnabled ? <AdminLabel value={"مفعّلة"} /> : <AdminLabel value={"غير مفعّلة"} />}
           </span>
-          <span className={`v2-badge ${stages.settlementReconciliationEnabled ? 'v2-badge--ok' : ''}`}>
-            7. مطابقة التسويات: {stages.settlementReconciliationEnabled ? 'مفعّلة' : 'غير مفعّلة'}
+          <span className={`v2-badge ${stages.settlementReconciliationEnabled ? 'v2-badge--ok' : ''}`}><AdminLabel value={"7. مطابقة التسويات: "} />{stages.settlementReconciliationEnabled ? <AdminLabel value={"مفعّلة"} /> : <AdminLabel value={"غير مفعّلة"} />}
           </span>
         </div>
 
         <div className="v2-alert v2-alert--info">
-          <strong>حالة التكامل الرسمي ({platform.channel}):</strong> {platform.meta.apiNoteAr}
+          <strong><AdminLabel value={"حالة التكامل الرسمي ("} />{platform.channel}):</strong> {platform.meta.apiNoteAr}
           {platform.apiDiag.missingEnvVars.length > 0 ? (
-            <div style={{ marginTop: '0.25rem', fontSize: '0.78rem' }} dir="ltr">
-              Required server env vars: <code>{platform.apiDiag.missingEnvVars.join(', ')}</code>
+            <div style={{ marginTop: '0.25rem', fontSize: '0.78rem' }} dir="ltr"><AdminLabel value={"Required server env vars: "} /><code>{platform.apiDiag.missingEnvVars.join(', ')}</code>
             </div>
           ) : null}
         </div>
@@ -221,13 +213,10 @@ export function PlatformConfigCard({
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}>
-              <input type="checkbox" name="isEnabled" defaultChecked={platform.isEnabled} />
-              تفعيل هذه القناة لهذا {branchId ? 'الفرع' : 'المطعم'}
+              <input type="checkbox" name="isEnabled" defaultChecked={platform.isEnabled} /><AdminLabel value={"تفعيل هذه القناة لهذا "} />{branchId ? <AdminLabel value={"الفرع"} /> : <AdminLabel value={"المطعم"} />}
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}>
-              <input type="checkbox" name="showOnStorefront" defaultChecked={platform.showOnStorefront} />
-              إظهار زر الطلب على واجهة المنيو للعملاء
-            </label>
+              <input type="checkbox" name="showOnStorefront" defaultChecked={platform.showOnStorefront} /><AdminLabel value={"إظهار زر الطلب على واجهة المنيو للعملاء"} /></label>
           </div>
 
           <div className="admin__grid">
@@ -263,7 +252,7 @@ export function PlatformConfigCard({
               <input name="payment" className="admin__input" dir="ltr" inputMode="decimal" defaultValue={fmtPct(platform.paymentBps)} />
             </label>
             <label className="admin__field">
-              <span className="admin__label">رسوم دفع ثابتة ({currency}) · Fixed Fee</span>
+              <span className="admin__label"><AdminLabel value={"رسوم دفع ثابتة ("} />{currency}<AdminLabel value={") · Fixed Fee"} /></span>
               <input name="fixedPayment" className="admin__input" dir="ltr" inputMode="decimal" defaultValue={fmtMoney(platform.fixedPaymentMinor)} />
             </label>
             <label className="admin__field">
@@ -271,7 +260,7 @@ export function PlatformConfigCard({
               <input name="feeTax" className="admin__input" dir="ltr" inputMode="decimal" defaultValue={fmtPct(platform.feeTaxBps)} />
             </label>
             <label className="admin__field">
-              <span className="admin__label">تكلفة التوصيل ({currency}) · Delivery Charge</span>
+              <span className="admin__label"><AdminLabel value={"تكلفة التوصيل ("} />{currency}<AdminLabel value={") · Delivery Charge"} /></span>
               <input name="deliveryCharge" className="admin__input" dir="ltr" inputMode="decimal" defaultValue={fmtMoney(platform.deliveryChargeMinor)} />
             </label>
             <label className="admin__field">
@@ -279,11 +268,11 @@ export function PlatformConfigCard({
               <input name="promoContribution" className="admin__input" dir="ltr" inputMode="decimal" defaultValue={fmtPct(platform.promoContributionBps)} />
             </label>
             <label className="admin__field">
-              <span className="admin__label">هامش الربح المستهدف (%)</span>
+              <span className="admin__label"><AdminLabel value={"هامش الربح المستهدف (%)"} /></span>
               <input name="targetMargin" className="admin__input" dir="ltr" inputMode="decimal" defaultValue={fmtPct(platform.targetMarginBps)} />
             </label>
             <label className="admin__field">
-              <span className="admin__label">حد تنبيه الربحية المنخفضة (%)</span>
+              <span className="admin__label"><AdminLabel value={"حد تنبيه الربحية المنخفضة (%)"} /></span>
               <input name="lowMarginAlert" className="admin__input" dir="ltr" inputMode="decimal" defaultValue={fmtPct(platform.lowMarginAlertBps)} />
             </label>
           </div>
@@ -317,45 +306,33 @@ export function PlatformConfigCard({
               <input name="apiEnvPrefix" className="admin__input" dir="ltr" defaultValue={platform.apiEnvPrefix} placeholder="DELIVERECT" />
             </label>
             <label className="admin__field">
-              <span className="admin__label">ملاحظات الاتفاقية</span>
+              <span className="admin__label"><AdminLabel value={"ملاحظات الاتفاقية"} /></span>
               <input name="notes" className="admin__input" defaultValue={platform.notes} />
             </label>
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', fontSize: '0.84rem' }}>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-              <input type="checkbox" name="menuSyncEnabled" defaultChecked={platform.menuSyncEnabled} />
-              مزامنة المنيو (Menu Sync)
-            </label>
+              <input type="checkbox" name="menuSyncEnabled" defaultChecked={platform.menuSyncEnabled} /><AdminLabel value={"مزامنة المنيو (Menu Sync)"} /></label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-              <input type="checkbox" name="orderSyncEnabled" defaultChecked={platform.orderSyncEnabled} />
-              مزامنة الطلبات (Order Sync)
-            </label>
+              <input type="checkbox" name="orderSyncEnabled" defaultChecked={platform.orderSyncEnabled} /><AdminLabel value={"مزامنة الطلبات (Order Sync)"} /></label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-              <input type="checkbox" name="settlementSyncEnabled" defaultChecked={platform.settlementSyncEnabled} />
-              مطابقة التسويات (Settlement Reconciliation)
-            </label>
+              <input type="checkbox" name="settlementSyncEnabled" defaultChecked={platform.settlementSyncEnabled} /><AdminLabel value={"مطابقة التسويات (Settlement Reconciliation)"} /></label>
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
             <button type="submit" className="admin__button" disabled={saving}>
-              {saving ? 'جارٍ الحفظ…' : `حفظ إعدادات ${platform.meta.nameAr}`}
+              {saving ? <AdminLabel value={"جارٍ الحفظ…"} /> : `حفظ إعدادات ${platform.meta.nameAr}`}
             </button>
-            <a href={platform.qrDownloadUrl} className="admin__button admin__button--secondary">
-              تنزيل رمز QR للرابط المتتبع
-            </a>
+            <a href={platform.qrDownloadUrl} className="admin__button admin__button--secondary"><AdminLabel value={"تنزيل رمز QR للرابط المتتبع"} /></a>
             <a
               href={`/admin/businesses/${businessId}/channel-pricing/export?channel=${encodeURIComponent(platform.channel)}&format=csv&template=partner`}
               className="admin__button admin__button--secondary"
-            >
-              تصدير قالب CSV
-            </a>
+            ><AdminLabel value={"تصدير قالب CSV"} /></a>
             <a
               href={`/admin/businesses/${businessId}/channel-pricing/export?channel=${encodeURIComponent(platform.channel)}&format=xlsx&template=partner`}
               className="admin__button admin__button--secondary"
-            >
-              تصدير قالب Excel
-            </a>
+            ><AdminLabel value={"تصدير قالب Excel"} /></a>
           </div>
 
           {saveState.message ? <p role="status" className="v2-badge v2-badge--ok">{saveState.message}</p> : null}
@@ -364,7 +341,7 @@ export function PlatformConfigCard({
 
         <div className="admin__card" style={{ gap: '0.5rem' }}>
           <div style={{ fontSize: '0.8rem' }}>
-            <strong>رابط الطلب المتتبع (Click & UTM Tracking):</strong>{' '}
+            <strong><AdminLabel value={"رابط الطلب المتتبع (Click & UTM Tracking):"} /></strong>{' '}
             <code dir="ltr">{platform.trackedLink}</code>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
@@ -382,10 +359,10 @@ export function PlatformConfigCard({
               >
                 <button type="submit" className="admin__button admin__button--secondary" disabled={syncing}>
                   {op === 'MENU_SYNC'
-                    ? 'تشغيل مزامنة المنيو'
+                    ? <AdminLabel value={"تشغيل مزامنة المنيو"} />
                     : op === 'ORDER_SYNC'
-                      ? 'تشغيل مزامنة الطلبات'
-                      : 'مطابقة التسويات'}
+                      ? <AdminLabel value={"تشغيل مزامنة الطلبات"} />
+                      : <AdminLabel value={"مطابقة التسويات"} />}
                 </button>
               </form>
             ))}
@@ -425,14 +402,12 @@ export function BranchItemChannelOverrideForm({
         startTransition(() => submit(fd));
       }}
     >
-      <h2 className="admin__panel-title">تسعير وتوفر مستقل لأصناف فرع: {branchName}</h2>
-      <p className="admin__subtitle">
-        يُطبَّق التعديل على هذا الفرع والقناة المحددة فقط دون تغيير سعر المنيو الأساسي أو أسعار الفروع الأخرى.
-      </p>
+      <h2 className="admin__panel-title"><AdminLabel value={"تسعير وتوفر مستقل لأصناف فرع: "} />{branchName}</h2>
+      <p className="admin__subtitle"><AdminLabel value={"يُطبَّق التعديل على هذا الفرع والقناة المحددة فقط دون تغيير سعر المنيو الأساسي أو أسعار الفروع الأخرى."} /></p>
       <input type="hidden" name="branchId" value={branchId} />
       <div className="admin__grid">
         <label className="admin__field">
-          <span className="admin__label">القناة</span>
+          <span className="admin__label"><AdminLabel value={"القناة"} /></span>
           <select name="channel" className="admin__select" dir="ltr">
             {channels.map((ch) => (
               <option key={ch} value={ch}>{ch}</option>
@@ -440,7 +415,7 @@ export function BranchItemChannelOverrideForm({
           </select>
         </label>
         <label className="admin__field">
-          <span className="admin__label">الصنف</span>
+          <span className="admin__label"><AdminLabel value={"الصنف"} /></span>
           <select name="itemId" className="admin__select">
             {items.map((item) => (
               <option key={item.id} value={item.id}>{item.nameAr} ({item.itemCode})</option>
@@ -448,21 +423,19 @@ export function BranchItemChannelOverrideForm({
           </select>
         </label>
         <label className="admin__field">
-          <span className="admin__label">سعر الفرع في القناة</span>
+          <span className="admin__label"><AdminLabel value={"سعر الفرع في القناة"} /></span>
           <input name="price" className="admin__input" dir="ltr" inputMode="decimal" placeholder="45" />
         </label>
         <label className="admin__field">
-          <span className="admin__label">خصم / مساهمة عروض</span>
+          <span className="admin__label"><AdminLabel value={"خصم / مساهمة عروض"} /></span>
           <input name="discount" className="admin__input" dir="ltr" inputMode="decimal" placeholder="0" />
         </label>
       </div>
       <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-        <input type="checkbox" name="available" defaultChecked />
-        متاح للطلب في هذا الفرع على هذه القناة
-      </label>
+        <input type="checkbox" name="available" defaultChecked /><AdminLabel value={"متاح للطلب في هذا الفرع على هذه القناة"} /></label>
       <div>
         <button type="submit" className="admin__button" disabled={pending}>
-          {pending ? 'جارٍ الحفظ…' : 'حفظ تخصيص الفرع'}
+          {pending ? <AdminLabel value={"جارٍ الحفظ…"} /> : <AdminLabel value={"حفظ تخصيص الفرع"} />}
         </button>
       </div>
       {state.message ? <p role="status" className="v2-badge v2-badge--ok">{state.message}</p> : null}
@@ -484,7 +457,7 @@ export function CustomPlatformCreateForm({
   );
 
   return (
-    <form
+    <AdminAttributes><form
       className="admin__panel admin__form"
       aria-label="إضافة منصة توصيل مخصصة"
       onSubmit={(event) => {
@@ -499,8 +472,7 @@ export function CustomPlatformCreateForm({
       <input type="hidden" name="showOnStorefront" value="true" />
 
       <h3 className="admin__panel-title"><AdminText ar={"إضافة منصة توصيل مخصصة"} en={"Add Custom Delivery Platform"} both={"إضافة منصة توصيل مخصصة · Add Custom Delivery Platform"} /></h3>
-      <p className="admin__subtitle">
-        أضف أي تطبيق توصيل إقليمي أو منصة محلية إضافية بعمولة ورابط طلب وتتبع نقرات ورمز QR مستقل لهذا {branchId ? 'الفرع' : 'المطعم'}.
+      <p className="admin__subtitle"><AdminLabel value={"أضف أي تطبيق توصيل إقليمي أو منصة محلية إضافية بعمولة ورابط طلب وتتبع نقرات ورمز QR مستقل لهذا "} />{branchId ? <AdminLabel value={"الفرع"} /> : <AdminLabel value={"المطعم"} />}.
       </p>
       <div className="admin__grid">
         <label className="admin__field">
@@ -508,11 +480,11 @@ export function CustomPlatformCreateForm({
           <input name="channel" required className="admin__input" dir="ltr" placeholder="e.g. Shgardi or Marsool-Local" />
         </label>
         <label className="admin__field">
-          <span className="admin__label">الاسم المعروض (عربي)</span>
-          <input name="displayNameAr" required className="admin__input" placeholder="مثال: شقردي" />
+          <span className="admin__label"><AdminLabel value={"الاسم المعروض (عربي)"} /></span>
+          <AdminAttributes><input name="displayNameAr" required className="admin__input" placeholder="مثال: شقردي" /></AdminAttributes>
         </label>
         <label className="admin__field">
-          <span className="admin__label">Display Name (English)</span>
+          <span className="admin__label"><AdminLabel value={"Display Name (English)"} /></span>
           <input name="displayNameEn" className="admin__input" dir="ltr" placeholder="Shgardi" />
         </label>
         <label className="admin__field">
@@ -530,12 +502,12 @@ export function CustomPlatformCreateForm({
       </div>
       <div>
         <button type="submit" className="admin__button" disabled={pending}>
-          {pending ? 'جارٍ الإضافة…' : 'إضافة المنصة المخصصة'}
+          {pending ? <AdminLabel value={"جارٍ الإضافة…"} /> : <AdminLabel value={"إضافة المنصة المخصصة"} />}
         </button>
       </div>
       {state.message ? <p role="status" className="v2-badge v2-badge--ok">{state.message}</p> : null}
       {state.error ? <p role="alert" className="v2-badge v2-badge--danger">{state.error}</p> : null}
-    </form>
+    </form></AdminAttributes>
   );
 }
 

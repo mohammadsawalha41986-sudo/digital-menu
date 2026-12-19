@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useState } from 'react';
@@ -138,7 +140,7 @@ export function DeliveryForm({
 
         <div className="admin__actions">
           <button type="button" className="admin__button admin__button--secondary" onClick={useMyLocation} disabled={locating}>
-            {locating ? 'جاري التحديد… · Locating…' : 'استخدم موقعي الحالي · Use my current location'}
+            {locating ? <AdminLabel value={"جاري التحديد… · Locating…"} /> : <AdminLabel value={"استخدم موقعي الحالي · Use my current location"} />}
           </button>
           {point ? (
             <a className="admin__button admin__button--secondary" href={mapLink(point)} target="_blank" rel="noreferrer"><AdminText ar={"تحقق على الخريطة"} en={"Check on the map"} both={"تحقق على الخريطة · Check on the map"} /></a>
@@ -148,11 +150,7 @@ export function DeliveryForm({
 
       <fieldset className="admin__panel dl__panel" disabled={!canEdit || busy}>
         <legend className="admin__panel-title"><AdminText ar={"٢. مسافات التوصيل والرسوم"} en={"Distances and fees"} both={"٢. مسافات التوصيل والرسوم · Distances and fees"} /></legend>
-        <p className="admin__hint">
-          كل سطر: إلى أي مسافة، وكم رسوم التوصيل. أبعد مسافة هي حد التوصيل، وما بعدها لا يُقبل للتوصيل. المسافة بخط
-          مستقيم، والطريق الفعلي أطول عادة بنحو 20 إلى 40٪، فاترك هامشاً. · Each row: up to what distance, and the fee.
-          The farthest row is the delivery limit. Distance is a straight line; roads are usually 20–40% longer.
-        </p>
+        <p className="admin__hint"><AdminLabel value={"كل سطر: إلى أي مسافة، وكم رسوم التوصيل. أبعد مسافة هي حد التوصيل، وما بعدها لا يُقبل للتوصيل. المسافة بخط مستقيم، والطريق الفعلي أطول عادة بنحو 20 إلى 40٪، فاترك هامشاً. · Each row: up to what distance, and the fee. The farthest row is the delivery limit. Distance is a straight line; roads are usually 20–40% longer."} /></p>
 
         <div className="admin__table-scroll">
           <table className="admin__table dl__table">
@@ -160,22 +158,22 @@ export function DeliveryForm({
               <tr>
                 <th scope="col"><AdminText ar={"اسم المنطقة"} en={"Zone name"} both={"اسم المنطقة · Zone name"} /></th>
                 <th scope="col"><AdminText ar={"حتى (كم)"} en={"Up to (km)"} both={"حتى (كم) · Up to (km)"} /></th>
-                <th scope="col">الرسوم ({currency}) · Fee</th>
-                <th scope="col" aria-label="حذف · Remove" />
+                <th scope="col"><AdminLabel value={"الرسوم ("} />{currency}<AdminLabel value={") · Fee"} /></th>
+                <AdminAttributes><th scope="col" aria-label="حذف · Remove" /></AdminAttributes>
               </tr>
             </thead>
             <tbody>
               {rows.map((row, index) => (
                 <tr key={index} data-delivery-band={index}>
                   <td>
-                    <input className="admin__input" dir="rtl" maxLength={100}
+                    <AdminAttributes><input className="admin__input" dir="rtl" maxLength={100}
                       aria-label={`اسم المنطقة ${index + 1}`}
                       value={row.nameAr ?? ''} onChange={(event) => updateRow(index, { nameAr: event.target.value })}
-                      placeholder="العربية" />
-                    <input className="admin__input" dir="ltr" maxLength={100}
+                      placeholder="العربية" /></AdminAttributes>
+                    <AdminAttributes><input className="admin__input" dir="ltr" maxLength={100}
                       aria-label={`English zone name, band ${index + 1}`}
                       value={row.nameEn ?? ''} onChange={(event) => updateRow(index, { nameEn: event.target.value })}
-                      placeholder="English" />
+                      placeholder="English" /></AdminAttributes>
                   </td>
                   <td>
                     <input
@@ -221,22 +219,20 @@ export function DeliveryForm({
             className="admin__button admin__button--secondary"
             onClick={() => setRows((current) => [...current, { maxKm: '', fee: '' }])}
             disabled={rows.length >= MAX_ROWS}
-          >
-            + إضافة مسافة · Add a distance
-          </button>
+          ><AdminLabel value={"+ إضافة مسافة · Add a distance"} /></button>
         </div>
 
         <p className="admin__hint" aria-live="polite">
           {limit
             ? `يغطي التوصيل حتى ${limit} كم من المطعم. · Delivery covers up to ${limit} km.`
-            : 'بدون مسافات: يبقى التوصيل متاحاً، ويحدد المطعم الرسوم عند التأكيد. · No distances: delivery stays available and the restaurant confirms the fee.'}
+            : <AdminLabel value={"بدون مسافات: يبقى التوصيل متاحاً، ويحدد المطعم الرسوم عند التأكيد. · No distances: delivery stays available and the restaurant confirms the fee."} />}
         </p>
       </fieldset>
 
       {canEdit ? (
         <div className="admin__actions dl__save">
           <button type="button" className="admin__button" onClick={() => void save()} disabled={busy}>
-            {busy ? 'جاري الحفظ… · Saving…' : 'حفظ إعدادات التوصيل · Save delivery settings'}
+            {busy ? <AdminLabel value={"جاري الحفظ… · Saving…"} /> : <AdminLabel value={"حفظ إعدادات التوصيل · Save delivery settings"} />}
           </button>
           {notice ? (
             <span className={`admin__message admin__message--${notice.kind === 'ok' ? 'ok' : 'error'}`} role={notice.kind === 'ok' ? 'status' : 'alert'}>

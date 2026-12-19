@@ -1,4 +1,6 @@
 
+import { AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -31,7 +33,7 @@ export default async function OrdersPage({ params, searchParams }: {
   return (
     <div lang="ar" dir="rtl">
       <h1 className="admin__title"><AdminText ar={"الطلبات"} en={"Orders"} both={"الطلبات · Orders"} /></h1>
-      <nav className="admin__actions" aria-label="Order status filter">
+      <AdminAttributes><nav className="admin__actions" aria-label="Order status filter">
         {filters.map((filter) => (
           <Link key={filter.label} className="admin__button admin__button--secondary"
             href={filter.status ? `${base}?status=${filter.status}` : base}
@@ -39,7 +41,7 @@ export default async function OrdersPage({ params, searchParams }: {
             {filter.label}
           </Link>
         ))}
-      </nav>
+      </nav></AdminAttributes>
       {orders.length > 0 ? <OrderTable businessId={businessId} orders={orders} asad={asad} /> : <p><AdminText ar={"لا توجد طلبات لهذه الحالة."} en={"No orders in this view."} both={"لا توجد طلبات لهذه الحالة. · No orders in this view."} /></p>}
     </div>
   );

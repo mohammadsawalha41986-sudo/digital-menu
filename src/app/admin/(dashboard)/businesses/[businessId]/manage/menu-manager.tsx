@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { useState } from 'react';
@@ -76,18 +78,18 @@ export function MenuManager({
   }
 
   return (
-    <div className="mg__sheet" role="dialog" aria-modal="true" aria-label="Menus and deleted items" onKeyDown={(event) => { if (event.key === 'Escape') onClose(); }}>
+    <AdminAttributes><div className="mg__sheet" role="dialog" aria-modal="true" aria-label="Menus and deleted items" onKeyDown={(event) => { if (event.key === 'Escape') onClose(); }}>
       <div className="mg__sheet-card mg__sheet-card--wide">
         <header className="mg__drawer-head">
           <h3><AdminText ar={"المنيوهات والمحذوفات"} en={"Menus & deleted"} both={"المنيوهات والمحذوفات · Menus & deleted"} /></h3>
-          <button type="button" className="mg__icon" onClick={onClose} aria-label="Close">×</button>
+          <AdminAttributes><button type="button" className="mg__icon" onClick={onClose} aria-label="Close">×</button></AdminAttributes>
         </header>
 
         {problem ? <p className="admin__message admin__message--error" role="alert">{problem}</p> : null}
 
-        <section aria-label="Menus">
+        <AdminAttributes><section aria-label="Menus">
           <h4><AdminText ar={"المنيوهات"} en={"Menus"} both={"المنيوهات · Menus"} /></h4>
-          {menus.length === 0 ? <p className="admin__empty">No menu yet.</p> : (
+          {menus.length === 0 ? <p className="admin__empty"><AdminLabel value={"No menu yet."} /></p> : (
             <ul className="mg__menu-list">
               {menus.map((menu) => {
                 const dishes = menu.sections.reduce((total, section) => total + section.dishes.length, 0);
@@ -95,12 +97,12 @@ export function MenuManager({
                   <li key={menu.id}>
                     <div>
                       <strong>{menu.title}</strong>
-                      <span className="admin__hint"> · {menu.key} · {menu.sections.length} sections · {dishes} dishes</span>
-                      {menu.isLive ? <span className="mg__live"> live</span> : null}
+                      <span className="admin__hint"> · {menu.key} · {menu.sections.length}<AdminLabel value={" sections · "} />{dishes}<AdminLabel value={" dishes"} /></span>
+                      {menu.isLive ? <span className="mg__live"><AdminLabel value={" live"} /></span> : null}
                     </div>
                     {canManage ? (
                       <button type="button" className="admin__button admin__button--danger" onClick={() => void openDelete(menu)} disabled={loading === menu.id || busy}>
-                        {loading === menu.id ? 'جاري التحقق · Checking…' : 'حذف المنيو · Delete menu'}
+                        {loading === menu.id ? <AdminLabel value={"جاري التحقق · Checking…"} /> : <AdminLabel value={"حذف المنيو · Delete menu"} />}
                       </button>
                     ) : null}
                   </li>
@@ -108,64 +110,58 @@ export function MenuManager({
               })}
             </ul>
           )}
-        </section>
+        </section></AdminAttributes>
 
         {target ? (
-          <section className="mg__danger" aria-label="Confirm menu deletion">
-            <h4>حذف «{target.menu.title}»؟ · Delete “{target.menu.title}”?</h4>
+          <AdminAttributes><section className="mg__danger" aria-label="Confirm menu deletion">
+            <h4><AdminLabel value={"حذف «"} />{target.menu.title}<AdminLabel value={"»؟ · Delete “"} />{target.menu.title}”?</h4>
             <ul className="mg__impact">
-              <li>{target.impact.sections} sections</li>
-              <li>{target.impact.dishes} dishes, with their prices and option links</li>
-              <li>{target.impact.publishedVersions} published versions</li>
-              {target.impact.isLive ? <li>This menu is live: it disappears from the public menu at once.</li> : null}
+              <li>{target.impact.sections}<AdminLabel value={" sections"} /></li>
+              <li>{target.impact.dishes}<AdminLabel value={" dishes, with their prices and option links"} /></li>
+              <li>{target.impact.publishedVersions}<AdminLabel value={" published versions"} /></li>
+              {target.impact.isLive ? <li><AdminLabel value={"This menu is live: it disappears from the public menu at once."} /></li> : null}
             </ul>
             {target.impact.blockedBy.length > 0 ? (
-              <p className="admin__message admin__message--error" role="alert">
-                لا يمكن الحذف: أصناف أخرى تقترحها، وستبقى دون هدف · Blocked: other dishes suggest these: {target.impact.blockedBy.join(', ')}. Remove those suggestions first.
-              </p>
+              <p className="admin__message admin__message--error" role="alert"><AdminLabel value={"لا يمكن الحذف: أصناف أخرى تقترحها، وستبقى دون هدف · Blocked: other dishes suggest these: "} />{target.impact.blockedBy.join(', ')}<AdminLabel value={". Remove those suggestions first."} /></p>
             ) : (
               <p className="admin__hint"><AdminText ar={"الحذف قابل للاستعادة من القائمة أدناه."} en={"It can be restored from the list below."} both={"الحذف قابل للاستعادة من القائمة أدناه. · It can be restored from the list below."} /></p>
             )}
             <label className="admin__field">
-              <span className="admin__label">اكتب اسم المنيو للتأكيد: {target.menu.key} · Type the menu name to confirm: {target.menu.key}</span>
+              <span className="admin__label"><AdminLabel value={"اكتب اسم المنيو للتأكيد: "} />{target.menu.key}<AdminLabel value={" · Type the menu name to confirm: "} />{target.menu.key}</span>
               <input className="admin__input" value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" />
             </label>
             <div className="admin__actions">
-              <button type="button" className="admin__button admin__button--secondary" onClick={() => setTarget(null)}>إلغاء · Cancel</button>
+              <button type="button" className="admin__button admin__button--secondary" onClick={() => setTarget(null)}><AdminLabel value={"إلغاء · Cancel"} /></button>
               <button
                 type="button"
                 className="admin__button admin__button--danger"
                 disabled={busy || typed.trim() !== target.menu.key || target.impact.blockedBy.length > 0}
                 onClick={() => void confirmDelete()}
-              >
-                حذف نهائياً من المنيو · Delete menu
-              </button>
+              ><AdminLabel value={"حذف نهائياً من المنيو · Delete menu"} /></button>
             </div>
-          </section>
+          </section></AdminAttributes>
         ) : null}
 
-        <section aria-label="Deleted items">
+        <AdminAttributes><section aria-label="Deleted items">
           <h4><AdminText ar={"المحذوفات"} en={"Deleted (restorable)"} both={"المحذوفات · Deleted (restorable)"} /></h4>
-          {deleted.length === 0 ? <p className="admin__empty">Nothing deleted.</p> : (
+          {deleted.length === 0 ? <p className="admin__empty"><AdminLabel value={"Nothing deleted."} /></p> : (
             <ul className="mg__menu-list">
               {deleted.map((record) => (
                 <li key={record.id}>
                   <div>
-                    <strong>{record.kind === 'MENU' ? 'منيو · Menu' : 'أصناف · Dishes'}: {record.label}</strong>
+                    <strong>{record.kind === 'MENU' ? <AdminLabel value={"منيو · Menu"} /> : <AdminLabel value={"أصناف · Dishes"} />}: {record.label}</strong>
                     <span className="admin__hint"> · {record.count} · {new Date(record.deletedAt).toLocaleString()}{record.deletedBy ? ` · ${record.deletedBy}` : ''}</span>
-                    {record.restoredAt ? <span className="mg__live"> restored</span> : null}
+                    {record.restoredAt ? <span className="mg__live"><AdminLabel value={" restored"} /></span> : null}
                   </div>
                   {canManage && !record.restoredAt ? (
-                    <button type="button" className="admin__button admin__button--secondary" onClick={() => void restore(record.id)} disabled={busy}>
-                      استعادة · Restore
-                    </button>
+                    <button type="button" className="admin__button admin__button--secondary" onClick={() => void restore(record.id)} disabled={busy}><AdminLabel value={"استعادة · Restore"} /></button>
                   ) : null}
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </section></AdminAttributes>
       </div>
-    </div>
+    </div></AdminAttributes>
   );
 }

@@ -77,6 +77,8 @@ function tabsFor(id: string): Tab[] {
       href: `${base}/manage`,
       active: (p) => within(p, `${base}/manage`) || within(p, `${build}/builder`) || within(p, `${build}/images`),
     },
+    { key: 'photos', label: 'صور الأطباق · Photos', href: `${build}/images`, active: (p) => within(p, `${build}/images`) },
+    { key: 'builder', label: 'محرر المنيو · Menu editor', href: `${build}/builder`, active: (p) => within(p, `${build}/builder`) },
     { key: 'options', label: 'الخيارات · Options', href: `${base}/options`, active: (p) => within(p, `${base}/options`) },
     { key: 'upsell', label: 'الاقتراحات · Upsell', href: `${base}/upsell`, active: (p) => within(p, `${base}/upsell`) },
     { key: 'delivery', label: 'التوصيل · Delivery', href: `${base}/delivery`, active: (p) => within(p, `${base}/delivery`) },
@@ -101,8 +103,8 @@ export function restaurantServiceGroups(businessId: string, asad: boolean) {
   });
   const tabs = (...keys: string[]) => keys.map((key) => allTabs.find((tab) => tab.key === key) ?? extra(key));
   const groups = [
-    { label: 'إدارة المنيو · Menu', icon: Layers3, tabs: tabs('dishes','sections','menus','options','upsell','nutrition','studio') },
-    { label: 'التصميم · Appearance', icon: Settings2, tabs: tabs('design','brand','template','banners','media','files') },
+    { label: 'إدارة المنيو · Menu', icon: Layers3, tabs: tabs('dishes','builder','photos','sections','menus','options','upsell','nutrition','studio') },
+    { label: 'التصميم · Appearance', icon: Settings2, tabs: tabs('design','compare','brand','template','banners','media','files') },
     { label: 'العروض والتسويق · Growth', icon: Megaphone, tabs: tabs('offers','discounts','marketing','analytics','qr','share','review','publish') },
     { label: 'تشغيل المطعم · Operations', icon: Store, tabs: tabs('branches','hours','delivery','channels','channel-pricing','quick','orders','customers',...(asad ? ['loyalty'] : [])) },
     { label: 'البيانات · Data', icon: ChartNoAxesCombined, tabs: tabs('history','health','data') },
@@ -113,11 +115,13 @@ export function restaurantServiceGroups(businessId: string, asad: boolean) {
 export function RestaurantNav({
   businessId,
   name,
+  nameAr,
   live,
   asad = false,
 }: {
   businessId: string;
   name: string;
+  nameAr?: string;
   live: boolean;
   asad?: boolean;
 }) {
@@ -131,6 +135,7 @@ export function RestaurantNav({
   const segment = match?.[1] ?? '';
   const pageLabel = PAGE_LABELS[segment] ?? segment;
   const { locale, t } = useAdminLocale();
+  const displayName = locale === 'ar' ? nameAr || name : name;
   const { allTabs, groups, extra } = restaurantServiceGroups(businessId, asad);
   const primaryKeys = ['overview','dishes','sections','design','offers','analytics'];
   const primaryTabs = primaryKeys.map((key) => allTabs.find((tab) => tab.key === key) ?? extra(key));
@@ -142,7 +147,7 @@ export function RestaurantNav({
     : { href: base, label: 'المطعم · Restaurant' };
 
   return (
-    <nav className="rnav" aria-label="Restaurant navigation">
+    <nav className="rnav" aria-label={t("Restaurant navigation")}>
       <div className="rnav__bar">
         <Link href={back.href} className="rnav__back">
           <span className="rnav__arrow" aria-hidden="true">
@@ -151,16 +156,16 @@ export function RestaurantNav({
           <span>{locale === 'en' ? `Back to ${t(back.label)}` : `رجوع إلى ${t(back.label)}`}</span>
         </Link>
 
-        <nav aria-label="Breadcrumb">
+        <nav aria-label={t("Breadcrumb")}>
         <ol className="rnav__crumbs">
           <li>
             <Link href="/admin/businesses">{t('المطاعم · Restaurants')}</Link>
           </li>
           <li>
             {onHub ? (
-              <span aria-current="page">{name}</span>
+              <span aria-current="page">{displayName}</span>
             ) : (
-              <Link href={base}>{name}</Link>
+              <Link href={base}>{displayName}</Link>
             )}
           </li>
           {onHub || !pageLabel ? null : <li aria-current="page">{t(pageLabel)}</li>}
@@ -173,7 +178,7 @@ export function RestaurantNav({
       </div>
 
       <div className="rnav__workspace">
-        <div className="rnav__identity" dir="auto"><Store size={20} aria-hidden="true"/><strong>{name}</strong></div>
+        <div className="rnav__identity" dir="auto"><Store size={20} aria-hidden="true"/><strong>{displayName}</strong></div>
         <Link href={`${base}/compare`} className="admin__button rnav__preview" aria-current={segment === 'compare' ? 'page' : undefined}><Eye size={18} aria-hidden="true"/> {t('معاينة ومقارنة · Preview')}</Link>
       </div>
       <ul className="rnav__tabs">

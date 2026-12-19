@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import type { CustomerOrderStatus } from '@/generated/prisma/enums';
@@ -61,7 +63,7 @@ export function OrderStatusSelect({ businessId, orderId, status, orderType, asad
   const options = nextOrderStatuses(status, orderType, asad);
   return (
     <>
-      <select
+      <AdminAttributes><select
         className="admin__input cu__status"
         aria-label="حالة الطلب · Order status"
         value={status}
@@ -73,7 +75,7 @@ export function OrderStatusSelect({ businessId, orderId, status, orderType, asad
             {ORDER_STATUS_LABELS[value]}
           </option>
         ))}
-      </select>
+      </select></AdminAttributes>
       {notice && !notice.ok ? <Notice notice={notice} /> : null}
     </>
   );
@@ -89,9 +91,7 @@ export function CustomerRowActions({ businessId, customerId, subscribed }: { bus
           className="admin__button admin__button--secondary"
           disabled={pending}
           onClick={() => run(() => optOutCustomerAction(businessId, customerId))}
-        >
-          إيقاف العروض · Stop offers
-        </button>
+        ><AdminLabel value={"إيقاف العروض · Stop offers"} /></button>
       ) : null}
       <button
         type="button"
@@ -102,9 +102,7 @@ export function CustomerRowActions({ businessId, customerId, subscribed }: { bus
             run(() => forgetCustomerAction(businessId, customerId));
           }
         }}
-      >
-        حذف بياناته · Delete data
-      </button>
+      ><AdminLabel value={"حذف بياناته · Delete data"} /></button>
       {notice && !notice.ok ? <Notice notice={notice} /> : null}
     </div>
   );

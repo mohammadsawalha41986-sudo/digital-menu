@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { chooseStyleAction } from '@/server/admin/wizard-actions';
@@ -23,9 +25,7 @@ export function StyleStep({
   return (
     <div className="build__card">
       <h2 className="build__step-title"><AdminText ar={"شكل عرض الصور"} en={"Photo layout"} both={"شكل عرض الصور · Photo layout"} /></h2>
-      <p className="build__lede">
-        Each option below shows your own menu, with your logo and colours.
-      </p>
+      <p className="build__lede"><AdminLabel value={"Each option below shows your own menu, with your logo and colours."} /></p>
       <PhotoLayoutPicker
         businessId={businessId}
         layouts={layouts}

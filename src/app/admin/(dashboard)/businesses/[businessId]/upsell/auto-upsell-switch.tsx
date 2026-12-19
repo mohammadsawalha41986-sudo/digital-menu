@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminAttributes, AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 
 import { startTransition, useActionState } from 'react';
@@ -18,7 +20,7 @@ export function AutoUpsellSwitch({
 }) {
   const [state, submit, pending] = useActionState<ActionState, FormData>(action, {});
   return (
-    <form
+    <AdminAttributes><form
       className="admin__panel upsell__auto"
       aria-label="Automatic suggestions"
       onSubmit={(event) => {
@@ -28,9 +30,7 @@ export function AutoUpsellSwitch({
       }}
     >
       <label className="options__check">
-        <input type="checkbox" name="autoUpsell" defaultChecked={enabled} />
-        الاقتراحات التلقائية حسب نوع القسم · Automatic suggestions by section type
-      </label>
+        <input type="checkbox" name="autoUpsell" defaultChecked={enabled} /><AdminLabel value={"الاقتراحات التلقائية حسب نوع القسم · Automatic suggestions by section type"} /></label>
       <button type="submit" className="admin__button admin__button--small" disabled={pending}><AdminText ar={"حفظ"} en={"Save"} both={"حفظ · Save"} /></button>
       {state.error ? (
         <span className="admin__message admin__message--error" role="alert">
@@ -41,6 +41,6 @@ export function AutoUpsellSwitch({
           {state.message}
         </span>
       ) : null}
-    </form>
+    </form></AdminAttributes>
   );
 }

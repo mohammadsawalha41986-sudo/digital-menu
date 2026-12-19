@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { useState } from 'react';
 import { ActionForm, Field, SelectField, TextField } from '../../../components';
 import type { ActionState } from '@/server/admin/actions';
@@ -35,11 +37,8 @@ export function LinkImageForm({
 
   return (
     <section className="admin__panel">
-      <h2 className="admin__panel-title">Add an image by URL</h2>
-      <p className="admin__hint">
-        For photography that already lives on a CDN or another site. Nothing is copied —
-        the menu links straight to it, so it must stay reachable.
-      </p>
+      <h2 className="admin__panel-title"><AdminLabel value={"Add an image by URL"} /></h2>
+      <p className="admin__hint"><AdminLabel value={"For photography that already lives on a CDN or another site. Nothing is copied — the menu links straight to it, so it must stay reachable."} /></p>
 
       <ActionForm action={action} submitLabel="Add image">
         {/* Controlled, unlike `TextField`, because the preview below follows
@@ -75,7 +74,7 @@ export function LinkImageForm({
             {() => (
               <div className="admin__url-preview" data-state={state}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <AdminAttributes><img
                   src={trimmed}
                   alt=""
                   onLoad={(event) => {
@@ -87,13 +86,13 @@ export function LinkImageForm({
                     setSize(null);
                     setState('failed');
                   }}
-                />
+                /></AdminAttributes>
                 <p className="admin__hint" role="status">
                   {state === 'failed'
-                    ? 'That image could not be loaded. Check the URL is public and points at an image.'
+                    ? <AdminLabel value={"That image could not be loaded. Check the URL is public and points at an image."} />
                     : state === 'ok'
                       ? `Loaded${size ? ` · ${size.width}×${size.height}` : ''}`
-                      : 'Loading…'}
+                      : <AdminLabel value={"Loading…"} />}
                 </p>
               </div>
             )}

@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { signInAction, type SignInState } from '@/server/auth/actions';
@@ -23,9 +25,7 @@ export function SignInForm() {
       ) : null}
 
       <div className="admin__field">
-        <label className="admin__label" htmlFor="email">
-          Email
-        </label>
+        <label className="admin__label" htmlFor="email"><AdminLabel value={"Email"} /></label>
         <input
           id="email"
           name="email"
@@ -37,9 +37,7 @@ export function SignInForm() {
       </div>
 
       <div className="admin__field">
-        <label className="admin__label" htmlFor="password">
-          Password
-        </label>
+        <label className="admin__label" htmlFor="password"><AdminLabel value={"Password"} /></label>
         <input
           id="password"
           name="password"
@@ -60,7 +58,7 @@ function SubmitButton() {
 
   return (
     <button type="submit" className="admin__button" disabled={pending}>
-      {pending ? 'Signing in…' : 'Sign in'}
+      {pending ? <AdminLabel value={"Signing in…"} /> : <AdminLabel value={"Sign in"} />}
     </button>
   );
 }

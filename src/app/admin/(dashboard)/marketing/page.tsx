@@ -1,4 +1,6 @@
 
+import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { requireUser } from '@/server/auth/current-user';
@@ -28,72 +30,60 @@ export default async function CentralizedMarketingHubPage({
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"مركز التسويق والتكاملات الموحد"} en={"Centralized Marketing & Integrations Center"} both={"مركز التسويق والتكاملات الموحد · Centralized Marketing & Integrations Center"} /></h1>
-          <p className="admin__subtitle">
-            إدارة مستقلة للتتبع والتسويق (GA4, GTM, Google Ads, GSC, Meta, TikTok, Snapchat, Clarity, WhatsApp Business)
-            ومقارنة الزيارات والتفاعل لجميع المطاعم دون ربطها بالطلبات أو الإيرادات.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"إدارة مستقلة للتتبع والتسويق (GA4, GTM, Google Ads, GSC, Meta, TikTok, Snapchat, Clarity, WhatsApp Business) ومقارنة الزيارات والتفاعل لجميع المطاعم دون ربطها بالطلبات أو الإيرادات."} /></p>
         </div>
         <div className="admin__actions">
           <Link
             href="/admin/marketing?days=7"
             className={`admin__button ${days === 7 ? '' : 'admin__button--secondary'}`}
-          >
-            7 أيام
-          </Link>
+          ><AdminLabel value={"7 أيام"} /></Link>
           <Link
             href="/admin/marketing?days=30"
             className={`admin__button ${days === 30 ? '' : 'admin__button--secondary'}`}
-          >
-            30 يوماً
-          </Link>
+          ><AdminLabel value={"30 يوماً"} /></Link>
           <Link
             href="/admin/marketing?days=90"
             className={`admin__button ${days === 90 ? '' : 'admin__button--secondary'}`}
-          >
-            90 يوماً
-          </Link>
+          ><AdminLabel value={"90 يوماً"} /></Link>
         </div>
       </header>
 
       <div className="v2-alert v2-alert--info">
-        <strong>مبدأ الشفافية التحليلية:</strong> يتم عزل بيانات وتكاملات كل مطعم وفرع بالكامل. لا تُحتسب النقرات الصادرة كطلبات مؤكدة،
-        بيانات الطلبات والإيرادات للمطاعم ذات سياسة التسويق غير المالي مستبعدة من تقارير التسويق. تبقى السجلات التشغيلية دون تغيير.
-      </div>
+        <strong><AdminLabel value={"مبدأ الشفافية التحليلية:"} /></strong><AdminLabel value={" يتم عزل بيانات وتكاملات كل مطعم وفرع بالكامل. لا تُحتسب النقرات الصادرة كطلبات مؤكدة، بيانات الطلبات والإيرادات للمطاعم ذات سياسة التسويق غير المالي مستبعدة من تقارير التسويق. تبقى السجلات التشغيلية دون تغيير."} /></div>
 
       {/* Global Aggregated KPIs */}
-      <section className="v2-kpi-grid" aria-label="ملخص التسويق الموحد">
+      <AdminAttributes><section className="v2-kpi-grid" aria-label="ملخص التسويق الموحد">
         <div className="v2-kpi">
-          <div className="v2-kpi__label">المطاعم والعلامات المُدارة</div>
+          <div className="v2-kpi__label"><AdminLabel value={"المطاعم والعلامات المُدارة"} /></div>
           <div className="v2-kpi__value">{hub.totals.businesses}</div>
           <div className="v2-kpi__sub">
-            {hub.totals.enabledTrackers} تكامل مفعّل · {hub.totals.verifiedTrackers} مُتحقق منه
-          </div>
+            {hub.totals.enabledTrackers}<AdminLabel value={" تكامل مفعّل · "} />{hub.totals.verifiedTrackers}<AdminLabel value={" مُتحقق منه"} /></div>
         </div>
         <div className="v2-kpi">
-          <div className="v2-kpi__label">زيارات المنيو ({days} يوم)</div>
+          <div className="v2-kpi__label"><AdminLabel value={"زيارات المنيو ("} />{days}<AdminLabel value={" يوم)"} /></div>
           <div className="v2-kpi__value">{hub.totals.menuVisits}</div>
-          <div className="v2-kpi__sub">زيارات فعلية للقوائم العامة</div>
+          <div className="v2-kpi__sub"><AdminLabel value={"زيارات فعلية للقوائم العامة"} /></div>
         </div>
         <div className="v2-kpi">
-          <div className="v2-kpi__label">نقرات منصات التوصيل (صادرة)</div>
+          <div className="v2-kpi__label"><AdminLabel value={"نقرات منصات التوصيل (صادرة)"} /></div>
           <div className="v2-kpi__value">{hub.totals.deliveryClicks}</div>
-          <div className="v2-kpi__sub">نقرات واتساب: {hub.totals.whatsappClicks}</div>
+          <div className="v2-kpi__sub"><AdminLabel value={"نقرات واتساب: "} />{hub.totals.whatsappClicks}</div>
         </div>
         {hasFinancialRows && <div className="v2-kpi">
-          <div className="v2-kpi__label">الطلبات المباشرة المؤكدة {hasNonFinancialRows ? '(باستثناء المطاعم ذات التسويق غير المالي)' : ''}</div>
+          <div className="v2-kpi__label"><AdminLabel value={"الطلبات المباشرة المؤكدة "} />{hasNonFinancialRows ? <AdminLabel value={"(باستثناء المطاعم ذات التسويق غير المالي)"} /> : ''}</div>
           <div className="v2-kpi__value">{hub.totals.confirmedOrders}</div>
-          <div className="v2-kpi__sub">الإيراد الفعلي: {money(hub.totals.actualRevenueMinor)}</div>
+          <div className="v2-kpi__sub"><AdminLabel value={"الإيراد الفعلي: "} />{money(hub.totals.actualRevenueMinor)}</div>
         </div>}
         <div className="v2-kpi">
-          <div className="v2-kpi__label">{hasNonFinancialRows ? 'الإنفاق الإعلاني الفعلي' : 'الإنفاق الإعلاني الفعلي و ROAS'}</div>
+          <div className="v2-kpi__label">{hasNonFinancialRows ? <AdminLabel value={"الإنفاق الإعلاني الفعلي"} /> : <AdminLabel value={"الإنفاق الإعلاني الفعلي و ROAS"} />}</div>
           <div className="v2-kpi__value">
-            {hub.totals.adSpendMinor > 0 ? money(hub.totals.adSpendMinor) : 'غير متوفر'}
+            {hub.totals.adSpendMinor > 0 ? money(hub.totals.adSpendMinor) : <AdminLabel value={"غير متوفر"} />}
           </div>
           {!hasNonFinancialRows && <div className="v2-kpi__sub">
-            ROAS: {hub.totals.roas !== null ? `${hub.totals.roas}x` : 'يتطلب إنفاقاً وإيراداً فعلياً'}
+            ROAS: {hub.totals.roas !== null ? `${hub.totals.roas}x` : <AdminLabel value={"يتطلب إنفاقاً وإيراداً فعلياً"} />}
           </div>}
         </div>
-      </section>
+      </section></AdminAttributes>
 
       {/* Per-Restaurant Breakdown Table */}
       <section className="admin__panel">
@@ -102,18 +92,18 @@ export default async function CentralizedMarketingHubPage({
           <table className="admin__table">
             <thead>
               <tr>
-                <th>المطعم / العلامة</th>
-                <th>الرابط العام</th>
-                <th>التكاملات المفعّلة</th>
-                <th>الزيارات</th>
+                <th><AdminLabel value={"المطعم / العلامة"} /></th>
+                <th><AdminLabel value={"الرابط العام"} /></th>
+                <th><AdminLabel value={"التكاملات المفعّلة"} /></th>
+                <th><AdminLabel value={"الزيارات"} /></th>
                 <th>QR</th>
-                <th>مشاهدات الأصناف</th>
-                <th>نقرات التوصيل</th>
-                <th>واتساب / هاتف / خرائط</th>
-                {hasFinancialRows && <><th>طلبات مؤكدة</th>
-                <th>إيراد فعلي</th>
+                <th><AdminLabel value={"مشاهدات الأصناف"} /></th>
+                <th><AdminLabel value={"نقرات التوصيل"} /></th>
+                <th><AdminLabel value={"واتساب / هاتف / خرائط"} /></th>
+                {hasFinancialRows && <><th><AdminLabel value={"طلبات مؤكدة"} /></th>
+                <th><AdminLabel value={"إيراد فعلي"} /></th>
                 <th>ROAS</th></>}
-                <th>إدارة</th>
+                <th><AdminLabel value={"إدارة"} /></th>
               </tr>
             </thead>
             <tbody>
@@ -122,7 +112,7 @@ export default async function CentralizedMarketingHubPage({
                   <td>
                     <strong>{row.nameAr}</strong>
                     {row.nameEn ? <div style={{ fontSize: '0.78rem', color: '#4b5563' }}>{row.nameEn}</div> : null}
-                    <div style={{ fontSize: '0.75rem', color: '#4b5563' }}>{row.branchCount} فروع</div>
+                    <div style={{ fontSize: '0.75rem', color: '#4b5563' }}>{row.branchCount}<AdminLabel value={" فروع"} /></div>
                   </td>
                   <td dir="ltr">
                     <Link href={`/m/${row.publicId}`} target="_blank">
@@ -131,7 +121,7 @@ export default async function CentralizedMarketingHubPage({
                   </td>
                   <td>
                     {row.enabledProviders.length === 0 ? (
-                      <span className="v2-badge">لا يوجد تتبع خارجي</span>
+                      <span className="v2-badge"><AdminLabel value={"لا يوجد تتبع خارجي"} /></span>
                     ) : (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem' }}>
                         {row.enabledProviders.map((p) => {
@@ -158,7 +148,7 @@ export default async function CentralizedMarketingHubPage({
                   <td className="admin__numeric">
                     {row.whatsappClicks} / {row.phoneClicks} / {row.mapsClicks}
                   </td>
-                  {hasFinancialRows && (row.nonFinancialMarketing ? <td colSpan={3}>مستبعد من التسويق</td> : <>
+                  {hasFinancialRows && (row.nonFinancialMarketing ? <td colSpan={3}><AdminLabel value={"مستبعد من التسويق"} /></td> : <>
                   <td className="admin__numeric">{row.confirmedOrders}</td>
                   <td className="admin__numeric">{money(row.actualRevenueMinor, row.currency)}</td>
                   <td className="admin__numeric">{row.roas !== null ? `${row.roas}x` : '—'}</td>
@@ -168,15 +158,11 @@ export default async function CentralizedMarketingHubPage({
                       <Link
                         href={`/admin/businesses/${row.businessId}/marketing`}
                         className="admin__button admin__button--secondary"
-                      >
-                        التسويق والتتبع
-                      </Link>
+                      ><AdminLabel value={"التسويق والتتبع"} /></Link>
                       <Link
                         href={`/admin/businesses/${row.businessId}/channels`}
                         className="admin__button admin__button--secondary"
-                      >
-                        منصات التوصيل
-                      </Link>
+                      ><AdminLabel value={"منصات التوصيل"} /></Link>
                     </div>
                   </td>
                 </tr>

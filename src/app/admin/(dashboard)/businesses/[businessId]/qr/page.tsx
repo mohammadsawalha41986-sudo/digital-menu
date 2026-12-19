@@ -1,4 +1,6 @@
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -64,10 +66,7 @@ export default async function QrPage({ params }: { params: Promise<{ businessId:
       <header className="admin__header">
         <div>
           <h1 className="admin__title"><AdminText ar={"رموز QR"} en={"QR codes"} both={"QR codes"} /></h1>
-          <p className="admin__subtitle">
-            Permanent. Reprinting different artwork does not invalidate anything already on a
-            table — every style below encodes the identical destination.
-          </p>
+          <p className="admin__subtitle"><AdminLabel value={"Permanent. Reprinting different artwork does not invalidate anything already on a table — every style below encodes the identical destination."} /></p>
         </div>
       </header>
 
@@ -92,13 +91,8 @@ export default async function QrPage({ params }: { params: Promise<{ businessId:
                   target.key ? `?branch=${encodeURIComponent(target.key)}` : ''
                 }`}
                 data-qr-kit={target.key ?? 'business'}
-              >
-                Download print kit (.zip)
-              </a>
-              <span className="admin__hint">
-                Table card, counter card, window sticker, A5 and A4 posters, a social image,
-                and the bare symbol as SVG and PNG.
-              </span>
+              ><AdminLabel value={"Download print kit (.zip)"} /></a>
+              <span className="admin__hint"><AdminLabel value={"Table card, counter card, window sticker, A5 and A4 posters, a social image, and the bare symbol as SVG and PNG."} /></span>
             </p>
 
             {validation && validation.issues.length > 0 ? (
@@ -114,10 +108,7 @@ export default async function QrPage({ params }: { params: Promise<{ businessId:
                 ))}
               </div>
             ) : (
-              <p className="admin__message admin__message--ok" role="status">
-                Readability checks passed (contrast {validation?.contrast.toFixed(1)}:1, quiet zone
-                and print size within limits).
-              </p>
+              <p className="admin__message admin__message--ok" role="status"><AdminLabel value={"Readability checks passed (contrast "} />{validation?.contrast.toFixed(1)}<AdminLabel value={":1, quiet zone and print size within limits)."} /></p>
             )}
 
             <div className="admin__qr-grid">

@@ -1,4 +1,6 @@
 
+import { AdminAttributes } from '@/app/admin/locale';
+
 import { AdminText, AdminLabel } from '@/app/admin/locale';
 import Link from 'next/link';
 import { requireUser } from '@/server/auth/current-user';
@@ -100,7 +102,7 @@ export default async function DashboardPage() {
         </div>
       </header>
 
-      <section className="admin__cards" aria-label="Overview">
+      <AdminAttributes><section className="admin__cards" aria-label="Overview">
         <Metric label="Restaurants" value={businesses.length} />
         <Metric label="Active profiles" value={activeProfiles} />
         <Metric label="Branches" value={branches} />
@@ -109,7 +111,7 @@ export default async function DashboardPage() {
         <Metric label="Profile views" value={profileViews} />
         <Metric label="Active offers · العروض النشطة" value={activeOffers} />
         <Metric label="QR scans" value={qrScans} />
-      </section>
+      </section></AdminAttributes>
 
       {/* Needs attention comes before the totals: §144 asks the dashboard to
           answer "what needs my attention?" first, and a row of healthy-looking
@@ -120,9 +122,7 @@ export default async function DashboardPage() {
         </h2>
 
         {attention.length === 0 ? (
-          <p className="admin__message admin__message--ok" role="status">
-            Nothing outstanding across {businesses.length} business
-            {businesses.length === 1 ? '' : 'es'}.
+          <p className="admin__message admin__message--ok" role="status"><AdminLabel value={"Nothing outstanding across "} />{businesses.length}<AdminLabel value={" business"} />{businesses.length === 1 ? '' : 'es'}.
           </p>
         ) : (
           <ul className="admin__findings">
@@ -130,10 +130,10 @@ export default async function DashboardPage() {
               <li key={item.code} data-attention={item.code} data-severity={item.severity}>
                 <span className="admin__finding-area">
                   {item.severity === 'ERROR'
-                    ? 'Must fix'
+                    ? <AdminLabel value={"Must fix"} />
                     : item.severity === 'WARNING'
-                      ? 'Review'
-                      : 'Note'}
+                      ? <AdminLabel value={"Review"} />
+                      : <AdminLabel value={"Note"} />}
                 </span>
                 <span className="admin__finding-message">
                   {item.label}

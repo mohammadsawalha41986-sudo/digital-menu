@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminLabel } from '@/app/admin/locale';
+
 import { useActionState, useId, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { bulkEditAction } from '@/server/admin/studio-actions';
@@ -55,10 +57,10 @@ export function BulkEdit({
 
   return (
     <section className="admin__panel">
-      <h2 className="admin__panel-title">Bulk edit</h2>
+      <h2 className="admin__panel-title"><AdminLabel value={"Bulk edit"} /></h2>
 
       {rows.length === 0 ? (
-        <p className="admin__empty">This menu has no items yet.</p>
+        <p className="admin__empty"><AdminLabel value={"This menu has no items yet."} /></p>
       ) : (
         <form
           action={submit}
@@ -83,9 +85,7 @@ export function BulkEdit({
 
           <div className="studio__bulk-controls">
             <div className="admin__field">
-              <label className="admin__label" htmlFor={`${selectAllId}-op`}>
-                Change
-              </label>
+              <label className="admin__label" htmlFor={`${selectAllId}-op`}><AdminLabel value={"Change"} /></label>
               <select
                 id={`${selectAllId}-op`}
                 name="operation"
@@ -109,15 +109,15 @@ export function BulkEdit({
                   {active.input === 'number' && operation === 'set-price'
                     ? `Price (${currency})`
                     : active.input === 'number'
-                      ? 'Percentage'
-                      : 'Value'}
+                      ? <AdminLabel value={"Percentage"} />
+                      : <AdminLabel value={"Value"} />}
                 </label>
 
                 {active.input === 'availability' ? (
                   <select id={`${selectAllId}-value`} name="value" className="admin__select">
-                    <option value="AVAILABLE">Available</option>
-                    <option value="UNAVAILABLE">Temporarily unavailable</option>
-                    <option value="HIDDEN">Hidden from the menu</option>
+                    <option value="AVAILABLE"><AdminLabel value={"Available"} /></option>
+                    <option value="UNAVAILABLE"><AdminLabel value={"Temporarily unavailable"} /></option>
+                    <option value="HIDDEN"><AdminLabel value={"Hidden from the menu"} /></option>
                   </select>
                 ) : active.input === 'category' ? (
                   <select id={`${selectAllId}-value`} name="value" className="admin__select">
@@ -129,8 +129,8 @@ export function BulkEdit({
                   </select>
                 ) : active.input === 'boolean' ? (
                   <select id={`${selectAllId}-value`} name="value" className="admin__select">
-                    <option value="true">Featured</option>
-                    <option value="false">Not featured</option>
+                    <option value="true"><AdminLabel value={"Featured"} /></option>
+                    <option value="false"><AdminLabel value={"Not featured"} /></option>
                   </select>
                 ) : (
                   <input
@@ -155,13 +155,13 @@ export function BulkEdit({
             <thead>
               <tr>
                 <th scope="col">
-                  <span className="admin__visually-hidden">Select</span>
+                  <span className="admin__visually-hidden"><AdminLabel value={"Select"} /></span>
                 </th>
-                <th scope="col">Item</th>
-                <th scope="col">Category</th>
-                <th scope="col">Price</th>
-                <th scope="col">Availability</th>
-                <th scope="col">Tags</th>
+                <th scope="col"><AdminLabel value={"Item"} /></th>
+                <th scope="col"><AdminLabel value={"Category"} /></th>
+                <th scope="col"><AdminLabel value={"Price"} /></th>
+                <th scope="col"><AdminLabel value={"Availability"} /></th>
+                <th scope="col"><AdminLabel value={"Tags"} /></th>
               </tr>
             </thead>
             <tbody>
@@ -183,7 +183,7 @@ export function BulkEdit({
                   <td>{row.category}</td>
                   <td>
                     {row.price === null ? (
-                      <span className="admin__hint">no price</span>
+                      <span className="admin__hint"><AdminLabel value={"no price"} /></span>
                     ) : (
                       `${(row.price / 100).toFixed(2)} ${currency}`
                     )}
@@ -206,7 +206,7 @@ function ApplyButton() {
 
   return (
     <button type="submit" className="admin__button" disabled={pending}>
-      {pending ? 'Applying…' : 'Apply to selected'}
+      {pending ? <AdminLabel value={"Applying…"} /> : <AdminLabel value={"Apply to selected"} />}
     </button>
   );
 }

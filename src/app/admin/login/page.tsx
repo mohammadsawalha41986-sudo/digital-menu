@@ -1,3 +1,5 @@
+
+import { AdminLabel, AdminLanguageSwitcher } from '@/app/admin/locale';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/server/auth/current-user';
@@ -14,9 +16,10 @@ export default async function LoginPage() {
     <div className="admin__login">
       <div className="admin__login-card">
         <div>
-          <h1 className="admin__title">Sign in</h1>
-          <p className="admin__subtitle">Staff access to Digital Profile OS.</p>
+          <h1 className="admin__title"><AdminLabel value={"Sign in"} /></h1>
+          <p className="admin__subtitle"><AdminLabel value={"Staff access to Digital Profile OS."} /></p>
         </div>
+        <AdminLanguageSwitcher />
         <SignInForm />
       </div>
     </div>
