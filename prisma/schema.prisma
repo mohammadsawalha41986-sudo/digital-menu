@@ -525,7 +525,8 @@ model Media {
   brandPresetLogo BrandPreset[]   @relation("BrandPresetLogo")
   ogImageOf       Business[]      @relation("BusinessOgImage")
   welcomeOf       Business[]      @relation("BusinessWelcome")
-  categoryImageOf MenuCategory[]
+  categoryImageOf MenuCategory[] @relation("CategoryCover")
+  sectionBannerOf MenuCategory[] @relation("CategorySectionBanner")
   offerImageOf    Offer[]
   itemImageOf     MenuItem[]
   itemGallery     MenuItemImage[]
@@ -663,13 +664,17 @@ model MenuCategory {
   /// How the public menu lays this section out: auto, grid, large, list,
   /// carousel or featured. `auto` fills the row by how many dishes it has.
   displayStyle String @default("auto")
+  deviceStyles Json?
+  sectionBannerMediaId String?
+  sectionBannerPosition String @default("after")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   menu     Menu           @relation(fields: [menuId], references: [id], onDelete: Cascade)
   business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  image    Media?         @relation(fields: [imageMediaId], references: [id], onDelete: SetNull)
+  image    Media?         @relation("CategoryCover", fields: [imageMediaId], references: [id], onDelete: SetNull)
+  sectionBanner Media? @relation("CategorySectionBanner", fields: [sectionBannerMediaId], references: [id], onDelete: SetNull)
   parent   MenuCategory?  @relation("CategoryChildren", fields: [parentId], references: [id], onDelete: Cascade)
   children MenuCategory[] @relation("CategoryChildren")
   items    MenuItem[]

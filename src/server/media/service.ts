@@ -428,7 +428,7 @@ export async function deleteMedia(user: AuthenticatedUser, businessId: string, m
       where: {
         id: locked.id,
         logoOf: { none: {} }, brandPresetLogo: { none: {} }, ogImageOf: { none: {} },
-        welcomeOf: { none: {} }, categoryImageOf: { none: {} }, offerImageOf: { none: {} },
+        welcomeOf: { none: {} }, categoryImageOf: { none: {} }, sectionBannerOf: { none: {} }, offerImageOf: { none: {} },
         itemImageOf: { none: {} }, itemGallery: { none: {} }, menuCoverOf: { none: {} }, heroBannerOf: { none: {} },
       },
     });

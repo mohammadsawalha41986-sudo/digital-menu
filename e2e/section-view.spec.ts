@@ -53,3 +53,52 @@ test('a visitor can show one section as a list and back as cards, without changi
   await expect(section.locator('[data-section-view="cards"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(section.locator('[data-section-layout="list"]')).toHaveCount(0);
 });
+
+test('a manager chooses independent dish layouts and a full-image banner per section', async ({ page }) => {
+  await signIn(page);
+  await sectionsPage(page);
+  const card = page.locator('li.admin__card').filter({ hasText: SECTION }).first();
+  // Find the uniquely named details directly, rather than the bulk section settings.
+  const layoutDetails = card.locator('details').filter({ hasText: /طريقة عرض الأصناف حسب الجهاز|Dish layout by device/ });
+  await layoutDetails.locator('summary').click();
+  const mobile = layoutDetails.locator('select[name="mobile"]');
+  const desktop = layoutDetails.locator('select[name="desktop"]');
+  const previousMobile = await mobile.inputValue();
+  const previousDesktop = await desktop.inputValue();
+  await mobile.selectOption('list');
+  await desktop.selectOption('grid');
+  await layoutDetails.locator('button[type="submit"]').click();
+  await expect(layoutDetails.getByRole('status')).toContainText('Section layout published');
+
+  const banner = card.locator('details').filter({ hasText: /بانر القسم|Section banner/ });
+  await banner.locator('summary').click();
+  const picker = banner.locator('select[name="mediaId"]');
+  const position = banner.locator('select[name="position"]');
+  const oldMediaId = await picker.inputValue();
+  const oldPosition = await position.inputValue();
+  await picker.selectOption({ index: 1 });
+  await position.selectOption('before');
+  await banner.locator('button[type="submit"]').click();
+  await expect(banner.getByRole('status')).toContainText('Section banner saved');
+
+  const visitor = await page.context().newPage();
+  try {
+    await visitor.setViewportSize({ width: 390, height: 844 });
+    await visitor.goto('/m/SBH001?lang=ar');
+    const section = visitor.locator('section[data-category]', { has: visitor.getByRole('heading', { name: SECTION }) });
+    await expect(section.locator('[data-section-layout="list"]')).toBeVisible();
+    await expect(section.locator('[data-section-banner="before"] img')).toHaveCSS('object-fit', 'contain');
+    await visitor.setViewportSize({ width: 1440, height: 900 });
+    await expect(section.locator('[data-section-layout="grid"]')).toBeVisible();
+  } finally {
+    await visitor.close();
+    await mobile.selectOption(previousMobile);
+    await desktop.selectOption(previousDesktop);
+    await layoutDetails.locator('button[type="submit"]').click();
+    await expect(layoutDetails.getByRole('status')).toContainText('Section layout published');
+    await picker.selectOption(oldMediaId);
+    await position.selectOption(oldPosition);
+    await banner.locator('button[type="submit"]').click();
+    await expect(banner.getByRole('status')).toContainText('Section banner saved');
+  }
+});

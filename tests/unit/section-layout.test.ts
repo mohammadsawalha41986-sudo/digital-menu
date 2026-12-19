@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveSectionLayout } from '@/templates/street-food/sabah/section-layout';
+import { effectiveSectionStyle, readDeviceSectionStyles, readSectionBannerPosition, resolveSectionLayout, sectionDevice } from '@/templates/street-food/sabah/section-layout';
 
 // The grid's columns are drawn by sabah.css from the width the menu gives it
 // (e2e/grid-layout.spec.ts pins them); here only the choice of layout.
@@ -41,5 +41,25 @@ describe('section layout', () => {
 
   it('a slider with too few dishes to scroll shows them whole', () => {
     expect(resolveSectionLayout('carousel', 'grid', 2)).toEqual(grid);
+  });
+});
+
+describe('independent responsive section presentation', () => {
+  it('preserves the existing layout on every device when no overrides exist', () => {
+    const styles = readDeviceSectionStyles(null);
+    expect(styles).toEqual({ mobile: 'inherit', tablet: 'inherit', desktop: 'inherit' });
+    expect(effectiveSectionStyle('large', styles, 'mobile')).toBe('large');
+    expect(effectiveSectionStyle('list', styles, 'desktop')).toBe('list');
+  });
+  it('selects the device override at the actual width and rejects unsupported values', () => {
+    const styles = readDeviceSectionStyles({ mobile: 'list', tablet: 'carousel', desktop: 'grid', other: 'bad' });
+    expect([320, 844, 1440].map(width => effectiveSectionStyle('auto', styles, sectionDevice(width)))).toEqual(['list', 'carousel', 'grid']);
+    expect(sectionDevice(639)).toBe('mobile');
+    expect(sectionDevice(640)).toBe('tablet');
+    expect(sectionDevice(1024)).toBe('desktop');
+    expect(readDeviceSectionStyles({ mobile: 'invalid' }).mobile).toBe('inherit');
+  });
+  it('supports explicit before, after and hidden placements', () => {
+    expect(['before','after','hidden','invalid',null].map(readSectionBannerPosition)).toEqual(['before','after','hidden','after','after']);
   });
 });
