@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import type React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -74,7 +76,7 @@ export default async function CustomersPage({
   if (!roleAtLeast(tenant.role, 'MANAGER')) {
     return (
       <section className="admin__panel">
-        <h1 className="admin__title">العملاء والطلبات · Customers</h1>
+        <h1 className="admin__title"><AdminText ar={"العملاء والطلبات"} en={"Customers"} both={"العملاء والطلبات · Customers"} /></h1>
         <p className="admin__message" role="note">
           هذه الصفحة تعرض أرقام هواتف العملاء، لذلك هي متاحة للمدير والمالك فقط. · This page shows customers’ phone
           numbers, so only a manager or the owner can open it.
@@ -110,7 +112,7 @@ export default async function CustomersPage({
     <div className="cu">
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">العملاء والطلبات · Customers &amp; orders</h1>
+          <h1 className="admin__title"><AdminText ar={"العملاء والطلبات"} en={"Customers & orders"} both={"العملاء والطلبات · Customers & orders"} /></h1>
           <p className="admin__subtitle">
             الطلبات المرسلة من المنيو عبر واتساب، ومن طلب العروض. القيم كما ظهرت للعميل عند الإرسال، والطلب الملغى لا
             يُحسب. · Orders sent from the menu by WhatsApp. Amounts are as the customer saw them; cancelled orders are
@@ -145,7 +147,7 @@ export default async function CustomersPage({
       </section>
 
       <section className="admin__panel cu__panel">
-        <h2 className="admin__panel-title">الاشتراك بالعروض · Offers sign-up</h2>
+        <h2 className="admin__panel-title"><AdminText ar={"الاشتراك بالعروض"} en={"Offers sign-up"} both={"الاشتراك بالعروض · Offers sign-up"} /></h2>
         <p className="admin__hint">
           عند التفعيل يظهر في منيو المطعم نموذج «اشترك ليصلك جديد العروض»، ومربع اختياري في سلة الطلب. لا يُضاف للقائمة إلا
           من وافق بنفسه، ويمكن إزالة أي عميل عند طلبه. · When on, the menu shows a sign-up card and an optional box in
@@ -153,12 +155,8 @@ export default async function CustomersPage({
         </p>
         <OffersSignupToggle businessId={businessId} enabled={data.offersSignupEnabled} />
         <div className="admin__actions">
-          <a className="admin__button" href={`${base}/export?scope=subscribers`}>
-            تنزيل قائمة العروض (Excel/CSV) · Download offers list
-          </a>
-          <a className="admin__button admin__button--secondary" href={`${base}/export?scope=all`}>
-            تنزيل كل العملاء · Download all customers
-          </a>
+          <a className="admin__button" href={`${base}/export?scope=subscribers`}><AdminText ar={"تنزيل قائمة العروض (Excel/CSV)"} en={"Download offers list"} both={"تنزيل قائمة العروض (Excel/CSV) · Download offers list"} /></a>
+          <a className="admin__button admin__button--secondary" href={`${base}/export?scope=all`}><AdminText ar={"تنزيل كل العملاء"} en={"Download all customers"} both={"تنزيل كل العملاء · Download all customers"} /></a>
         </div>
         <p className="admin__hint">
           أرسل العروض فقط لقائمة العروض. «كل العملاء» للمتابعة وخدمة الطلبات، لا للتسويق. · Send offers only to the offers
@@ -168,7 +166,7 @@ export default async function CustomersPage({
 
       {notes.length > 0 ? (
         <section className="admin__panel cu__panel" aria-labelledby="cu-notes">
-          <h2 id="cu-notes" className="admin__panel-title">ملاحظات من البيانات · What the numbers say</h2>
+          <h2 id="cu-notes" className="admin__panel-title"><AdminText ar={"ملاحظات من البيانات"} en={"What the numbers say"} both={"ملاحظات من البيانات · What the numbers say"} /></h2>
           <ul className="cu__notes">
             {notes.map((note) => (
               <li key={note}>{note}</li>
@@ -182,17 +180,17 @@ export default async function CustomersPage({
 
       <div className="cu__grid">
         <section className="admin__panel cu__panel">
-          <h2 className="admin__panel-title">الأكثر طلباً · Most ordered</h2>
+          <h2 className="admin__panel-title"><AdminText ar={"الأكثر طلباً"} en={"Most ordered"} both={"الأكثر طلباً · Most ordered"} /></h2>
           {data.topDishes.length === 0 ? (
-            <p className="admin__empty">لا طلبات في هذه الفترة بعد. · No orders in this period yet.</p>
+            <p className="admin__empty"><AdminText ar={"لا طلبات في هذه الفترة بعد."} en={"No orders in this period yet."} both={"لا طلبات في هذه الفترة بعد. · No orders in this period yet."} /></p>
           ) : (
             <div className="admin__table-scroll">
               <table className="admin__table">
                 <thead>
                   <tr>
-                    <th scope="col">الصنف · Dish</th>
-                    <th scope="col">الكمية · Qty</th>
-                    <th scope="col">القيمة · Value</th>
+                    <th scope="col"><AdminText ar={"الصنف"} en={"Dish"} both={"الصنف · Dish"} /></th>
+                    <th scope="col"><AdminText ar={"الكمية"} en={"Qty"} both={"الكمية · Qty"} /></th>
+                    <th scope="col"><AdminText ar={"القيمة"} en={"Value"} both={"القيمة · Value"} /></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -210,7 +208,7 @@ export default async function CustomersPage({
         </section>
 
         <section className="admin__panel cu__panel">
-          <h2 className="admin__panel-title">نوع الطلب · Order type</h2>
+          <h2 className="admin__panel-title"><AdminText ar={"نوع الطلب"} en={"Order type"} both={"نوع الطلب · Order type"} /></h2>
           {data.byType.length === 0 ? (
             <p className="admin__empty">—</p>
           ) : (
@@ -229,7 +227,7 @@ export default async function CustomersPage({
         </section>
 
         <section className="admin__panel cu__panel">
-          <h2 className="admin__panel-title">الطلبات حسب اليوم · By day</h2>
+          <h2 className="admin__panel-title"><AdminText ar={"الطلبات حسب اليوم"} en={"By day"} both={"الطلبات حسب اليوم · By day"} /></h2>
           {data.byDay.length === 0 ? (
             <p className="admin__empty">—</p>
           ) : (
@@ -251,7 +249,7 @@ export default async function CustomersPage({
         </section>
 
         <section className="admin__panel cu__panel">
-          <h2 className="admin__panel-title">الطلبات حسب الساعة · By hour</h2>
+          <h2 className="admin__panel-title"><AdminText ar={"الطلبات حسب الساعة"} en={"By hour"} both={"الطلبات حسب الساعة · By hour"} /></h2>
           {data.byHour.length === 0 ? (
             <p className="admin__empty">—</p>
           ) : (
@@ -273,7 +271,7 @@ export default async function CustomersPage({
       </div>
 
       <section className="admin__panel cu__panel" aria-labelledby="cu-orders">
-        <h2 id="cu-orders" className="admin__panel-title">آخر الطلبات · Latest orders</h2>
+        <h2 id="cu-orders" className="admin__panel-title"><AdminText ar={"آخر الطلبات"} en={"Latest orders"} both={"آخر الطلبات · Latest orders"} /></h2>
         {data.recentOrders.length === 0 ? (
           <p className="admin__empty">
             لم يُرسل أي طلب من المنيو بعد. تظهر الطلبات هنا لحظة إرسالها من سلة المنيو. · No orders yet; they appear here as
@@ -285,32 +283,32 @@ export default async function CustomersPage({
       </section>
 
       <section className="admin__panel cu__panel" aria-labelledby="cu-customers">
-        <h2 id="cu-customers" className="admin__panel-title">العملاء · Customers</h2>
+        <h2 id="cu-customers" className="admin__panel-title"><AdminText ar={"العملاء"} en={"Customers"} both={"العملاء · Customers"} /></h2>
         <form className="cu__filters" action={base} method="get">
           <input type="hidden" name="days" value={days} />
           <label className="admin__field cu__search">
-            <span className="admin__label">بحث بالاسم أو الرقم · Search</span>
+            <span className="admin__label"><AdminText ar={"بحث بالاسم أو الرقم"} en={"Search"} both={"بحث بالاسم أو الرقم · Search"} /></span>
             <input className="admin__input" name="q" defaultValue={search} />
           </label>
           <label className="cu__check">
             <input type="checkbox" name="list" value="subscribers" defaultChecked={subscribersOnly} />
-            <span>مشتركو العروض فقط · Offers list only</span>
+            <span><AdminText ar={"مشتركو العروض فقط"} en={"Offers list only"} both={"مشتركو العروض فقط · Offers list only"} /></span>
           </label>
-          <button type="submit" className="admin__button admin__button--secondary">عرض · Show</button>
+          <button type="submit" className="admin__button admin__button--secondary"><AdminText ar={"عرض"} en={"Show"} both={"عرض · Show"} /></button>
         </form>
         {customers.length === 0 ? (
-          <p className="admin__empty">لا عملاء بعد. · No customers yet.</p>
+          <p className="admin__empty"><AdminText ar={"لا عملاء بعد."} en={"No customers yet."} both={"لا عملاء بعد. · No customers yet."} /></p>
         ) : (
           <div className="admin__table-scroll">
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th scope="col">الاسم · Name</th>
-                  <th scope="col">الجوال · Phone</th>
-                  <th scope="col">الطلبات · Orders</th>
-                  <th scope="col">المجموع · Spent</th>
-                  <th scope="col">آخر طلب · Last order</th>
-                  <th scope="col">العروض · Offers</th>
+                  <th scope="col"><AdminText ar={"الاسم"} en={"Name"} both={"الاسم · Name"} /></th>
+                  <th scope="col"><AdminText ar={"الجوال"} en={"Phone"} both={"الجوال · Phone"} /></th>
+                  <th scope="col"><AdminText ar={"الطلبات"} en={"Orders"} both={"الطلبات · Orders"} /></th>
+                  <th scope="col"><AdminText ar={"المجموع"} en={"Spent"} both={"المجموع · Spent"} /></th>
+                  <th scope="col"><AdminText ar={"آخر طلب"} en={"Last order"} both={"آخر طلب · Last order"} /></th>
+                  <th scope="col"><AdminText ar={"العروض"} en={"Offers"} both={"العروض · Offers"} /></th>
                   <th scope="col" aria-label="إجراءات · Actions" />
                 </tr>
               </thead>
@@ -328,13 +326,11 @@ export default async function CustomersPage({
                     <td>{customer.lastOrderAt ? dateOnly.format(customer.lastOrderAt) : '—'}</td>
                     <td>
                       {customer.marketingOptIn ? (
-                        <span className="admin__badge admin__badge--active">مشترك · Yes</span>
+                        <span className="admin__badge admin__badge--active"><AdminText ar={"مشترك"} en={"Yes"} both={"مشترك · Yes"} /></span>
                       ) : customer.optOutAt ? (
-                        <span className="admin__badge admin__badge--draft" title={dateOnly.format(customer.optOutAt)}>
-                          أوقفها بطلبه · Opted out
-                        </span>
+                        <span className="admin__badge admin__badge--draft" title={dateOnly.format(customer.optOutAt)}><AdminText ar={"أوقفها بطلبه"} en={"Opted out"} both={"أوقفها بطلبه · Opted out"} /></span>
                       ) : (
-                        <span className="admin__badge admin__badge--inactive">لا · No</span>
+                        <span className="admin__badge admin__badge--inactive"><AdminText ar={"لا"} en={"No"} both={"لا · No"} /></span>
                       )}
                     </td>
                     <td>

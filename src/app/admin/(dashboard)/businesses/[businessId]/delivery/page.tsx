@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
@@ -28,7 +30,7 @@ export default async function DeliveryPage({ params }: { params: Promise<{ busin
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">التوصيل · Delivery</h1>
+          <h1 className="admin__title"><AdminText ar={"التوصيل"} en={"Delivery"} both={"التوصيل · Delivery"} /></h1>
           <p className="admin__subtitle">{business.nameEn ?? business.nameAr}</p>
         </div>
       </header>

@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useState } from 'react';
 import { bulkDishPricingAction } from '@/server/admin/bulk-dish-prices';
 import { formatMinorAsDecimal } from '@/lib/money';
@@ -34,13 +36,13 @@ export function BulkPriceEditor({ businessId, items, onSaved }: Props) {
   }
 
   return <details>
-    <summary>تعديل السعر جماعيًا · Bulk base prices</summary>
+    <summary><AdminText ar={"تعديل السعر جماعيًا"} en={"Bulk base prices"} both={"تعديل السعر جماعيًا · Bulk base prices"} /></summary>
     <div className="admin__form">
       <label>طريقة التعديل · Change type
         <select className="admin__select" value={kind} disabled={pending}
           onChange={(event) => { setRows(undefined); setKind(event.target.value === 'fixed' ? 'fixed' : 'percent'); }}>
-          <option value="percent">نسبة مئوية · Percentage</option>
-          <option value="fixed">مبلغ ثابت · Fixed amount</option>
+          <option value="percent"><AdminText ar={"نسبة مئوية"} en={"Percentage"} both={"نسبة مئوية · Percentage"} /></option>
+          <option value="fixed"><AdminText ar={"مبلغ ثابت"} en={"Fixed amount"} both={"مبلغ ثابت · Fixed amount"} /></option>
         </select>
       </label>
       <label>التغيير (+/−) · Adjustment
@@ -50,7 +52,7 @@ export function BulkPriceEditor({ businessId, items, onSaved }: Props) {
       <button type="button" className="admin__button admin__button--secondary"
         disabled={pending || !amount.trim()} onClick={() => void submit(false)}>معاينة الأسعار · Preview prices</button>
       {rows && <>
-        <p>نطاق التعديل: أسعار المنيو الأساسية للأصناف المختارة · Scope: selected base menu prices</p>
+        <p><AdminText ar={"نطاق التعديل: أسعار المنيو الأساسية للأصناف المختارة"} en={"Scope: selected base menu prices"} both={"نطاق التعديل: أسعار المنيو الأساسية للأصناف المختارة · Scope: selected base menu prices"} /></p>
         <ul>{rows.map(({ id, nameAr, priceMinor, next, currency }) => <li key={id}>
           {nameAr} · {formatMinorAsDecimal(priceMinor ?? 0, currency)} → {formatMinorAsDecimal(next, currency)} {currency}
         </li>)}</ul>

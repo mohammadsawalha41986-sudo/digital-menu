@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -46,7 +48,7 @@ export default async function AnalyticsPage({
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Analytics</h1>
+          <h1 className="admin__title"><AdminText ar={"الإحصائيات"} en={"Analytics"} both={"Analytics"} /></h1>
           <p className="admin__subtitle">
             Counts of recorded events. No personal data is stored — visitors are counted with a
             salted hash that rotates daily and cannot be reversed or linked across businesses.
@@ -67,7 +69,7 @@ export default async function AnalyticsPage({
       </nav>
 
       <section className="admin__panel" aria-labelledby="order-performance">
-        <h2 id="order-performance">Confirmed orders · الطلبات المؤكدة</h2>
+        <h2 id="order-performance"><AdminText ar={"الطلبات المؤكدة"} en={"Confirmed orders"} both={"Confirmed orders · الطلبات المؤكدة"} /></h2>
         <div className="admin__cards">
           <Metric label="Confirmed orders" value={orders.confirmedCount} />
           <Metric label="Cancelled orders" value={orders.cancelledCount} />
@@ -98,9 +100,7 @@ export default async function AnalyticsPage({
 
       {/* Internal-only Menu Engineering Matrix (§13): NEVER exported to ad networks */}
       <section className="admin__panel" aria-labelledby="menu-engineering-title" data-menu-engineering="">
-        <h2 id="menu-engineering-title" className="admin__panel-title">
-          هندسة المنيو الداخلية · Internal Menu Engineering (Stars / Plowhorses / Puzzles / Dogs)
-        </h2>
+        <h2 id="menu-engineering-title" className="admin__panel-title"><AdminText ar={"هندسة المنيو الداخلية"} en={"Internal Menu Engineering (Stars / Plowhorses / Puzzles / Dogs)"} both={"هندسة المنيو الداخلية · Internal Menu Engineering (Stars / Plowhorses / Puzzles / Dogs)"} /></h2>
         <p className="admin__hint">
           تصنيف داخلي بحت بناءً على التكلفة الفعلية وهامش المساهمة والطلب الداخلي — لا يُرسل أبداً إلى منصات الإعلانات.
         </p>

@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/server/db/client';
@@ -33,17 +35,17 @@ export default async function BranchOrders({ params }: { params: Promise<{ busin
   const completed = totals.find(({ status }) => status === 'COMPLETED');
   const currency = branch.business.currency;
   return <>
-    <Link href={`/admin/locations/${businessId}/${branchId}`}>إدارة الفرع · Branch workspace</Link>
+    <Link href={`/admin/locations/${businessId}/${branchId}`}><AdminText ar={"إدارة الفرع"} en={"Branch workspace"} both={"إدارة الفرع · Branch workspace"} /></Link>
     <h1>طلبات الفرع · Branch orders — {branch.nameAr}</h1>
     <OrderAlerts latest={recent} />
     <section className="admin__panel">
-      <h2>تقرير الفرع · Branch report</h2>
+      <h2><AdminText ar={"تقرير الفرع"} en={"Branch report"} both={"تقرير الفرع · Branch report"} /></h2>
       <p>{totals.reduce((sum, row) => sum + row._count, 0)} طلبات · Orders</p>
       <p>مبيعات مكتملة · Completed sales: {formatMinorAsDecimal(completed?._sum.totalMinor ?? 0, currency)} {currency}</p>
       <p>رسوم التوصيل المكتملة · Completed delivery fees: {formatMinorAsDecimal(completed?._sum.deliveryFeeMinor ?? 0, currency)} {currency}</p>
       <ul>{totals.map(({ status, _count }) => <li key={status}>{ORDER_STATUS_LABELS[status]} · {_count}</li>)}</ul>
     </section>
-    <h2>آخر 50 طلبًا · Latest 50 orders</h2>
+    <h2><AdminText ar={"آخر 50 طلبًا"} en={"Latest 50 orders"} both={"آخر 50 طلبًا · Latest 50 orders"} /></h2>
     {orders.map((order) => {
       const next = nextOrderStatuses(order.status, order.orderType, true);
       const base = `/admin/locations/${businessId}/${branchId}/orders/${order.id}`;
@@ -51,7 +53,7 @@ export default async function BranchOrders({ params }: { params: Promise<{ busin
         <h3>{order.customerName ?? 'طلب · Order'} · {formatMinorAsDecimal(order.totalMinor, order.currency)} {order.currency}</h3>
         <p>{ORDER_STATUS_LABELS[order.status]} · {order.orderType} · <time>{order.createdAt.toISOString()}</time></p>
         <p>{order.customerPhone} {order.courierName && `· المندوب · Courier: ${order.courierName}`}</p>
-        <Link href={base}>تفاصيل الطلب والطباعة · Order details and print</Link>
+        <Link href={base}><AdminText ar={"تفاصيل الطلب والطباعة"} en={"Order details and print"} both={"تفاصيل الطلب والطباعة · Order details and print"} /></Link>
         {canManage && next.length > 0 && <ActionForm action={updateDirectOrderStatus.bind(null, businessId, branchId, order.id)}
           submitLabel="تحديث الحالة · Update status">
           <SelectField name="status" label="الحالة التالية · Next status" options={next.map((value) => ({

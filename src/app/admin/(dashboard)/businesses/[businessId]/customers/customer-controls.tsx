@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import type { CustomerOrderStatus } from '@/generated/prisma/enums';
 import { nextOrderStatuses, ORDER_STATUS_LABELS } from '@/lib/order-status';
 
@@ -47,7 +49,7 @@ export function OffersSignupToggle({ businessId, enabled }: { businessId: string
           disabled={pending}
           onChange={(event) => run(() => setOffersSignupAction(businessId, event.target.checked))}
         />
-        <span>إظهار «اشترك ليصلك جديد العروض» في المنيو · Show offers sign-up on the menu</span>
+        <span><AdminText ar={"إظهار «اشترك ليصلك جديد العروض» في المنيو"} en={"Show offers sign-up on the menu"} both={"إظهار «اشترك ليصلك جديد العروض» في المنيو · Show offers sign-up on the menu"} /></span>
       </label>
       <Notice notice={notice} />
     </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useState } from 'react';
 import { deleteMenuAction, menuImpactAction, restoreDeletedAction } from '@/server/admin/manage-actions';
 import type { MenuImpact } from '@/server/menu-manage/service';
@@ -77,14 +79,14 @@ export function MenuManager({
     <div className="mg__sheet" role="dialog" aria-modal="true" aria-label="Menus and deleted items" onKeyDown={(event) => { if (event.key === 'Escape') onClose(); }}>
       <div className="mg__sheet-card mg__sheet-card--wide">
         <header className="mg__drawer-head">
-          <h3>المنيوهات والمحذوفات · Menus &amp; deleted</h3>
+          <h3><AdminText ar={"المنيوهات والمحذوفات"} en={"Menus & deleted"} both={"المنيوهات والمحذوفات · Menus & deleted"} /></h3>
           <button type="button" className="mg__icon" onClick={onClose} aria-label="Close">×</button>
         </header>
 
         {problem ? <p className="admin__message admin__message--error" role="alert">{problem}</p> : null}
 
         <section aria-label="Menus">
-          <h4>المنيوهات · Menus</h4>
+          <h4><AdminText ar={"المنيوهات"} en={"Menus"} both={"المنيوهات · Menus"} /></h4>
           {menus.length === 0 ? <p className="admin__empty">No menu yet.</p> : (
             <ul className="mg__menu-list">
               {menus.map((menu) => {
@@ -122,9 +124,7 @@ export function MenuManager({
                 لا يمكن الحذف: أصناف أخرى تقترحها، وستبقى دون هدف · Blocked: other dishes suggest these: {target.impact.blockedBy.join(', ')}. Remove those suggestions first.
               </p>
             ) : (
-              <p className="admin__hint">
-                الحذف قابل للاستعادة من القائمة أدناه. · It can be restored from the list below.
-              </p>
+              <p className="admin__hint"><AdminText ar={"الحذف قابل للاستعادة من القائمة أدناه."} en={"It can be restored from the list below."} both={"الحذف قابل للاستعادة من القائمة أدناه. · It can be restored from the list below."} /></p>
             )}
             <label className="admin__field">
               <span className="admin__label">اكتب اسم المنيو للتأكيد: {target.menu.key} · Type the menu name to confirm: {target.menu.key}</span>
@@ -145,7 +145,7 @@ export function MenuManager({
         ) : null}
 
         <section aria-label="Deleted items">
-          <h4>المحذوفات · Deleted (restorable)</h4>
+          <h4><AdminText ar={"المحذوفات"} en={"Deleted (restorable)"} both={"المحذوفات · Deleted (restorable)"} /></h4>
           {deleted.length === 0 ? <p className="admin__empty">Nothing deleted.</p> : (
             <ul className="mg__menu-list">
               {deleted.map((record) => (

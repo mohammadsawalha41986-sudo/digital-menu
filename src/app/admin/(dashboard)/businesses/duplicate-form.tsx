@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useState } from 'react';
 import { ActionForm, TextField } from '../components';
 import type { ActionState } from '@/server/admin/actions';
@@ -28,8 +30,8 @@ export function DuplicateRestaurantForm({ action, categories, items, branches = 
     <ActionForm action={action} submitLabel="إنشاء نسخة مسودة · Create draft copy" keepValues>
       <label className="admin__field">نوع النسخة · Copy destination
         <select className="admin__input" name="mode" value={mode} onChange={(event) => setMode(event.target.value)}>
-          <option value="restaurant">نسخ كمطعم مستقل · Independent restaurant</option>
-          <option value="workspace">نسخ كفرع مستقل · Independent branch</option>
+          <option value="restaurant"><AdminText ar={"نسخ كمطعم مستقل"} en={"Independent restaurant"} both={"نسخ كمطعم مستقل · Independent restaurant"} /></option>
+          <option value="workspace"><AdminText ar={"نسخ كفرع مستقل"} en={"Independent branch"} both={"نسخ كفرع مستقل · Independent branch"} /></option>
         </select>
       </label>
       <div className="admin__grid">
@@ -41,9 +43,9 @@ export function DuplicateRestaurantForm({ action, categories, items, branches = 
       {mode === 'restaurant' && !fromBranch && <>
       <label className="admin__field">الفروع · Branches to copy
         <select className="admin__input" name="branches" value={branchMode} onChange={(event) => setBranchMode(event.target.value)}>
-          <option value="all">كل الفروع · All branches</option>
-          <option value="none">المطعم فقط · Restaurant only</option>
-          {branches.length > 0 && <option value="selected">فروع محددة · Selected branches</option>}
+          <option value="all"><AdminText ar={"كل الفروع"} en={"All branches"} both={"كل الفروع · All branches"} /></option>
+          <option value="none"><AdminText ar={"المطعم فقط"} en={"Restaurant only"} both={"المطعم فقط · Restaurant only"} /></option>
+          {branches.length > 0 && <option value="selected"><AdminText ar={"فروع محددة"} en={"Selected branches"} both={"فروع محددة · Selected branches"} /></option>}
         </select>
       </label>
       {branchMode === 'selected' && branches.map((branch) => <label key={branch.id}>

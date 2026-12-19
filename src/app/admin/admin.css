@@ -4072,3 +4072,47 @@
 .noriva-compare__device { background:white;max-width:100%;width:100%;height:74vh;min-height:550px;margin:auto;border:1px solid #d5dce8;border-radius:1rem; }
 .noriva-compare__device[data-device=phone] { max-width:414px; }
 .noriva-compare__device[data-device=tablet] { max-width:768px; }
+
+/* The production workspace, not a separate mockup. Native links and forms.
+   Restaurant services live beside global navigation; the active group expands. */
+.noriva-language { display:flex; gap:.25rem; padding:.25rem; background:#223653; border-radius:.65rem; }
+.noriva-language button { flex:1; color:#e6edf7; font-size:.72rem; font-weight:650; padding:.45rem .25rem; border-radius:.4rem; min-height:36px; }
+.noriva-language button[aria-pressed='true'] { background:#f0c468; color:#132339; }
+.noriva-hq-shell .admin__nav-link { gap:.65rem; min-height:42px; }
+.noriva-service-nav { flex-basis:100%; display:grid; gap:.35rem; border-top:1px solid #314662; padding-top:.8rem; margin-top:.5rem; }
+.noriva-service-nav__title { color:#f0c468; font-weight:750; font-size:.85rem; padding:.25rem .55rem; overflow-wrap:anywhere; }
+.noriva-service-nav details { background:#1b2e49; border-radius:.65rem; }
+.noriva-service-nav summary { display:flex; align-items:center; gap:.55rem; padding:.65rem .55rem; min-height:44px; color:#eaf0f8; font-weight:650; cursor:pointer; font-size:.82rem; list-style:none; }
+.noriva-service-nav summary span { flex:1; }
+.noriva-service-nav summary::-webkit-details-marker { display:none; }
+.noriva-service-nav details[open] summary svg:last-child { transform:rotate(180deg); }
+.noriva-service-nav details div { display:grid; padding:.2rem .35rem .4rem; }
+.noriva-service-nav a.noriva-service-nav__link { display:block; padding:.5rem .7rem; min-height:36px; border-radius:.45rem; color:#dce7f5; font-size:.81rem; text-decoration:none; }
+.noriva-service-nav a:hover { background:#2b4465; }
+.noriva-service-nav a[aria-current='page'] { background:#f0c468; color:#132339; font-weight:750; }
+.noriva-service-nav :is(summary,a):focus-visible { outline:2px solid #f0c468; outline-offset:2px; }
+.noriva-files { display:grid; gap:1rem; grid-template-columns:minmax(0,1fr); }
+.noriva-files .admin__panel { min-width:0; padding:clamp(1rem,2vw,1.5rem); }
+.noriva-files .admin__panel-title { font-family:inherit; font-size:1.05rem; }
+.noriva-files .admin__panel:first-child { grid-column:1/-1; }
+.admin[data-admin-locale='ar'] .rnav__save-note { text-align:start; }
+.admin[data-admin-locale='en'] .rnav__save-note { text-align:start; }
+@media(min-width:60rem) {
+  .admin[data-admin-locale='ar'] .noriva-hq-shell, .admin[data-admin-locale='en'] .noriva-hq-shell {
+    grid-template-columns:17rem minmax(0,1fr);grid-template-areas:"sidebar main";
+  }
+  .admin[data-admin-locale='both'] .noriva-hq-shell {grid-template-columns:minmax(0,1fr) 17rem;}
+  .noriva-hq-shell:has(.noriva-service-nav) .rnav__groups { display:none; }
+  .noriva-hq-shell .admin__sidebar { padding:1.1rem; gap:1rem; }
+  .noriva-hq-shell .admin__main { padding:1.5rem clamp(1rem,2.5vw,2.5rem) 3rem; }
+}
+@media(min-width:90rem) {
+  .noriva-files { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+}
+@media(max-width:59.99rem) {
+  .noriva-service-nav { display:none; }
+}
+@media(min-width:60rem) {
+  .noriva-hq-shell .admin__nav:has(.noriva-service-nav) .admin__nav-link:nth-child(n+3) { order:2; }
+  .noriva-service-nav { order:1; }
+}

@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -58,7 +60,7 @@ export default async function SharePage({
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Links, QR &amp; embed</h1>
+          <h1 className="admin__title"><AdminText ar={"الروابط ورموز QR والتضمين"} en={"Links, QR & embed"} both={"Links, QR & embed"} /></h1>
           <p className="admin__subtitle">
             {business.nameEn ?? business.nameAr}
           </p>

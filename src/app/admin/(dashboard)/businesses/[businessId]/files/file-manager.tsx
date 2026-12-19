@@ -1,5 +1,6 @@
 'use client';
 
+import { AdminText, useAdminLocale } from '@/app/admin/locale';
 import { ActionButton, ActionForm, CheckboxField, Field, TextField } from '../../../components';
 import type { ActionState } from '@/server/admin/actions';
 
@@ -39,24 +40,25 @@ export function FileManager({
   ) => Promise<ActionState>;
   deleteFile: (businessId: string, fileId: string, publicId: string) => Promise<ActionState>;
 }) {
+  const { t, locale } = useAdminLocale();
   return (
-    <>
+    <div className="noriva-files">
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Published files and links</h2>
+        <h2 className="admin__panel-title"><AdminText ar="الملفات والروابط المنشورة" en="Published files and links" /></h2>
         {files.length === 0 ? (
-          <p className="admin__empty">Nothing published yet.</p>
+          <p className="admin__empty"><AdminText ar="لا توجد ملفات منشورة حتى الآن." en="Nothing published yet." /></p>
         ) : (
           <div className="admin__table-scroll">
             <table className="admin__table">
               <thead>
                 <tr>
-                  <th scope="col">Key</th>
-                  <th scope="col">Title</th>
-                  <th scope="col">Kind</th>
-                  <th scope="col" className="admin__numeric">Version</th>
-                  <th scope="col" className="admin__numeric">Size</th>
-                  <th scope="col">Public</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col">{t('Key')}</th>
+                  <th scope="col">{t('Title')}</th>
+                  <th scope="col">{t('Kind')}</th>
+                  <th scope="col" className="admin__numeric">{t('Version')}</th>
+                  <th scope="col" className="admin__numeric">{t('Size')}</th>
+                  <th scope="col">{t('Public')}</th>
+                  <th scope="col">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -65,7 +67,7 @@ export function FileManager({
                     <td>
                       <code>{file.key}</code>
                     </td>
-                    <td>{file.titleEn ?? file.titleAr}</td>
+                    <td>{locale === 'ar' ? file.titleAr : file.titleEn ?? file.titleAr}</td>
                     <td>{file.kind}</td>
                     <td className="admin__numeric">
                       {file.currentVersion ?? '—'}
@@ -74,7 +76,7 @@ export function FileManager({
                     <td className="admin__numeric">
                       {file.sizeBytes ? `${Math.ceil(file.sizeBytes / 1024)} KB` : '—'}
                     </td>
-                    <td>{file.isPublic ? 'Yes' : 'No'}</td>
+                    <td>{t(file.isPublic ? 'Yes' : 'No')}</td>
                     <td>
                       <div className="admin__actions">
                         {file.kind === 'FILE' && file.isPublic ? (
@@ -84,7 +86,7 @@ export function FileManager({
                             target="_blank"
                             rel="noreferrer"
                           >
-                            Preview
+                            {t('Preview')}
                           </a>
                         ) : null}
                         <ActionButton
@@ -101,7 +103,7 @@ export function FileManager({
                           action={deleteFile.bind(null, businessId, file.id, publicId)}
                           label="Remove"
                           variant="danger"
-                          confirm={`Remove ${file.key} and every stored version?`}
+                          confirm={locale === 'ar' ? `حذف ${file.key} وجميع إصداراته المحفوظة؟` : `Remove ${file.key} and every stored version?`}
                         />
                       </div>
                     </td>
@@ -114,10 +116,9 @@ export function FileManager({
       </section>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Upload or replace a PDF</h2>
+        <h2 className="admin__panel-title"><AdminText ar="رفع ملف PDF أو استبداله" en="Upload or replace a PDF" /></h2>
         <p className="admin__hint">
-          Reusing an existing key uploads a new version and keeps the old one. Only the current
-          version is ever served.
+          <AdminText ar="إعادة استخدام المعرّف نفسه تحفظ إصدارًا جديدًا مع الاحتفاظ بالإصدارات السابقة. يظهر للزائر الإصدار الحالي فقط." en="Reusing an existing key uploads a new version and keeps the old one. Only the current version is ever served." />
         </p>
         <ActionForm action={uploadFile} submitLabel="Upload">
           <div className="admin__grid">
@@ -155,10 +156,9 @@ export function FileManager({
       </section>
 
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Link an externally hosted menu</h2>
+        <h2 className="admin__panel-title"><AdminText ar="إضافة رابط منيو خارجي" en="Link an externally hosted menu" /></h2>
         <p className="admin__hint">
-          For a business whose menu already lives elsewhere. The link is offered from the
-          profile; it never replaces the permanent QR destination.
+          <AdminText ar="للمطاعم التي تستضيف المنيو في موقع آخر. يظهر الرابط في الصفحة دون تغيير الوجهة الدائمة لرمز QR." en="For a business whose menu already lives elsewhere. The link is offered from the profile; it never replaces the permanent QR destination." />
         </p>
         <ActionForm action={createLink} submitLabel="Save link">
           <div className="admin__grid">
@@ -171,6 +171,6 @@ export function FileManager({
           <CheckboxField name="isPublic" label="Show on the public profile" defaultChecked />
         </ActionForm>
       </section>
-    </>
+    </div>
   );
 }

@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { requireUser } from '@/server/auth/current-user';
@@ -101,7 +103,7 @@ export default async function UpsellPage({ params, searchParams }: {
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">اقتراحات البيع · Upsell</h1>
+          <h1 className="admin__title"><AdminText ar={"اقتراحات البيع"} en={"Upsell"} both={"اقتراحات البيع · Upsell"} /></h1>
           <p className="admin__subtitle">
             Choose up to {MAX_PAIRINGS} dishes to suggest with each dish, and mark what is new. The
             menu suggests them when a customer opens a dish and in the cart.
@@ -125,12 +127,12 @@ export default async function UpsellPage({ params, searchParams }: {
           </label>
           <label>المنيو · Menu
             <select className="admin__select" name="menu" defaultValue={menuFilter}>
-              <option value="">الكل · All</option>
+              <option value=""><AdminText ar={"الكل"} en={"All"} both={"الكل · All"} /></option>
               {business.menus.map((menu) => <option key={menu.key} value={menu.key}>{menu.titleAr}</option>)}
             </select>
           </label>
-          <button className="admin__button" type="submit">بحث · Search</button>
-          <Link className="admin__button admin__button--secondary" href={`/admin/businesses/${business.id}/upsell`}>مسح · Clear</Link>
+          <button className="admin__button" type="submit"><AdminText ar={"بحث"} en={"Search"} both={"بحث · Search"} /></button>
+          <Link className="admin__button admin__button--secondary" href={`/admin/businesses/${business.id}/upsell`}><AdminText ar={"مسح"} en={"Clear"} both={"مسح · Clear"} /></Link>
         </form>
         <p className="admin__hint" data-upsell-result-count={matches.length}>{matches.length} أصناف · Dishes</p>
       </section>
@@ -140,7 +142,7 @@ export default async function UpsellPage({ params, searchParams }: {
         </section>
       ) : (
         visibleCategories.length === 0 ? (
-          <section className="admin__panel"><p className="admin__empty">لا توجد نتائج · No matching dishes</p></section>
+          <section className="admin__panel"><p className="admin__empty"><AdminText ar={"لا توجد نتائج"} en={"No matching dishes"} both={"لا توجد نتائج · No matching dishes"} /></p></section>
         ) : visibleCategories.map((category) => (
             <section key={category.key} className="admin__panel">
               <h2 className="admin__panel-title">{category.name}{business.menus.length > 1 ? ` · ${category.menuName}` : ''}</h2>
@@ -165,9 +167,9 @@ export default async function UpsellPage({ params, searchParams }: {
       )}
       {pageCount > 1 ? (
         <nav className="admin__actions" aria-label="Suggestion pages">
-          {page > 1 ? <Link className="admin__button admin__button--secondary" href={pageHref(page - 1)}>السابق · Previous</Link> : null}
+          {page > 1 ? <Link className="admin__button admin__button--secondary" href={pageHref(page - 1)}><AdminText ar={"السابق"} en={"Previous"} both={"السابق · Previous"} /></Link> : null}
           <span aria-current="page">{page} / {pageCount}</span>
-          {page < pageCount ? <Link className="admin__button admin__button--secondary" href={pageHref(page + 1)}>التالي · Next</Link> : null}
+          {page < pageCount ? <Link className="admin__button admin__button--secondary" href={pageHref(page + 1)}><AdminText ar={"التالي"} en={"Next"} both={"التالي · Next"} /></Link> : null}
         </nav>
       ) : null}
     </>

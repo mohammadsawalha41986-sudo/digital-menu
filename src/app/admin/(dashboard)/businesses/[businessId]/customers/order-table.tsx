@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import type { CustomerDashboard } from '@/server/customers/admin';
 import { whatsappChatLink } from '@/lib/customers';
 import { formatMinorAsDecimal } from '@/lib/money';
@@ -24,12 +26,12 @@ export function OrderTable({ businessId, orders, asad }: { businessId: string; o
       <table className="admin__table cu__orders">
         <thead>
           <tr>
-            <th scope="col">الوقت · Time</th>
-            <th scope="col">العميل · Customer</th>
-            <th scope="col">النوع · Type</th>
-            <th scope="col">الأصناف · Items</th>
-            <th scope="col">القيمة · Total</th>
-            <th scope="col">الحالة · Status</th>
+            <th scope="col"><AdminText ar={"الوقت"} en={"Time"} both={"الوقت · Time"} /></th>
+            <th scope="col"><AdminText ar={"العميل"} en={"Customer"} both={"العميل · Customer"} /></th>
+            <th scope="col"><AdminText ar={"النوع"} en={"Type"} both={"النوع · Type"} /></th>
+            <th scope="col"><AdminText ar={"الأصناف"} en={"Items"} both={"الأصناف · Items"} /></th>
+            <th scope="col"><AdminText ar={"القيمة"} en={"Total"} both={"القيمة · Total"} /></th>
+            <th scope="col"><AdminText ar={"الحالة"} en={"Status"} both={"الحالة · Status"} /></th>
           </tr>
         </thead>
         <tbody>

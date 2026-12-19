@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { selectWorkspaceAction } from '@/server/admin/workspace-selection-action';
 import type { getWorkspaceSelection } from '@/server/admin/workspace-selection';
+import { useAdminLocale } from '../locale';
 import { ActionForm } from './components';
 
 export function WorkspaceSelector(selection: Awaited<ReturnType<typeof getWorkspaceSelection>>) {
@@ -23,26 +24,27 @@ export function WorkspaceSelector(selection: Awaited<ReturnType<typeof getWorksp
 function SelectorForm({ options, currentId, currentBranch }: Pick<Awaited<ReturnType<typeof getWorkspaceSelection>>, 'options'> & {
   currentId: string; currentBranch: string;
 }) {
+  const { t, locale } = useAdminLocale();
   const [businessId, setBusinessId] = useState(currentId);
   const [branchId, setBranchId] = useState(currentBranch);
   const business = options.find(({ id }) => id === businessId);
   if (!options.length) return null;
   return <nav className="workspace-selector" aria-label="نطاق الإدارة · Admin workspace">
     <ActionForm action={selectWorkspaceAction} submitLabel="فتح · Open" className="workspace-selector__form" keepValues>
-      <label>المطعم · Restaurant
+      <label>{t('المطعم · Restaurant')}
         <select className="admin__select" name="businessId" value={businessId} required onChange={(event) => {
           const next = options.find(({ id }) => id === event.target.value);
           setBusinessId(event.target.value);
           setBranchId(next && !next.master ? next.branches[0]?.id ?? '' : '');
         }}>
-          <option value="" disabled>اختر مطعماً · Select restaurant</option>
-          {options.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+          <option value="" disabled>{t('اختر مطعماً · Select restaurant')}</option>
+          {options.map(({ id, label, nameAr }) => <option key={id} value={id}>{locale === 'ar' ? nameAr : label}</option>)}
         </select>
       </label>
-      <label>الفرع · Branch
+      <label>{t('الفرع · Branch')}
         <select className="admin__select" name="branchId" value={branchId} onChange={(event) => setBranchId(event.target.value)}>
-          {(!business || business.master) && <option value="">المنيو الرئيسي · Master menu</option>}
-          {business?.branches.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+          {(!business || business.master) && <option value="">{t('المنيو الرئيسي · Master menu')}</option>}
+          {business?.branches.map(({ id, label, nameAr }) => <option key={id} value={id}>{locale === 'ar' ? nameAr : label}</option>)}
         </select>
       </label>
     </ActionForm>

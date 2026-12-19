@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
@@ -48,7 +50,7 @@ export default async function SectionsPage({ params }: { params: Promise<{ busin
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">إدارة الأقسام · Category management</h1>
+          <h1 className="admin__title"><AdminText ar={"إدارة الأقسام"} en={"Category management"} both={"إدارة الأقسام · Category management"} /></h1>
           <p className="admin__subtitle">
             اختر طريقة عرض كل قسم في المنيو. «تلقائي» يرتّب الأطباق حسب عددها ليملأ العرض بدون
             فراغات. Choose how each section shows its dishes; Auto fills the row whatever the count.
@@ -60,9 +62,7 @@ export default async function SectionsPage({ params }: { params: Promise<{ busin
             target="_blank"
             rel="noreferrer"
             className="admin__button admin__button--secondary"
-          >
-            معاينة المنيو · Preview
-          </a>
+          ><AdminText ar={"معاينة المنيو"} en={"Preview"} both={"معاينة المنيو · Preview"} /></a>
         </div>
       </header>
 
@@ -86,7 +86,7 @@ export default async function SectionsPage({ params }: { params: Promise<{ busin
           />
         </section>
       ))}
-      <h2>شكل الأقسام · Section layouts</h2>
+      <h2><AdminText ar={"شكل الأقسام"} en={"Section layouts"} both={"شكل الأقسام · Section layouts"} /></h2>
       {sections.length === 0 ? (
         <section className="admin__panel">
           <p className="admin__empty">Add sections to the menu first.</p>

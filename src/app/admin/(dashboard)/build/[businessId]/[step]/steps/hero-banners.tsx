@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { startTransition, useActionState, useRef, useState } from 'react';
 import type { ActionState } from '@/server/admin/actions';
 import { ACCEPTED_IMAGES, shrink } from '@/lib/shrink-image';
@@ -105,13 +107,13 @@ export function HeroBanners({
             {banner.endsLocal ? <p>نهاية الحملة · Campaign ends {banner.endsLocal.replace('T', ' ')}</p> : null}
           </li>
         ))}
-      </ul> : <p>لا توجد بنرات · No banners</p>}
+      </ul> : <p><AdminText ar={"لا توجد بنرات"} en={"No banners"} both={"لا توجد بنرات · No banners"} /></p>}
     </section>
   );
 
   return (
     <section className="build__card hero-banners" aria-label="Hero banners" data-hero-banners="">
-      <h2 className="build__step-title">صور الواجهة الرئيسية · Hero banners</h2>
+      <h2 className="build__step-title"><AdminText ar={"صور الواجهة الرئيسية"} en={"Hero banners"} both={"صور الواجهة الرئيسية · Hero banners"} /></h2>
       <p className="admin__hint">
         الصور الكبيرة أعلى المنيو، منفصلة عن صور الأطباق. إن لم تضف أي صورة، تُعرض العروض والأطباق المصوّرة تلقائياً. ·
         The big pictures at the top of the menu. With none, the hero shows your offers and photographed dishes.
@@ -149,9 +151,7 @@ export function HeroBanners({
               ))}
             </select>
           </label>
-          <button type="submit" className="admin__button admin__button--small admin__button--secondary">
-            حفظ · Save
-          </button>
+          <button type="submit" className="admin__button admin__button--small admin__button--secondary"><AdminText ar={"حفظ"} en={"Save"} both={"حفظ · Save"} /></button>
         </form>
       </div>
       {full ? <p className="admin__hint">الحد الأقصى {max} صور · At most {max} banners</p> : null}
@@ -180,7 +180,7 @@ export function HeroBanners({
       <Message state={removeState} />
 
       {banners.length === 0 ? (
-        <p className="admin__empty">لا توجد صور واجهة بعد · No banners yet</p>
+        <p className="admin__empty"><AdminText ar={"لا توجد صور واجهة بعد"} en={"No banners yet"} both={"لا توجد صور واجهة بعد · No banners yet"} /></p>
       ) : (
         <ol className="hero-banners__list">
           {banners.map((banner, index) => (
@@ -246,14 +246,12 @@ function BannerEditor({
     <li className="hero-banners__item" data-banner={banner.id} data-banner-visible={banner.isVisible ? '' : undefined}>
       <div className="hero-banners__head">
         <strong>{index === 0 ? 'الرئيسية · Main' : `#${index + 1}`}</strong>
-        {!banner.isVisible ? <span className="admin__hint">مخفية · hidden</span> : null}
+        {!banner.isVisible ? <span className="admin__hint"><AdminText ar={"مخفية"} en={"hidden"} both={"مخفية · hidden"} /></span> : null}
         <span className="hero-banners__tools">
           {index > 0 ? (
             <form onSubmit={submit(move)}>
               <input type="hidden" name="id" value={banner.id} />
-              <button name="to" value="first" className="admin__button admin__button--small admin__button--secondary">
-                اجعلها الرئيسية · Make main
-              </button>
+              <button name="to" value="first" className="admin__button admin__button--small admin__button--secondary"><AdminText ar={"اجعلها الرئيسية"} en={"Make main"} both={"اجعلها الرئيسية · Make main"} /></button>
             </form>
           ) : null}
           <form onSubmit={submit(move)}>
@@ -295,7 +293,7 @@ function BannerEditor({
         <input type="hidden" name="mobileFocalY" value={phone.y} />
         <div className="hero-banners__fields">
           <label className="admin__field">
-            <span>العنوان · Heading (AR)</span>
+            <span><AdminText ar={"العنوان"} en={"Heading (AR)"} both={"العنوان · Heading (AR)"} /></span>
             <input className="admin__input" name="headingAr" dir="rtl" defaultValue={banner.headingAr} onChange={(event) => setHeading(event.target.value)} />
           </label>
           <label className="admin__field">
@@ -303,7 +301,7 @@ function BannerEditor({
             <input className="admin__input" name="headingEn" dir="ltr" defaultValue={banner.headingEn} />
           </label>
           <label className="admin__field">
-            <span>العنوان الفرعي · Subheading (AR)</span>
+            <span><AdminText ar={"العنوان الفرعي"} en={"Subheading (AR)"} both={"العنوان الفرعي · Subheading (AR)"} /></span>
             <input className="admin__input" name="subheadingAr" dir="rtl" defaultValue={banner.subheadingAr} />
           </label>
           <label className="admin__field">
@@ -311,7 +309,7 @@ function BannerEditor({
             <input className="admin__input" name="subheadingEn" dir="ltr" defaultValue={banner.subheadingEn} />
           </label>
           <label className="admin__field">
-            <span>نص الزر · Button (AR)</span>
+            <span><AdminText ar={"نص الزر"} en={"Button (AR)"} both={"نص الزر · Button (AR)"} /></span>
             <input className="admin__input" name="ctaLabelAr" dir="rtl" defaultValue={banner.ctaLabelAr} />
           </label>
           <label className="admin__field">
@@ -319,15 +317,15 @@ function BannerEditor({
             <input className="admin__input" name="ctaLabelEn" dir="ltr" defaultValue={banner.ctaLabelEn} />
           </label>
           <label className="admin__field">
-            <span>رابط الزر · Button link</span>
+            <span><AdminText ar={"رابط الزر"} en={"Button link"} both={"رابط الزر · Button link"} /></span>
             <input className="admin__input" name="ctaUrl" dir="ltr" placeholder="https://… / tel:… / #menu-section" defaultValue={banner.ctaUrl} />
           </label>
           <label className="admin__field">
-            <span>بداية الحملة · Campaign starts</span>
+            <span><AdminText ar={"بداية الحملة"} en={"Campaign starts"} both={"بداية الحملة · Campaign starts"} /></span>
             <input className="admin__input" type="datetime-local" name="startsLocal" dir="ltr" defaultValue={banner.startsLocal} />
           </label>
           <label className="admin__field">
-            <span>نهاية الحملة · Campaign ends</span>
+            <span><AdminText ar={"نهاية الحملة"} en={"Campaign ends"} both={"نهاية الحملة · Campaign ends"} /></span>
             <input className="admin__input" type="datetime-local" name="endsLocal" dir="ltr" defaultValue={banner.endsLocal} />
           </label>
           <label className="admin__field">

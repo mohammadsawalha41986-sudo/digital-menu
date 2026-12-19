@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { listOptionGroups } from '@/server/menu-studio/modifiers';
 import { discountFieldValues, discountStatusOf } from '@/server/admin/discount-fields';
 import { parseWorkingHours } from '@/server/business/hours';
@@ -362,18 +364,14 @@ async function renderStep(context: StepContext) {
       if (!menu) {
         return (
           <div className="build__card">
-            <h2 className="build__step-title">لا توجد أقسام بعد · No sections yet</h2>
+            <h2 className="build__step-title"><AdminText ar={"لا توجد أقسام بعد"} en={"No sections yet"} both={"لا توجد أقسام بعد · No sections yet"} /></h2>
             <p className="admin__hint">
               أضف أقسامك وأطباقك من شاشة الأطباق، أو ارفع ملف إكسل. يُنشأ المنيو تلقائياً. · Add sections and dishes on
               the Dishes screen, or upload a spreadsheet; the menu is created for you.
             </p>
             <div className="admin__actions">
-              <Link className="admin__button" href={`/admin/businesses/${business.id}/manage`}>
-                الأقسام والأطباق · Sections &amp; dishes
-              </Link>
-              <Link className="admin__button admin__button--secondary" href={`/admin/businesses/${business.id}/data`}>
-                رفع ملف إكسل · Upload Excel
-              </Link>
+              <Link className="admin__button" href={`/admin/businesses/${business.id}/manage`}><AdminText ar={"الأقسام والأطباق"} en={"Sections & dishes"} both={"الأقسام والأطباق · Sections & dishes"} /></Link>
+              <Link className="admin__button admin__button--secondary" href={`/admin/businesses/${business.id}/data`}><AdminText ar={"رفع ملف إكسل"} en={"Upload Excel"} both={"رفع ملف إكسل · Upload Excel"} /></Link>
             </div>
           </div>
         );

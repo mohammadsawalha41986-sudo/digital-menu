@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { ADMIN_LOCALE_COOKIE, ADMIN_LOCALE_QUERY, parseAdminLocale } from '@/i18n/admin';
 import { LOCALE_COOKIE, LOCALE_QUERY_PARAM, resolveLocale } from '@/i18n/config';
 
 /**
@@ -19,6 +20,20 @@ import { LOCALE_COOKIE, LOCALE_QUERY_PARAM, resolveLocale } from '@/i18n/config'
  */
 
 export default function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  if ((path === '/admin' || path.startsWith('/admin/')) && !path.startsWith('/admin/preview/')) {
+    const selected = parseAdminLocale(request.nextUrl.searchParams.get(ADMIN_LOCALE_QUERY));
+    if (selected) {
+      request.cookies.set(ADMIN_LOCALE_COOKIE, selected);
+      const response = NextResponse.next({ request });
+      response.cookies.set(ADMIN_LOCALE_COOKIE, selected, {
+        path: '/admin', sameSite: 'lax', httpOnly: true,
+        secure: process.env.NODE_ENV === 'production', maxAge: 60 * 60 * 24 * 365,
+      });
+      return response;
+    }
+    return NextResponse.next();
+  }
   const locale = resolveLocale({
     queryParam: request.nextUrl.searchParams.get(LOCALE_QUERY_PARAM),
     cookie: request.cookies.get(LOCALE_COOKIE)?.value,

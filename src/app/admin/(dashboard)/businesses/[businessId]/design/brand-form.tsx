@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useState } from 'react';
 import { ActionForm } from '../../../components';
 import type { ActionState } from '@/server/admin/actions';
@@ -219,10 +221,10 @@ export function BrandForm({
       <div className="design__brand">
         <div className="design__brand-fields">
           <fieldset className="admin__fieldset design__group">
-            <legend className="admin__label">الألوان · Colours</legend>
+            <legend className="admin__label"><AdminText ar={"الألوان"} en={"Colours"} both={"الألوان · Colours"} /></legend>
 
             <div className="admin__field design__themes-field">
-              <span className="admin__label">قوالب الخلفية · Background templates</span>
+              <span className="admin__label"><AdminText ar={"قوالب الخلفية"} en={"Background templates"} both={"قوالب الخلفية · Background templates"} /></span>
               <div className="design__themes" role="radiogroup" aria-label="Background templates">
                 {BACKGROUND_THEMES.map((theme) => {
                   const active = optional.menuPage === theme.page && optional.menuCard === theme.card;
@@ -305,7 +307,7 @@ export function BrandForm({
           </fieldset>
 
           <fieldset className="admin__fieldset design__group">
-            <legend className="admin__label">الخطوط والمسافات · Type & spacing</legend>
+            <legend className="admin__label"><AdminText ar={"الخطوط والمسافات"} en={"Type & spacing"} both={"الخطوط والمسافات · Type & spacing"} /></legend>
 
             <Select id="fontHeading" label="خط العناوين · Heading font" value={fontHeading} onChange={setFontHeading}
               options={FONTS.map((face) => ({ value: face.key, label: face.family ?? face.label }))} />
@@ -317,10 +319,10 @@ export function BrandForm({
           </fieldset>
 
           <fieldset className="admin__fieldset design__group">
-            <legend className="admin__label">الترتيب والحركة · Layout & motion</legend>
+            <legend className="admin__label"><AdminText ar={"الترتيب والحركة"} en={"Layout & motion"} both={"الترتيب والحركة · Layout & motion"} /></legend>
 
             <div className="admin__field design__order-field">
-              <span className="admin__label">ترتيب أقسام الصفحة · Section order</span>
+              <span className="admin__label"><AdminText ar={"ترتيب أقسام الصفحة"} en={"Section order"} both={"ترتيب أقسام الصفحة · Section order"} /></span>
               <ol className="design__order">
                 {order.map((key, index) => (
                   <li key={key} className="design__order-item" data-section={key}>

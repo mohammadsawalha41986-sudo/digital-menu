@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -61,7 +63,7 @@ export default async function StudioPage({
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Menu Studio</h1>
+          <h1 className="admin__title"><AdminText ar={"استوديو المنيو"} en={"Menu Studio"} both={"Menu Studio"} /></h1>
           <p className="admin__subtitle">
             Build, brand and design the menus for {business.nameEn ?? business.nameAr}.
           </p>

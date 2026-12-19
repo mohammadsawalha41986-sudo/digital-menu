@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { listChangeRequests, listPreviewLinks } from '@/server/review/service';
@@ -38,7 +40,7 @@ export default async function ReviewPage({
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Client review</h1>
+          <h1 className="admin__title"><AdminText ar={"مراجعة العميل"} en={"Client review"} both={"Client review"} /></h1>
           <p className="admin__subtitle">
             Send a link, collect a decision.
           </p>

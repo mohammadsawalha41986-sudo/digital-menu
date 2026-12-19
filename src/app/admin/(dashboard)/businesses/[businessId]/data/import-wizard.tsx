@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useActionState, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import type { ActionState } from '@/server/admin/actions';
@@ -354,9 +356,7 @@ export function ImportWizard({
 
             <div className="admin__grid">
               <div className="admin__field">
-                <label className="admin__label" htmlFor="import-menu">
-                  الاستيراد إلى المنيو · Import into menu
-                </label>
+                <label className="admin__label" htmlFor="import-menu"><AdminText ar={"الاستيراد إلى المنيو"} en={"Import into menu"} both={"الاستيراد إلى المنيو · Import into menu"} /></label>
                 {menuKeys.length > 0 ? (
                   <>
                     <select id="import-menu" name="menuKey" className="admin__select">

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Eye, Layers3, Settings2, Store, Megaphone, ChartNoAxesCombined } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import './restaurant-nav.css';
+import { useAdminLocale } from '../locale';
 
 /**
  * The navigation every page of one restaurant shares: where you are (the
@@ -92,6 +93,23 @@ function tabsFor(id: string): Tab[] {
   ];
 }
 
+export function restaurantServiceGroups(businessId: string, asad: boolean) {
+  const base = `/admin/businesses/${businessId}`;
+  const allTabs = tabsFor(businessId);
+  const extra = (key: string, label: string = PAGE_LABELS[key] ?? key): Tab => ({
+    key, label, href: `${base}/${key}`, active: (path) => within(path, `${base}/${key}`),
+  });
+  const tabs = (...keys: string[]) => keys.map((key) => allTabs.find((tab) => tab.key === key) ?? extra(key));
+  const groups = [
+    { label: 'إدارة المنيو · Menu', icon: Layers3, tabs: tabs('dishes','sections','menus','options','upsell','nutrition','studio') },
+    { label: 'التصميم · Appearance', icon: Settings2, tabs: tabs('design','brand','template','banners','media','files') },
+    { label: 'العروض والتسويق · Growth', icon: Megaphone, tabs: tabs('offers','discounts','marketing','analytics','qr','share','review','publish') },
+    { label: 'تشغيل المطعم · Operations', icon: Store, tabs: tabs('branches','hours','delivery','channels','channel-pricing','quick','orders','customers',...(asad ? ['loyalty'] : [])) },
+    { label: 'البيانات · Data', icon: ChartNoAxesCombined, tabs: tabs('history','health','data') },
+  ];
+  return { allTabs, groups, extra };
+}
+
 export function RestaurantNav({
   businessId,
   name,
@@ -112,21 +130,11 @@ export function RestaurantNav({
   const match = new RegExp(`^/admin/(?:businesses|build)/${businessId}(?:/([^/]+))?`).exec(pathname);
   const segment = match?.[1] ?? '';
   const pageLabel = PAGE_LABELS[segment] ?? segment;
-  const allTabs = tabsFor(businessId);
-  const extra = (key: string, label: string = PAGE_LABELS[key] ?? key): Tab => ({
-    key, label, href: `${base}/${key}`, active: (path) => within(path, `${base}/${key}`),
-  });
-  const tabs = (...keys: string[]) => keys.map((key) => allTabs.find((tab) => tab.key === key) ?? extra(key));
-  const groups = [
-    { label: 'إدارة المنيو · Menu', icon: Layers3, tabs: tabs('dishes','sections','menus','options','upsell','nutrition','studio') },
-    { label: 'التصميم · Appearance', icon: Settings2, tabs: tabs('design','brand','template','banners','media','files') },
-    { label: 'العروض والتسويق · Growth', icon: Megaphone, tabs: tabs('offers','discounts','marketing','analytics','qr','share','review','publish') },
-    { label: 'تشغيل المطعم · Operations', icon: Store, tabs: tabs('branches','hours','delivery','channels','channel-pricing','quick','orders','customers',...(asad ? ['loyalty'] : [])) },
-    { label: 'البيانات · Data', icon: ChartNoAxesCombined, tabs: tabs('history','health','data') },
-  ];
+  const { locale, t } = useAdminLocale();
+  const { allTabs, groups, extra } = restaurantServiceGroups(businessId, asad);
   const primaryKeys = ['overview','dishes','sections','design','offers','analytics'];
   const primaryTabs = primaryKeys.map((key) => allTabs.find((tab) => tab.key === key) ?? extra(key));
-  const tabLink = (tab: Tab) => <Link href={tab.href} className="rnav__tab" aria-current={tab.active(pathname) ? 'page' : undefined}>{tab.label}</Link>;
+  const tabLink = (tab: Tab) => <Link href={tab.href} className="rnav__tab" aria-current={tab.active(pathname) ? 'page' : undefined}>{t(tab.label)}</Link>;
 
 
   const back = onHub
@@ -140,13 +148,13 @@ export function RestaurantNav({
           <span className="rnav__arrow" aria-hidden="true">
             ←
           </span>
-          <span>رجوع إلى {back.label}</span>
+          <span>{locale === 'en' ? `Back to ${t(back.label)}` : `رجوع إلى ${t(back.label)}`}</span>
         </Link>
 
         <nav aria-label="Breadcrumb">
         <ol className="rnav__crumbs">
           <li>
-            <Link href="/admin/businesses">المطاعم · Restaurants</Link>
+            <Link href="/admin/businesses">{t('المطاعم · Restaurants')}</Link>
           </li>
           <li>
             {onHub ? (
@@ -155,18 +163,18 @@ export function RestaurantNav({
               <Link href={base}>{name}</Link>
             )}
           </li>
-          {onHub || !pageLabel ? null : <li aria-current="page">{pageLabel}</li>}
+          {onHub || !pageLabel ? null : <li aria-current="page">{t(pageLabel)}</li>}
         </ol>
         </nav>
 
         <span className="rnav__status" data-live={live ? 'yes' : 'no'}>
-          {live ? 'منشور · Live' : 'غير منشور · Draft'}
+          {t(live ? 'منشور · Live' : 'غير منشور · Draft')}
         </span>
       </div>
 
       <div className="rnav__workspace">
         <div className="rnav__identity" dir="auto"><Store size={20} aria-hidden="true"/><strong>{name}</strong></div>
-        <Link href={`${base}/compare`} className="admin__button rnav__preview" aria-current={segment === 'compare' ? 'page' : undefined}><Eye size={18} aria-hidden="true"/> معاينة ومقارنة · Preview</Link>
+        <Link href={`${base}/compare`} className="admin__button rnav__preview" aria-current={segment === 'compare' ? 'page' : undefined}><Eye size={18} aria-hidden="true"/> {t('معاينة ومقارنة · Preview')}</Link>
       </div>
       <ul className="rnav__tabs">
         {primaryTabs.map((tab) => <li key={tab.key}>{tabLink(tab)}</li>)}
@@ -176,13 +184,13 @@ export function RestaurantNav({
           const secondary = tabs.filter(tab => !primaryKeys.includes(tab.key));
           const active = secondary.some(tab => tab.active(pathname));
           return <details key={label} className="rnav__group" open={active || undefined}>
-            <summary><Icon size={16} aria-hidden="true"/>{label}</summary>
+            <summary><Icon size={16} aria-hidden="true"/>{t(label)}</summary>
             <ul>{secondary.map(tab => <li key={tab.key}>{tabLink(tab)}</li>)}</ul>
           </details>;
         })}
       </div>
       {segment && !['compare','design','studio','builder','review'].includes(segment) ? (
-        <p className="rnav__save-note" role="note">تنبيه: بعض أدوات الإدارة تحفظ مباشرة في القائمة الحالية. استخدم المعاينة للتأكد من الشكل؛ الحفظ كمسودة متاح في استوديو التصميم والأدوات التي تدعمه.</p>
+        <p className="rnav__save-note" role="note">{locale === 'en' ? 'Some tools save directly to the live menu. Use preview to check the appearance; drafts are available in Design Studio and tools that support them.' : 'تنبيه: بعض أدوات الإدارة تحفظ مباشرة في القائمة الحالية. استخدم المعاينة للتأكد من الشكل؛ الحفظ كمسودة متاح في استوديو التصميم والأدوات التي تدعمه.'}</p>
       ) : null}
     </nav>
   );

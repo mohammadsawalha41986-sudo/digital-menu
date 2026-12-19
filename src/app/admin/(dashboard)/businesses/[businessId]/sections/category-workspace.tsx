@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useState, useTransition } from 'react';
 import { ActionButton, ActionForm, SelectField, TextField } from '../../../components';
 import { duplicateCategoryAction } from '@/server/admin/structure-actions';
@@ -47,7 +49,7 @@ export function CategoryWorkspace({ businessId, categories, images, create, reor
 
   return <section className="admin__panel">
     {canEdit && <details>
-      <summary>إضافة قسم · Add category</summary>
+      <summary><AdminText ar={"إضافة قسم"} en={"Add category"} both={"إضافة قسم · Add category"} /></summary>
       <ActionForm action={create} submitLabel="إنشاء · Create">
         <CategoryFields images={images} parents={categories} />
       </ActionForm>
@@ -58,13 +60,13 @@ export function CategoryWorkspace({ businessId, categories, images, create, reor
       </label>
       <label className="admin__field">الحالة · Visibility
         <select className="admin__select" value={filter} onChange={(event) => setFilter(event.target.value)}>
-          <option value="all">الكل · All</option><option value="visible">ظاهر · Visible</option>
-          <option value="hidden">مخفي · Hidden</option><option value="archived">مؤرشف · Archived</option>
+          <option value="all"><AdminText ar={"الكل"} en={"All"} both={"الكل · All"} /></option><option value="visible"><AdminText ar={"ظاهر"} en={"Visible"} both={"ظاهر · Visible"} /></option>
+          <option value="hidden"><AdminText ar={"مخفي"} en={"Hidden"} both={"مخفي · Hidden"} /></option><option value="archived"><AdminText ar={"مؤرشف"} en={"Archived"} both={"مؤرشف · Archived"} /></option>
         </select>
       </label>
     </div>
     {(result.error || result.message) && <p role="status">{result.error ?? result.message}</p>}
-    {!matches.length && <p>لا توجد أقسام مطابقة · No matching categories</p>}
+    {!matches.length && <p><AdminText ar={"لا توجد أقسام مطابقة"} en={"No matching categories"} both={"لا توجد أقسام مطابقة · No matching categories"} /></p>}
     <ol className="admin__form">
       {matches.map((category) => {
         const index = categories.indexOf(category);
@@ -81,12 +83,12 @@ export function CategoryWorkspace({ businessId, categories, images, create, reor
               onClick={() => place(category.id, index + 1)} aria-label={`تحريك لأسفل · Move down: ${category.nameAr}`}>↓</button>}
             <strong>{category.nameAr}{category.nameEn && ` · ${category.nameEn}`}</strong>
             <span>{category.items.length} أصناف · Dishes</span>
-            {!category.imageMediaId && !category.hasDishPhoto && <span className="admin__hint">يحتاج إلى صورة · Image needed</span>}
+            {!category.imageMediaId && !category.hasDishPhoto && <span className="admin__hint"><AdminText ar={"يحتاج إلى صورة"} en={"Image needed"} both={"يحتاج إلى صورة · Image needed"} /></span>}
             {parent && <span>{parent.nameAr} ›</span>}
             <span>{category.archived ? 'مؤرشف · Archived' : category.isActive ? 'ظاهر · Visible' : 'مخفي · Hidden'}</span>
           </div>
           {canEdit && <details>
-            <summary>تعديل ومعاينة · Edit and preview</summary>
+            <summary><AdminText ar={"تعديل ومعاينة"} en={"Edit and preview"} both={"تعديل ومعاينة · Edit and preview"} /></summary>
             <ActionForm action={category.save} submitLabel="حفظ ونشر · Save and publish">
               <input type="hidden" name="key" value={category.key} />
               <input type="hidden" name="sortOrder" value={category.sortOrder} />
@@ -101,7 +103,7 @@ export function CategoryWorkspace({ businessId, categories, images, create, reor
             </ActionForm>
           </details>}
           {canEdit && category.items.length > 0 && matches.length > 0 && categories.some((entry) => entry.id !== category.id && !entry.archived) && <details>
-            <summary>نقل الأصناف · Move dishes</summary>
+            <summary><AdminText ar={"نقل الأصناف"} en={"Move dishes"} both={"نقل الأصناف · Move dishes"} /></summary>
             <ActionForm action={move} submitLabel="نقل · Move">
               <div className="admin__grid">
                 {category.items.map((item) => <label key={item.id}><input type="checkbox" name="itemId" value={item.id} /> {item.nameAr} · {item.itemCode}</label>)}
@@ -146,7 +148,7 @@ function CategoryFields({ category, images, parents }: { category?: Category; im
       ]} />
       <label className="admin__field">صورة الغلاف · Cover image
         <select className="admin__select" name="imageMediaId" value={coverId} onChange={(event) => setCoverId(event.target.value)}>
-          <option value="">صورة صنف تلقائيًا · Automatic dish photo</option>
+          <option value=""><AdminText ar={"صورة صنف تلقائيًا"} en={"Automatic dish photo"} both={"صورة صنف تلقائيًا · Automatic dish photo"} /></option>
           {images.map((image) => <option key={image.id} value={image.id}>{image.label}</option>)}
         </select>
       </label>

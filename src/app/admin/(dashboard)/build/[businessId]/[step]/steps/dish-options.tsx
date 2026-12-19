@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 
 /**
@@ -33,7 +35,7 @@ export function DishOptions({
 
   return (
     <fieldset className="dish-options" aria-label="Options" data-dish-options="">
-      <legend className="admin__label">الخيارات والإضافات · Options & add-ons</legend>
+      <legend className="admin__label"><AdminText ar={"الخيارات والإضافات"} en={"Options & add-ons"} both={"الخيارات والإضافات · Options & add-ons"} /></legend>
       {/* Marks that this form speaks for the dish's groups, so an empty
           selection clears them rather than leaving the old ones. */}
       <input type="hidden" name="modifiersPresent" value="1" />

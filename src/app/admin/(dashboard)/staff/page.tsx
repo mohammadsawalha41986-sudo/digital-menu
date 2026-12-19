@@ -1,3 +1,5 @@
+
+import { AdminLabel } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { listStaff } from '@/server/admin/user-service';
@@ -49,7 +51,7 @@ export default async function StaffPage() {
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Staff</h1>
+          <h1 className="admin__title"><AdminLabel value={"Staff"} /></h1>
           <p className="admin__subtitle">
             Accounts, platform roles, and which businesses each person may work on.
           </p>

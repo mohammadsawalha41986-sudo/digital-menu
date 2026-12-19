@@ -1,3 +1,5 @@
+
+import { AdminLabel } from '@/app/admin/locale';
 import Link from 'next/link';
 import { requireUser } from '@/server/auth/current-user';
 import { globalSearch, type SearchKind } from '@/server/admin/search';
@@ -37,7 +39,7 @@ export default async function SearchPage({
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Search</h1>
+          <h1 className="admin__title"><AdminLabel value={"Search"} /></h1>
           <p className="admin__subtitle">
             Businesses, branches, menus, categories, items, offers and files.
           </p>

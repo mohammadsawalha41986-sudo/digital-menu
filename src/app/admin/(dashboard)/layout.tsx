@@ -5,6 +5,7 @@ import { signOutAction } from '@/server/auth/actions';
 import { getWorkspaceSelection } from '@/server/admin/workspace-selection';
 import { WorkspaceSelector } from './workspace-selector';
 import { AdminNav } from './nav';
+import { AdminLanguageSwitcher, AdminLabel } from '../locale';
 import { CommandPalette } from './command-palette';
 
 /**
@@ -25,11 +26,12 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     <div className="admin__shell noriva-hq-shell">
       <aside className="admin__sidebar">
         <span className="admin__brand">NORIVA HQ</span>
+        <AdminLanguageSwitcher />
         <CommandPalette />
-        <AdminNav isSuperAdmin={user.role === 'SUPER_ADMIN'} />
+        <AdminNav options={selection.options} isSuperAdmin={user.role === 'SUPER_ADMIN'} />
         <form action={signOutAction} className="admin__actions">
           <button type="submit" className="admin__button admin__button--secondary">
-            Sign out
+            <AdminLabel value="Sign out" />
           </button>
         </form>
       </aside>

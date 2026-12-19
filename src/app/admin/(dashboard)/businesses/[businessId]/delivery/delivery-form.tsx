@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { saveDeliveryAction } from '@/server/admin/delivery-actions';
@@ -102,19 +104,15 @@ export function DeliveryForm({
   return (
     <div className="dl">
       {!canEdit ? (
-        <p className="admin__message" role="note">
-          تعديل التوصيل متاح للمدير والمالك فقط. · Only a manager or the owner can change delivery.
-        </p>
+        <p className="admin__message" role="note"><AdminText ar={"تعديل التوصيل متاح للمدير والمالك فقط."} en={"Only a manager or the owner can change delivery."} both={"تعديل التوصيل متاح للمدير والمالك فقط. · Only a manager or the owner can change delivery."} /></p>
       ) : null}
 
       <fieldset className="admin__panel dl__panel" disabled={!canEdit || busy}>
-        <legend className="admin__panel-title">١. موقع المطعم · Restaurant location</legend>
-        <p className="admin__hint">
-          تُحسب مسافة التوصيل من هذه النقطة إلى موقع العميل. · Delivery distance is measured from this point.
-        </p>
+        <legend className="admin__panel-title"><AdminText ar={"١. موقع المطعم"} en={"Restaurant location"} both={"١. موقع المطعم · Restaurant location"} /></legend>
+        <p className="admin__hint"><AdminText ar={"تُحسب مسافة التوصيل من هذه النقطة إلى موقع العميل."} en={"Delivery distance is measured from this point."} both={"تُحسب مسافة التوصيل من هذه النقطة إلى موقع العميل. · Delivery distance is measured from this point."} /></p>
 
         <label className="admin__field">
-          <span className="admin__label">رابط خرائط Google · Google Maps link</span>
+          <span className="admin__label"><AdminText ar={"رابط خرائط Google"} en={"Google Maps link"} both={"رابط خرائط Google · Google Maps link"} /></span>
           <span className="dl__inline">
             <input
               className="admin__input"
@@ -123,19 +121,17 @@ export function DeliveryForm({
               onChange={(event) => setMapsText(event.target.value)}
               placeholder="https://www.google.com/maps/place/…/@24.7136,46.6753,17z"
             />
-            <button type="button" className="admin__button admin__button--secondary" onClick={readLink} disabled={!mapsText.trim()}>
-              استخراج · Read
-            </button>
+            <button type="button" className="admin__button admin__button--secondary" onClick={readLink} disabled={!mapsText.trim()}><AdminText ar={"استخراج"} en={"Read"} both={"استخراج · Read"} /></button>
           </span>
         </label>
 
         <div className="dl__two">
           <label className="admin__field">
-            <span className="admin__label">خط العرض · Latitude</span>
+            <span className="admin__label"><AdminText ar={"خط العرض"} en={"Latitude"} both={"خط العرض · Latitude"} /></span>
             <input className="admin__input" dir="ltr" inputMode="decimal" value={lat} onChange={(event) => setLat(event.target.value)} placeholder="24.713600" />
           </label>
           <label className="admin__field">
-            <span className="admin__label">خط الطول · Longitude</span>
+            <span className="admin__label"><AdminText ar={"خط الطول"} en={"Longitude"} both={"خط الطول · Longitude"} /></span>
             <input className="admin__input" dir="ltr" inputMode="decimal" value={lng} onChange={(event) => setLng(event.target.value)} placeholder="46.675300" />
           </label>
         </div>
@@ -145,15 +141,13 @@ export function DeliveryForm({
             {locating ? 'جاري التحديد… · Locating…' : 'استخدم موقعي الحالي · Use my current location'}
           </button>
           {point ? (
-            <a className="admin__button admin__button--secondary" href={mapLink(point)} target="_blank" rel="noreferrer">
-              تحقق على الخريطة · Check on the map
-            </a>
+            <a className="admin__button admin__button--secondary" href={mapLink(point)} target="_blank" rel="noreferrer"><AdminText ar={"تحقق على الخريطة"} en={"Check on the map"} both={"تحقق على الخريطة · Check on the map"} /></a>
           ) : null}
         </div>
       </fieldset>
 
       <fieldset className="admin__panel dl__panel" disabled={!canEdit || busy}>
-        <legend className="admin__panel-title">٢. مسافات التوصيل والرسوم · Distances and fees</legend>
+        <legend className="admin__panel-title"><AdminText ar={"٢. مسافات التوصيل والرسوم"} en={"Distances and fees"} both={"٢. مسافات التوصيل والرسوم · Distances and fees"} /></legend>
         <p className="admin__hint">
           كل سطر: إلى أي مسافة، وكم رسوم التوصيل. أبعد مسافة هي حد التوصيل، وما بعدها لا يُقبل للتوصيل. المسافة بخط
           مستقيم، والطريق الفعلي أطول عادة بنحو 20 إلى 40٪، فاترك هامشاً. · Each row: up to what distance, and the fee.
@@ -164,8 +158,8 @@ export function DeliveryForm({
           <table className="admin__table dl__table">
             <thead>
               <tr>
-                <th scope="col">اسم المنطقة · Zone name</th>
-                <th scope="col">حتى (كم) · Up to (km)</th>
+                <th scope="col"><AdminText ar={"اسم المنطقة"} en={"Zone name"} both={"اسم المنطقة · Zone name"} /></th>
+                <th scope="col"><AdminText ar={"حتى (كم)"} en={"Up to (km)"} both={"حتى (كم) · Up to (km)"} /></th>
                 <th scope="col">الرسوم ({currency}) · Fee</th>
                 <th scope="col" aria-label="حذف · Remove" />
               </tr>

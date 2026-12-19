@@ -1,3 +1,5 @@
+
+import { AdminLabel, AdminText } from '@/app/admin/locale';
 import { CopyPublicLink } from './copy-public-link';
 import { restoreBranchAction, setBranchPublicationAction } from '@/server/admin/branch-lifecycle-actions';
 import { ActionButton } from '../components';
@@ -44,7 +46,7 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Restaurants</h1>
+          <h1 className="admin__title"><AdminLabel value={"Restaurants"} /></h1>
           <p className="admin__subtitle">
             {totals.all === 0
               ? 'No restaurants yet — create your first one below.'
@@ -72,20 +74,18 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
       <form className="admin__actions" aria-label="بحث المطاعم · Search restaurants">
         <label>المطعم · Restaurant <input className="admin__input" name="q" type="search" defaultValue={query} /></label>
         <label>حالة النشر · Status <select className="admin__select" name="status" defaultValue={status ?? ''}>
-          <option value="">الكل · All</option><option value="ACTIVE">منشور · Live</option>
-          <option value="DRAFT">مسودة · Draft</option><option value="INACTIVE">مؤرشف · Archived</option>
+          <option value=""><AdminText ar={"الكل"} en={"All"} both={"الكل · All"} /></option><option value="ACTIVE"><AdminText ar={"منشور"} en={"Live"} both={"منشور · Live"} /></option>
+          <option value="DRAFT"><AdminText ar={"مسودة"} en={"Draft"} both={"مسودة · Draft"} /></option><option value="INACTIVE"><AdminText ar={"مؤرشف"} en={"Archived"} both={"مؤرشف · Archived"} /></option>
         </select></label>
         <label>حالة الفرع · Branch status <select className="admin__select" name="branchStatus" defaultValue={branchStatus ?? ''}>
-          <option value="">الكل · All</option><option value="active">مفعّل · Active</option>
-          <option value="closed">مغلق · Closed</option><option value="archived">مؤرشف · Archived</option>
+          <option value=""><AdminText ar={"الكل"} en={"All"} both={"الكل · All"} /></option><option value="active"><AdminText ar={"مفعّل"} en={"Active"} both={"مفعّل · Active"} /></option>
+          <option value="closed"><AdminText ar={"مغلق"} en={"Closed"} both={"مغلق · Closed"} /></option><option value="archived"><AdminText ar={"مؤرشف"} en={"Archived"} both={"مؤرشف · Archived"} /></option>
         </select></label>
-        <button type="submit" className="admin__button">بحث · Search</button>
+        <button type="submit" className="admin__button"><AdminText ar={"بحث"} en={"Search"} both={"بحث · Search"} /></button>
       </form>
       {filteredBusinesses.length === 0 ? (
         <section className="admin__panel">
-          <p className="admin__empty">
-            لا توجد مطاعم مطابقة · No matching restaurants.
-          </p>
+          <p className="admin__empty"><AdminText ar={"لا توجد مطاعم مطابقة"} en={"No matching restaurants."} both={"لا توجد مطاعم مطابقة · No matching restaurants."} /></p>
         </section>
       ) : (
         <section className="business-grid" aria-label="Restaurants">
@@ -190,15 +190,13 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
                     >
                       /m/{business.publicId}
                     </Link>
-                    <Link href={`/admin/businesses/${business.id}/branches`}>الفروع · Branches</Link>
-                    <Link href={`/admin/preview/${business.id}`}>معاينة · Preview</Link>
+                    <Link href={`/admin/businesses/${business.id}/branches`}><AdminText ar={"الفروع"} en={"Branches"} both={"الفروع · Branches"} /></Link>
+                    <Link href={`/admin/preview/${business.id}`}><AdminText ar={"معاينة"} en={"Preview"} both={"معاينة · Preview"} /></Link>
                     <CopyPublicLink path={`/m/${business.publicId}`} />
                     <a href={`/admin/businesses/${business.id}/qr/download?format=png`}>QR</a>
                     {user.role === 'SUPER_ADMIN' && <RestaurantLifecycle business={business} />}
                   </footer>
-                  {business.workspaceForBranch && <Link href={`/admin/locations/${business.workspaceForBranch.businessId}/${business.workspaceForBranch.id}`}>
-                    رابط إدارة الفرع · Branch link settings
-                  </Link>}
+                  {business.workspaceForBranch && <Link href={`/admin/locations/${business.workspaceForBranch.businessId}/${business.workspaceForBranch.id}`}><AdminText ar={"رابط إدارة الفرع"} en={"Branch link settings"} both={"رابط إدارة الفرع · Branch link settings"} /></Link>}
                   {business.branches.length > 0 && <details>
                     <summary>إدارة الفروع · Branch actions ({business.branches.length})</summary>
                     <ul>{business.branches.filter(branchMatches).map((branch) => <li key={branch.id}>
@@ -207,11 +205,11 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
                       {branch.deletedAt && user.role === 'SUPER_ADMIN' && <ActionButton
                         action={restoreBranchAction.bind(null, business.id, branch.id)} label="استعادة الفرع · Restore branch" />}
                       {!branch.deletedAt && <><div className="admin__actions">
-                        <Link href={`/admin/locations/${business.id}/${branch.id}`}>فتح وتعديل · Open and edit</Link>
-                        {branch.isActive && <Link href={`/m/${business.publicId}/b/${encodeURIComponent(branch.key)}`}>الرابط العام · Public link</Link>}
-                        <Link href={branch.workspaceBusinessId ? `/admin/preview/${branch.workspaceBusinessId}` : `/admin/locations/${business.id}/${branch.id}/preview`}>معاينة الفرع · Preview branch</Link>
+                        <Link href={`/admin/locations/${business.id}/${branch.id}`}><AdminText ar={"فتح وتعديل"} en={"Open and edit"} both={"فتح وتعديل · Open and edit"} /></Link>
+                        {branch.isActive && <Link href={`/m/${business.publicId}/b/${encodeURIComponent(branch.key)}`}><AdminText ar={"الرابط العام"} en={"Public link"} both={"الرابط العام · Public link"} /></Link>}
+                        <Link href={branch.workspaceBusinessId ? `/admin/preview/${branch.workspaceBusinessId}` : `/admin/locations/${business.id}/${branch.id}/preview`}><AdminText ar={"معاينة الفرع"} en={"Preview branch"} both={"معاينة الفرع · Preview branch"} /></Link>
                         <CopyPublicLink path={`/m/${business.publicId}/b/${encodeURIComponent(branch.key)}`} />
-                        <a href={`/admin/businesses/${business.id}/qr/download?format=png&branch=${encodeURIComponent(branch.key)}`}>تنزيل QR · Download QR</a>
+                        <a href={`/admin/businesses/${business.id}/qr/download?format=png&branch=${encodeURIComponent(branch.key)}`}><AdminText ar={"تنزيل QR"} en={"Download QR"} both={"تنزيل QR · Download QR"} /></a>
                       </div>
                       {user.role === 'SUPER_ADMIN' && <>
                         <ActionButton action={setBranchPublicationAction.bind(null, business.id, branch.id, !branch.isActive)}

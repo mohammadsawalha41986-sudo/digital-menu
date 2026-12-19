@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
@@ -39,7 +41,7 @@ export default async function NutritionPage({
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Nutrition readiness</h1>
+          <h1 className="admin__title"><AdminText ar={"جاهزية البيانات الغذائية"} en={"Nutrition readiness"} both={"Nutrition readiness"} /></h1>
           <p className="admin__subtitle">
             {report.businessName}
           </p>

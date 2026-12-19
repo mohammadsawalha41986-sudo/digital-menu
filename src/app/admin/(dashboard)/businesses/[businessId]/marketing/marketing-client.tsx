@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { startTransition, useActionState } from 'react';
 import {
   deleteMarketingAdSpendAction,
@@ -179,7 +181,7 @@ export function MarketingProviderCard({
 
             {item.meta.officialScriptUrl ? (
               <label className="admin__field">
-                <span className="admin__label">رابط السكربت الرسمي · Official Script URL</span>
+                <span className="admin__label"><AdminText ar={"رابط السكربت الرسمي"} en={"Official Script URL"} both={"رابط السكربت الرسمي · Official Script URL"} /></span>
                 <input
                   name="scriptUrl"
                   type="url"
@@ -193,7 +195,7 @@ export function MarketingProviderCard({
           </div>
 
           <label className="admin__field">
-            <span className="admin__label">ملاحظات · Notes</span>
+            <span className="admin__label"><AdminText ar={"ملاحظات"} en={"Notes"} both={"ملاحظات · Notes"} /></span>
             <input name="notes" className="admin__input" defaultValue={item.notes} placeholder="ملاحظات تشغيلية أو اسم الحساب" />
           </label>
 
@@ -267,7 +269,7 @@ export function AdSpendLoggerPanel({
 
   return (
     <section className="admin__panel">
-      <h2 className="admin__panel-title">سجل الإنفاق الإعلاني الداخلي · Verified Ad Spend Ledger</h2>
+      <h2 className="admin__panel-title"><AdminText ar={"سجل الإنفاق الإعلاني الداخلي"} en={"Verified Ad Spend Ledger"} both={"سجل الإنفاق الإعلاني الداخلي · Verified Ad Spend Ledger"} /></h2>
       <p className="admin__subtitle">
         أدخل الإنفاق الإعلاني الفعلي لكل حملة (من لوحة Google Ads / Meta / TikTok / Snapchat). هذا السجل الداخلي لا يرتبط بالمبيعات ولا يرسل بيانات مالية إلى المزودين.
       </p>
@@ -290,7 +292,7 @@ export function AdSpendLoggerPanel({
               <option value="meta_pixel">Meta (Instagram / Facebook)</option>
               <option value="tiktok_pixel">TikTok Ads</option>
               <option value="snapchat_pixel">Snapchat Ads</option>
-              <option value="other">أخرى · Other</option>
+              <option value="other"><AdminText ar={"أخرى"} en={"Other"} both={"أخرى · Other"} /></option>
             </select>
           </label>
           <label className="admin__field">

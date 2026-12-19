@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useEffect, useState, type RefObject } from 'react';
 import { parsePriceToMinor, formatMinorAsDecimal } from '@/lib/money';
 import { parsePercent, percentOff, salePrice, type DiscountMode } from '@/lib/discount';
@@ -92,7 +94,7 @@ export function DishDiscount({
 
   return (
     <fieldset className="dish-discount" aria-label="Discount" data-dish-discount="">
-      <legend className="admin__label">خصم · Discount</legend>
+      <legend className="admin__label"><AdminText ar={"خصم"} en={"Discount"} both={"خصم · Discount"} /></legend>
       <p className="admin__hint" data-discount-status={value.discountState}>
         <span dir="rtl">{STATUS_TEXT[value.discountState].ar}</span>
         {' · '}
@@ -112,7 +114,7 @@ export function DishDiscount({
 
       <div className="admin__grid">
         <label className="admin__field">
-          <span>نوع الخصم · Type</span>
+          <span><AdminText ar={"نوع الخصم"} en={"Type"} both={"نوع الخصم · Type"} /></span>
           <select
             name="discountMode"
             className="admin__select"
@@ -162,7 +164,7 @@ export function DishDiscount({
           <input name="discountEndsAt" type="datetime-local" className="admin__input" defaultValue={value.discountEndsAt} />
         </label>
       </div>
-      <span className="admin__hint">فارغ يعني دون تاريخ محدد. · Empty means no date limit.</span>
+      <span className="admin__hint"><AdminText ar={"فارغ يعني دون تاريخ محدد."} en={"Empty means no date limit."} both={"فارغ يعني دون تاريخ محدد. · Empty means no date limit."} /></span>
 
       {branches.length > 0 ? (
         <fieldset className="options__dishes">

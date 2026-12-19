@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
@@ -27,7 +29,7 @@ export default async function BranchesPage({
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">Branches</h1>
+          <h1 className="admin__title"><AdminText ar={"الفروع"} en={"Branches"} both={"Branches"} /></h1>
           <p className="admin__subtitle">
             Each branch has its own permanent QR at <code>/m/{business.publicId}/b/&#123;key&#125;</code>.
             The key is part of a printed code — treat it as permanent once printed.

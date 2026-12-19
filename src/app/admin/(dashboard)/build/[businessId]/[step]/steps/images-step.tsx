@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import type { ActionState } from '@/server/admin/actions';
@@ -73,7 +75,7 @@ export function ImagesStep({
       <BulkPhotos dishes={bulkDishes} action={uploadDishPhoto} />
 
       <form action={upload} className="build__card" encType="multipart/form-data">
-        <h2 className="build__step-title">صورة واحدة · One photo</h2>
+        <h2 className="build__step-title"><AdminText ar={"صورة واحدة"} en={"One photo"} both={"صورة واحدة · One photo"} /></h2>
 
         {uploadState.error ? (
           <p className="admin__message admin__message--error" role="alert">
@@ -126,7 +128,7 @@ export function ImagesStep({
       </form>
 
       <section className="build__card">
-        <h3 className="build__step-subtitle">صورك · Your photos</h3>
+        <h3 className="build__step-subtitle"><AdminText ar={"صورك"} en={"Your photos"} both={"صورك · Your photos"} /></h3>
 
         {deleteState.error ? (
           <p className="admin__message admin__message--error" role="alert">
@@ -215,7 +217,7 @@ export function ImagesStep({
 
       {withPhotos.length > 0 ? (
         <section className="build__card">
-          <h3 className="build__step-subtitle">صور الأطباق · Dishes with a photo</h3>
+          <h3 className="build__step-subtitle"><AdminText ar={"صور الأطباق"} en={"Dishes with a photo"} both={"صور الأطباق · Dishes with a photo"} /></h3>
 
           {clearState.ok && clearState.message ? (
             <p className="admin__message admin__message--ok" role="status">

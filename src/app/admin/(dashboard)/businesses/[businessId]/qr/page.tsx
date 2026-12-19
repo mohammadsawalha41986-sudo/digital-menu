@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
@@ -61,7 +63,7 @@ export default async function QrPage({ params }: { params: Promise<{ businessId:
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">QR codes</h1>
+          <h1 className="admin__title"><AdminText ar={"رموز QR"} en={"QR codes"} both={"QR codes"} /></h1>
           <p className="admin__subtitle">
             Permanent. Reprinting different artwork does not invalidate anything already on a
             table — every style below encodes the identical destination.

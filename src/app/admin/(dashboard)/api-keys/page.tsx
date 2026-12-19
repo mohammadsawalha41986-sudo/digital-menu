@@ -1,3 +1,5 @@
+
+import { AdminLabel } from '@/app/admin/locale';
 import { requireSuperAdmin } from '@/server/auth/current-user';
 import { prisma } from '@/server/db/client';
 import { createApiKeyAction, revokeApiKeyAction } from '@/server/admin/api-key-actions';
@@ -35,7 +37,7 @@ export default async function ApiKeysPage() {
     <>
       <header className="admin__header">
         <div>
-          <h1 className="admin__title">API keys</h1>
+          <h1 className="admin__title"><AdminLabel value={"API keys"} /></h1>
           <p className="admin__subtitle">
             Scoped programmatic access to <code>/api/v1</code>. Read/write keys are explicit,
             stored as hashes and shown only once when issued.

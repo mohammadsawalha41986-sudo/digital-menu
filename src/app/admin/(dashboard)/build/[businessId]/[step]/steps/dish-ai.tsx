@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { useState, type RefObject } from 'react';
 import type { AiResult } from '@/server/admin/ai-actions';
 
@@ -106,7 +108,7 @@ export function DishAi({
 
   return (
     <section className="dish-ai" aria-label="AI assistant" data-dish-ai="">
-      <h3 className="dish-ai__title">مساعد الذكاء الاصطناعي · AI assistant</h3>
+      <h3 className="dish-ai__title"><AdminText ar={"مساعد الذكاء الاصطناعي"} en={"AI assistant"} both={"مساعد الذكاء الاصطناعي · AI assistant"} /></h3>
       {!ready ? (
         <p className="admin__hint" data-ai-off="">
           غير مفعّل بعد: يلزم إضافة مفتاح ANTHROPIC_API_KEY في إعدادات الخادم. المنيو يعمل كالمعتاد بدونه. · Not set up:
@@ -211,18 +213,18 @@ export function DishAi({
       ) : null}
 
       <details className="dish-ai__calories">
-        <summary>تقدير السعرات الحرارية · Estimate calories</summary>
+        <summary><AdminText ar={"تقدير السعرات الحرارية"} en={"Estimate calories"} both={"تقدير السعرات الحرارية · Estimate calories"} /></summary>
         <p className="admin__hint">
           تقدير تقريبي وليس قياساً مخبرياً. أدخل وزن الحصة والمكونات الرئيسية. · An approximate estimate, not a lab
           value; give the serving weight and main ingredients.
         </p>
         <div className="dish-ai__grid">
           <label className="admin__field">
-            <span>وزن الحصة (غرام) · Serving (g)</span>
+            <span><AdminText ar={"وزن الحصة (غرام)"} en={"Serving (g)"} both={"وزن الحصة (غرام) · Serving (g)"} /></span>
             <input className="admin__input" inputMode="numeric" value={portion} onChange={(event) => setPortion(event.target.value)} />
           </label>
           <label className="admin__field">
-            <span>المكونات الرئيسية · Main ingredients</span>
+            <span><AdminText ar={"المكونات الرئيسية"} en={"Main ingredients"} both={"المكونات الرئيسية · Main ingredients"} /></span>
             <input className="admin__input" value={ingredients} onChange={(event) => setIngredients(event.target.value)} placeholder="دجاج 250غ، أرز بخاري 200غ، زيت" />
           </label>
         </div>

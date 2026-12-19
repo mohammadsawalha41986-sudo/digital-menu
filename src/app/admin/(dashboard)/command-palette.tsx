@@ -1,5 +1,6 @@
 'use client';
 
+import { useAdminLocale } from '../locale';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { SearchHit, SearchKind } from '@/server/admin/search';
@@ -69,6 +70,7 @@ interface Row {
 }
 
 export function CommandPalette() {
+  const { t } = useAdminLocale();
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -282,7 +284,7 @@ export function CommandPalette() {
         onClick={openPalette}
         aria-haspopup="dialog"
       >
-        <span>Search or jump to…</span>
+        <span>{t('Search or jump to…')}</span>
         {/* Rendered, not detected: guessing the platform from the user agent is
             wrong often enough to be worse than one label that means both. */}
         <kbd className="admin__kbd">Ctrl/⌘ K</kbd>
@@ -291,7 +293,7 @@ export function CommandPalette() {
       <dialog
         ref={dialogRef}
         className="admin__palette"
-        aria-label="Command palette"
+        aria-label={t('Command palette')}
         onCancel={() => setOpen(false)}
         onClick={(event) => {
           // Clicking the backdrop closes. The backdrop is the dialog itself:
@@ -305,8 +307,8 @@ export function CommandPalette() {
             type="text"
             role="combobox"
             className="admin__palette-input"
-            placeholder="Search businesses, menus, items…"
-            aria-label="Search businesses, menus, items"
+            placeholder={t('Search businesses, menus, items…')}
+            aria-label={t('Search businesses, menus, items')}
             aria-expanded
             aria-controls={listId}
             aria-activedescendant={activeId}
@@ -335,9 +337,9 @@ export function CommandPalette() {
                   onMouseMove={() => setActive(index)}
                   onClick={() => go(row.href)}
                 >
-                  <span className="admin__palette-badge">{row.badge}</span>
-                  <span className="admin__palette-label">{row.label}</span>
-                  <span className="admin__palette-hint">{row.hint}</span>
+                  <span className="admin__palette-badge">{t(row.badge)}</span>
+                  <span className="admin__palette-label">{row.key.startsWith('command:') ? t(row.label) : row.label}</span>
+                  <span className="admin__palette-hint">{row.key.startsWith('command:') ? t(row.hint) : row.hint}</span>
                 </button>
               </li>
             ))}

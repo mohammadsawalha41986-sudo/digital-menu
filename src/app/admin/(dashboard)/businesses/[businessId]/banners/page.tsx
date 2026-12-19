@@ -1,3 +1,5 @@
+
+import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
@@ -25,7 +27,7 @@ export default async function BannersPage({ params }: { params: Promise<{ busine
   return (
     <>
       <header className="admin__header">
-        <h1 className="admin__title">البنرات الإعلانية · Banners</h1>
+        <h1 className="admin__title"><AdminText ar={"البنرات الإعلانية"} en={"Banners"} both={"البنرات الإعلانية · Banners"} /></h1>
       </header>
       <HeroBanners {...editor} readOnly={!roleAtLeast(context.role, 'EDITOR')} />
     </>

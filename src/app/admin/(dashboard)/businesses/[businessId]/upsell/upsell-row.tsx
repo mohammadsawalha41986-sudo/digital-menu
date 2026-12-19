@@ -1,5 +1,7 @@
 'use client';
 
+import { AdminText } from '@/app/admin/locale';
+
 import { startTransition, useActionState } from 'react';
 import type { ActionState } from '@/server/admin/actions';
 
@@ -57,7 +59,7 @@ export function UpsellRow({
               className="admin__select"
               aria-label={`${name} — اقتراح ${index + 1} · suggestion ${index + 1}`}
             >
-              <option value="">— بدون · none —</option>
+              <option value=""><AdminText ar={"— بدون"} en={"none —"} both={"— بدون · none —"} /></option>
               {options.map((option) => (
                 <option key={option.code} value={option.code}>
                   {option.name}
@@ -68,9 +70,7 @@ export function UpsellRow({
         </div>
 
         {automaticLinks && pairsWith.length > 0 ? (
-          <span className="admin__hint upsell__auto-hint" data-auto-link={code}>
-            تلقائي من المنيو · Linked automatically. Save your own picks to replace them.
-          </span>
+          <span className="admin__hint upsell__auto-hint" data-auto-link={code}><AdminText ar={"تلقائي من المنيو"} en={"Linked automatically. Save your own picks to replace them."} both={"تلقائي من المنيو · Linked automatically. Save your own picks to replace them."} /></span>
         ) : null}
 
         {automatic.length > 0 && pairsWith.length === 0 ? (
