@@ -228,7 +228,7 @@ export function profileToSabah(profile: PublicProfile): {
           ].slice(0, 6),
     heroIntervalMs: Math.min(15, Math.max(3, profile.heroIntervalSec ?? 6)) * 1000,
     offersSort: profile.offersSort ?? 'PERCENT',
-    offersRefreshAt: [profile.offersRefreshAt, profile.heroRefreshAt]
+    offersRefreshAt: [profile.offersRefreshAt, profile.heroRefreshAt, ...profile.offers.map(offer => offer.endsAt ? new Date(offer.endsAt).toISOString() : null)]
       .filter((boundary): boundary is string => Boolean(boundary)).sort()[0] ?? null,
   };
 }
@@ -337,6 +337,8 @@ function menuOffers(offers: PublicOffer[], toAmount: (minor: number | null) => n
     .sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured))
     .map((offer) => ({
       key: offer.key,
+      placement: offer.placement,
+      endsAt: offer.endsAt ? new Date(offer.endsAt).toISOString() : undefined,
       titleAr: offer.titleAr,
       titleEn: offer.titleEn ?? offer.titleAr,
       descriptionAr: offer.descriptionAr ?? '',

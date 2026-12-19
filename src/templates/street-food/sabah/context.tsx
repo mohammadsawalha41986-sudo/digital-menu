@@ -11,6 +11,8 @@ import type { MenuCategory, MenuItem, RestaurantInfo } from './data/menuData';
 /** A restaurant offer, as the menu shows it in its offers strip. */
 export interface MenuOffer {
   key: string;
+  placement?: 'HERO' | 'FEATURED' | 'BANNER' | 'SECTION';
+  endsAt?: string;
   titleAr: string;
   titleEn: string;
   descriptionAr: string;

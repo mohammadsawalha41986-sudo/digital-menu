@@ -60,7 +60,8 @@ async function StreetFoodWithQr({ profile, locale, preview }: { profile: PublicP
       categoryPage={profile.storefrontCategory}
       itemPage={profile.storefrontItem}
       offers={offers}
-      sectionOrder={profile.brand.sectionOrder}
+      loyalty={profile.loyalty}
+      sectionOrder={storefrontConfig.pageSectionOrder ?? profile.brand.sectionOrder}
       offersInsideMenu={profile.brand.offersInsideMenu ?? true}
       storefrontConfig={storefrontConfig}
       heroEffect={profile.brand.heroEffect}

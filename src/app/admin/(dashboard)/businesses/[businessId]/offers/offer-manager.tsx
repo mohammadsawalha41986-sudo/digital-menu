@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import { ActionButton, ActionForm, CheckboxField, SelectField, TextArea, TextField } from '../../../components';
 import type { ActionState } from '@/server/admin/actions';
 
@@ -12,7 +14,11 @@ interface OfferRow {
   placement: string;
   startsAt: string | null;
   endsAt: string | null;
-  offerPrice: string | null;
+  offerPrice: string | null; originalPrice: string | null;
+  descriptionAr: string | null; descriptionEn: string | null;
+  ctaLabelAr: string | null; ctaLabelEn: string | null; ctaUrl: string | null;
+  isActive: boolean; isFeatured: boolean; sortOrder: number; timezone: string;
+  startsLocal: string; endsLocal: string; imageMediaId: string | null; discountPercent: number | null;
 }
 
 const STATE_LABEL: Record<string, string> = {
@@ -26,7 +32,7 @@ export function OfferManager({
   businessId,
   publicId,
   currency,
-  offers,
+  offers, media,
   upsertOffer,
   deleteOffer,
 }: {
@@ -34,13 +40,20 @@ export function OfferManager({
   publicId: string;
   currency: string;
   offers: OfferRow[];
+  media: { id: string; label: string; url: string }[];
   upsertOffer: (previous: ActionState, formData: FormData) => Promise<ActionState>;
   deleteOffer: (businessId: string, offerId: string, publicId: string) => Promise<ActionState>;
 }) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const current = offers.find(offer => offer.id === editing);
+  const [imageChoice, setImageChoice] = useState('keep');
+  const selectedImage = media.find(image => image.id === (imageChoice === 'keep' ? current?.imageMediaId : imageChoice));
   return (
     <>
       <section className="admin__panel">
-        <h2 className="admin__panel-title">Current offers</h2>
+        <header className="admin__panel-head"><h2 className="admin__panel-title">العروض الحالية · Current offers</h2>
+          <button type="button" className="admin__button" onClick={() => { setEditing(null); setImageChoice('keep'); document.getElementById('offer-editor')?.scrollIntoView(); }}>إضافة عرض</button>
+        </header>
         {offers.length === 0 ? (
           <p className="admin__empty">No offers yet.</p>
         ) : (
@@ -72,6 +85,8 @@ export function OfferManager({
                     </td>
                     <td className="admin__numeric">{offer.offerPrice ?? '—'}</td>
                     <td>
+                      <button type="button" className="admin__button admin__button--secondary admin__button--small" onClick={() => { setEditing(offer.id); setImageChoice('keep'); document.getElementById('offer-editor')?.scrollIntoView(); }}>تعديل</button>
+                      <a className="admin__button admin__button--secondary admin__button--small" href={`/admin/preview/${businessId}?draft=1&campaign=${encodeURIComponent(offer.key)}`} target="_blank" rel="noopener noreferrer">معاينة العرض</a>
                       <ActionButton
                         action={deleteOffer.bind(null, businessId, offer.id, publicId)}
                         label="Remove"
@@ -87,21 +102,22 @@ export function OfferManager({
         )}
       </section>
 
-      <section className="admin__panel">
-        <h2 className="admin__panel-title">Create or update an offer</h2>
+      <section className="admin__panel" id="offer-editor">
+        <h2 className="admin__panel-title">{current ? "تعديل " + current.titleAr : "إنشاء عرض جديد"} · Create or update an offer</h2>
         <p className="admin__hint">
           Reusing a key updates that offer. Times are read in the timezone below, not the
-          server&rsquo;s.
+          server&rsquo;s. لإعداد عرض جديد قبل تفعيله، احفظه دون تحديد Enabled ثم افتح معاينة العرض.
+          تعديل عرض مفعّل يحفظ محتواه مباشرة، ولا تنشره قبل مراجعة التعديلات.
         </p>
-        <ActionForm action={upsertOffer} submitLabel="Save offer">
+        <ActionForm key={current?.id ?? "new"} action={upsertOffer} submitLabel="Save offer · حفظ العرض" keepValues>
           <div className="admin__grid">
-            <TextField name="key" label="Key" hint="e.g. ramadan-set" required />
-            <TextField name="titleAr" label="Title (Arabic)" dir="rtl" required />
-            <TextField name="titleEn" label="Title (English)" />
+            {current ? <label className="admin__field">المعرف <input type="hidden" name="key" value={current.key} /><code>{current.key}</code></label> : <TextField name="key" label="Key" hint="e.g. ramadan-set" required />}
+            <TextField name="titleAr" label="Title (Arabic)" dir="rtl" defaultValue={current?.titleAr ?? ""} required />
+            <TextField name="titleEn" label="Title (English)" defaultValue={current?.titleEn ?? ""} />
             <SelectField
               name="placement"
               label="Placement"
-              defaultValue="FEATURED"
+              defaultValue={current?.placement ?? "FEATURED"}
               options={[
                 { value: 'HERO', label: 'Hero' },
                 { value: 'FEATURED', label: 'Featured' },
@@ -112,28 +128,39 @@ export function OfferManager({
           </div>
 
           <div className="admin__grid">
-            <TextArea name="descriptionAr" label="Description (Arabic)" dir="rtl" />
-            <TextArea name="descriptionEn" label="Description (English)" />
+            <TextArea name="descriptionAr" label="Description (Arabic)" dir="rtl" defaultValue={current?.descriptionAr ?? ""} />
+            <TextArea name="descriptionEn" label="Description (English)" defaultValue={current?.descriptionEn ?? ""} />
+          </div>
+
+          <div className="noriva-studio__promotions" dir="rtl">
+            <label className="admin__field">صورة العرض من مكتبة المطعم
+              <select className="admin__select" name="imageMediaId" value={imageChoice} onChange={e=>setImageChoice(e.target.value)}>
+                <option value="keep">الإبقاء على الصورة الحالية</option><option value="remove">بدون صورة</option>
+                {media.map(image=><option key={image.id} value={image.id}>{image.label}</option>)}
+              </select>
+            </label>
+            {selectedImage && <img src={selectedImage.url} alt={selectedImage.label} style={{ maxWidth: '24rem', width: '100%', maxHeight: '13rem', objectFit: 'contain' }} />}
+            <a href={'/admin/businesses/' + businessId + '/media'}>إدارة صور المطعم الأصلية</a>
+          </div>
+          <div className="admin__grid">
+            <TextField name="originalPrice" defaultValue={current?.originalPrice ?? ""} label={`Original price (${currency})`} />
+            <TextField name="offerPrice" defaultValue={current?.offerPrice ?? ""} label={`Offer price (${currency})`} />
+            <TextField name="discountPercent" type="number" defaultValue={current?.discountPercent == null ? "" : String(current.discountPercent)} label="نسبة الخصم الاختيارية (%)" />
+            <TextField name="ctaLabelAr" defaultValue={current?.ctaLabelAr ?? ""} label="CTA label (Arabic)" dir="rtl" />
+            <TextField name="ctaLabelEn" defaultValue={current?.ctaLabelEn ?? ""} label="CTA label (English)" />
+            <TextField name="ctaUrl" defaultValue={current?.ctaUrl ?? ""} label="CTA link" />
           </div>
 
           <div className="admin__grid">
-            <TextField name="originalPrice" label={`Original price (${currency})`} />
-            <TextField name="offerPrice" label={`Offer price (${currency})`} />
-            <TextField name="ctaLabelAr" label="CTA label (Arabic)" dir="rtl" />
-            <TextField name="ctaLabelEn" label="CTA label (English)" />
-            <TextField name="ctaUrl" label="CTA link" />
+            <TextField name="startsAt" label="Starts" type="datetime-local" defaultValue={current?.startsLocal ?? ""} />
+            <TextField name="endsAt" label="Ends" type="datetime-local" defaultValue={current?.endsLocal ?? ""} />
+            <TextField name="timezone" label="Timezone" defaultValue={current?.timezone ?? "Asia/Riyadh"} />
+            <TextField name="sortOrder" label="Sort order" defaultValue={String(current?.sortOrder ?? 0)} />
           </div>
 
           <div className="admin__grid">
-            <TextField name="startsAt" label="Starts" type="datetime-local" />
-            <TextField name="endsAt" label="Ends" type="datetime-local" />
-            <TextField name="timezone" label="Timezone" defaultValue="Asia/Riyadh" />
-            <TextField name="sortOrder" label="Sort order" defaultValue="0" />
-          </div>
-
-          <div className="admin__grid">
-            <CheckboxField name="isActive" label="Enabled" defaultChecked />
-            <CheckboxField name="isFeatured" label="Feature this offer" />
+            <CheckboxField name="isActive" label="Enabled · تفعيل العرض للعملاء" defaultChecked={current?.isActive ?? false} />
+            <CheckboxField name="isFeatured" label="Feature this offer" defaultChecked={current?.isFeatured ?? false} />
           </div>
         </ActionForm>
       </section>

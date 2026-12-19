@@ -8,7 +8,7 @@ import {
   restoreBrandThemeVersion,
   saveVisualStudioDraft,
 } from '@/server/admin/visual-studio';
-import { getPublicProfile } from '@/server/profile/repository';
+import { getPublicProfile, getProfileForPreview } from '@/server/profile/repository';
 import { readStorefrontConfig } from '@/templates/street-food/sabah/storefront-config';
 import { saveBranchChannelConfig } from '@/server/channels/platforms';
 import { generatePublicId } from '@/lib/public-id';
@@ -84,15 +84,30 @@ describe('NORIVA V5 Visual Studio — Draft, Publish, Version History, Rollback 
     if (userIds.length > 0) await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   });
 
+  it('simulates a disabled campaign only in the staff preview, never in the public profile', async () => {
+    await prisma.offer.create({ data: { businessId: bizAId!, key: 'preview-only', titleAr: 'مسودة عرض', isActive: false, endsAt: new Date(0) } });
+    expect((await getPublicProfile(bizAPublicId))?.offers).toHaveLength(0);
+    expect((await getProfileForPreview(bizAId!))?.offers).toHaveLength(0);
+    expect((await getProfileForPreview(bizAId!, { campaignKey: 'preview-only' }))?.offers.map(o => o.key)).toEqual(['preview-only']);
+    expect((await getProfileForPreview(bizBId!, { campaignKey: 'preview-only' }))?.offers).toHaveLength(0);
+  });
+
   it('keeps unpublished drafts invisible on the public menu until published, then supports instant rollback and enforces tenant isolation', async () => {
     const targetBizId = bizAId!;
     // 1. Save a draft with cloud-kitchen-express preset
     await saveVisualStudioDraft(ownerA, targetBizId, { presetKey: 'cloud-kitchen-express' });
 
+    await saveVisualStudioDraft(ownerA, targetBizId, {
+      storefrontConfig: { ...readStorefrontConfig(null), themePreset: 'cloud-kitchen-express',
+        cloudKitchenMode: true, offerPopupEnabled: true, popupOfferKey: 'family', promotionBannersEnabled: true,
+        promotionBannerAfter: { family: 'mains' } },
+    });
     const wsAfterDraft = await getVisualStudioWorkspace(ownerA, targetBizId);
     expect(wsAfterDraft.hasDraft).toBe(true);
     expect(wsAfterDraft.draft?.storefrontConfig.themePreset).toBe('cloud-kitchen-express');
     expect(wsAfterDraft.live.storefrontConfig.themePreset).toBe('classic');
+    expect(wsAfterDraft.draft?.storefrontConfig.offerPopupEnabled).toBe(true);
+    expect(wsAfterDraft.live.storefrontConfig.offerPopupEnabled).toBe(false);
 
     // Public profile MUST still be untouched ('classic') while only saved as draft!
     const publicBeforePublish = await getPublicProfile(bizAPublicId);
@@ -106,6 +121,8 @@ describe('NORIVA V5 Visual Studio — Draft, Publish, Version History, Rollback 
     const liveCfg = readStorefrontConfig(publicAfterPublish?.brand.storefrontConfig);
     expect(liveCfg.themePreset).toBe('cloud-kitchen-express');
     expect(liveCfg.cloudKitchenMode).toBe(true);
+    expect(liveCfg.offerPopupEnabled).toBe(true);
+    expect(liveCfg.promotionBannerAfter).toEqual({ family: 'mains' });
 
     // 3. Configure a real HungerStation link -> exposed on PublicProfile via tracked /go URL only
     const chForm = new FormData();
@@ -135,5 +152,6 @@ describe('NORIVA V5 Visual Studio — Draft, Publish, Version History, Rollback 
 
     const publicAfterRestore = await getPublicProfile(bizAPublicId);
     expect(readStorefrontConfig(publicAfterRestore?.brand.storefrontConfig).themePreset).toBe('classic');
+    expect(readStorefrontConfig(publicAfterRestore?.brand.storefrontConfig).offerPopupEnabled).toBe(false);
   });
 });

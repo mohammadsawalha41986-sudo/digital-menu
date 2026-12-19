@@ -19,10 +19,17 @@ export default async function LoyaltyPage({ params }: { params: Promise<{ busine
 
   return (
     <>
-      <h1 className="admin__title">الولاء · Loyalty</h1>
+      <header className="admin__header"><div><h1 className="admin__title">الولاء · Loyalty</h1><p className="admin__subtitle">إدارة المكافآت والرصد الداخلي للنقاط</p></div><a className="admin__button admin__button--secondary" href={`/admin/businesses/${businessId}/compare`}>معاينة المنيو</a></header>
+      <section className="admin__cards" aria-label="Loyalty summary">
+        <div className="admin__card"><span className="admin__metric">{program?.enabled ? 'مفعّل' : 'غير مفعّل'}</span><span className="admin__metric-label">حالة البرنامج</span></div>
+        <div className="admin__card"><span className="admin__metric">{customers.length}</span><span className="admin__metric-label">حسابات نقاط (آخر 100)</span></div>
+        <div className="admin__card"><span className="admin__metric">{eligible.length}</span><span className="admin__metric-label">مؤهلون للمكافأة</span></div>
+        <div className="admin__card"><span className="admin__metric">{entries.length}</span><span className="admin__metric-label">آخر حركات النقاط</span></div>
+      </section>
       <section className="admin__panel" aria-labelledby="loyalty-settings">
         <h2 id="loyalty-settings">برنامج النقاط · Points programme</h2>
         <p>يكتسب العميل النقاط عند اكتمال طلب مرتبط برقم جوال. · Points are earned when an order linked to a phone number is completed.</p>
+        <p className="admin__hint">إعدادات البرنامج لا تُغيّر الأرصدة القديمة. تُحفظ مباشرة عند الضغط على حفظ؛ منح النقاط عند اكتمال الطلبات التي تدعم المراحل التشغيلية.</p>
         <ActionForm action={saveLoyaltyAction.bind(null, businessId)} submitLabel="Save loyalty settings" keepValues>
           <label><input type="checkbox" name="enabled" defaultChecked={program?.enabled ?? false} /> تفعيل البرنامج · Enable programme</label>
           <label className="admin__field">الإنفاق لكل دفعة نقاط · Spend per points step ({currency})

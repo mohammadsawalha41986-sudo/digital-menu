@@ -24,6 +24,8 @@ export interface OfferInput {
   titleEn?: string | null;
   descriptionAr?: string | null;
   descriptionEn?: string | null;
+  /** Undefined preserves the existing image; null explicitly clears it. */
+  imageMediaId?: string | null;
   originalPrice?: string | null;
   offerPrice?: string | null;
   discountPercent?: number | null;
@@ -52,6 +54,13 @@ export async function upsertOffer(
   });
 
   assertValidWindow(input.startsAt ?? null, input.endsAt ?? null);
+  if (input.imageMediaId) {
+    const image = await prisma.media.findFirst({
+      where: { id: input.imageMediaId, businessId: context.businessId, contentType: { startsWith: 'image/' } },
+      select: { id: true },
+    });
+    if (!image) throw new TenantAccessError('Offer image not found');
+  }
 
   const originalPriceMinor = readPrice(input.originalPrice, business.currency, 'original price');
   const offerPriceMinor = readPrice(input.offerPrice, business.currency, 'offer price');
@@ -65,6 +74,7 @@ export async function upsertOffer(
   }
 
   const data = {
+    ...(input.imageMediaId !== undefined ? { imageMediaId: input.imageMediaId } : {}),
     titleAr: input.titleAr,
     titleEn: input.titleEn ?? null,
     descriptionAr: input.descriptionAr ?? null,

@@ -66,6 +66,7 @@ export default async function BusinessPage({
       hint: 'Logo, colours, fonts and how photos are shown.',
       links: [
         { href: `${base}/design`, label: 'الشعار والألوان والخطوط', sub: `Design — ${variant.label}`, primary: true },
+        { href: `${base}/banners`, label: 'البنرات والإعلانات', sub: 'Hero banners and creative assets' },
         { href: `${base}/sections`, label: 'شكل الأقسام', sub: 'Section layouts: each section its own look' },
       ],
     },
@@ -105,7 +106,10 @@ export default async function BusinessPage({
       ? [{ href: `${base}/channel-pricing`, label: 'تسعير قنوات البيع', sub: 'Channel settlement calculator' }]
       : []),
     { href: `${base}/menus`, label: `Menus (${business.menus.length})`, sub: 'Several menus, versions' },
-    { href: `${base}/offers`, label: 'Offers', sub: 'Not shown on the menu design yet' },
+    { href: `${base}/offers`, label: 'العروض والحملات', sub: 'Campaigns, pop-up and banner content' },
+    { href: `${base}/orders`, label: 'الطلبات', sub: 'Order management' },
+    { href: `${base}/customers`, label: 'العملاء', sub: 'Customer workspace' },
+    ...(isFoodBusinessType(business.type) ? [{ href: `${base}/loyalty`, label: 'برنامج الولاء', sub: 'Points and rewards' }] : []),
     { href: `${base}/quick`, label: 'Service mode', sub: 'Mark dishes sold out fast' },
     { href: `${base}/review`, label: 'Client review', sub: 'Share a draft for approval' },
     { href: `${base}/health`, label: 'Profile health', sub: 'What is missing' },

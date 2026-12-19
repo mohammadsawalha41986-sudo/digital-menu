@@ -93,6 +93,23 @@ describe.skipIf(!databaseReachable)('offers on the public profile', () => {
     expect(offer?.currency).toBe('SAR');
   });
 
+  it('accepts only image assets owned by this restaurant and preserves the image on ordinary edits', async () => {
+    const image = await prisma.media.create({ data: { businessId, storageKey: 'offers-test-local', contentType: 'image/png', sizeBytes: 1 } });
+    const foreign = await prisma.business.create({ data: { publicId: 'PRM009', slug: 'foreign-offer-image', nameAr: 'آخر', type: 'RESTAURANT' } });
+    try {
+      const otherImage = await prisma.media.create({ data: { businessId: foreign.id, storageKey: 'offers-test-foreign', contentType: 'image/png', sizeBytes: 1 } });
+      await expect(upsertOffer(user, businessId, { ...base, key: 'unsafe-asset', imageMediaId: otherImage.id })).rejects.toBeInstanceOf(TenantAccessError);
+      let result = await upsertOffer(user, businessId, { ...base, key: 'photo-offer', imageMediaId: image.id, isActive: false });
+      expect(result.imageMediaId).toBe(image.id);
+      result = await upsertOffer(user, businessId, { ...base, key: 'photo-offer', isActive: false });
+      expect(result.imageMediaId).toBe(image.id);
+      result = await upsertOffer(user, businessId, { ...base, key: 'photo-offer', imageMediaId: null, isActive: false });
+      expect(result.imageMediaId).toBeNull();
+    } finally {
+      await prisma.business.delete({ where: { id: foreign.id } });
+    }
+  });
+
   it('never serves an expired offer', async () => {
     await upsertOffer(user, businessId, {
       ...base,

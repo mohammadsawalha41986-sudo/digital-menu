@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/server/auth/current-user';
 import { invalidateProfile } from '@/server/profile/cache';
 import { TenantAccessError } from '@/server/tenancy/context';
-import { STOREFRONT_CONTROLS } from '@/templates/street-food/sabah/storefront-config';
+import { STOREFRONT_CONTROLS, readPromotionBannerAfter, readPromotionBannerSlots, readPageSectionOrder } from '@/templates/street-food/sabah/storefront-config';
 import type { ActionState } from './actions';
 import {
   discardVisualStudioDraft,
@@ -49,6 +49,22 @@ export async function saveVisualStudioDraftAction(
     const cardStyle = String(formData.get('cardStyle') ?? 'elevated').trim();
     const buttonStyle = String(formData.get('buttonStyle') ?? 'pill').trim();
 
+    const promotionFields = formData.has('promotionSettings') ? {
+      offerPopupEnabled: formData.get('offerPopupEnabled') === 'on',
+      promotionBannersEnabled: formData.get('promotionBannersEnabled') === 'on',
+      popupOfferKey: String(formData.get('popupOfferKey') ?? '') || null,
+      pageSectionOrder: readPageSectionOrder(formData.getAll('pageSectionOrder')),
+      promotionBannerSlots: readPromotionBannerSlots(Object.fromEntries(
+        formData.getAll('promotionSlotOffer').filter((key): key is string => typeof key === 'string').map(key => [
+          key, formData.getAll('promotionSlot:' + key),
+        ]),
+      )),
+      promotionBannerAfter: readPromotionBannerAfter(Object.fromEntries(
+        [...formData.entries()]
+          .filter(([key, value]) => key.startsWith('promotionAfter:') && typeof value === 'string' && value !== '')
+          .map(([key, value]) => [key.slice('promotionAfter:'.length), value]),
+      )),
+    } : {};
     await saveVisualStudioDraft(user, businessId, {
       colorPrimary: String(formData.get('colorPrimary') ?? '').trim() || undefined,
       colorAccent: String(formData.get('colorAccent') ?? '').trim() || undefined,
@@ -58,6 +74,7 @@ export async function saveVisualStudioDraftAction(
       variantKey: (String(formData.get('variantKey') ?? 'a').trim() as 'a' | 'b' | 'c'),
       storefrontConfig: {
         ...booleans,
+        ...promotionFields,
         themePreset,
         categoryStyle,
         cardStyle,
