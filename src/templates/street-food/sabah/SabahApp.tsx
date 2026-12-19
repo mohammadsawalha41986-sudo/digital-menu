@@ -609,6 +609,7 @@ export default function App({
           lang={lang} 
           effect={heroEffect}
           intervalMs={heroIntervalMs}
+          bannerLayout={storefrontConfig.heroBannerLayout}
           onOpenCalories={() => setIsCaloriesOpen(true)}
           onSelectFeaturedItem={(item) => openDish(item)}
         />

@@ -29,6 +29,7 @@ export default async function BannersPage({ params }: { params: Promise<{ busine
       <header className="admin__header">
         <h1 className="admin__title"><AdminText ar={"البنرات الإعلانية"} en={"Banners"} both={"البنرات الإعلانية · Banners"} /></h1>
       </header>
+      {roleAtLeast(context.role, 'MANAGER') ? <p><a className="admin__button admin__button--secondary" href={`/admin/businesses/${businessId}/design#responsive-banner-settings`}><AdminText ar="إعدادات ملاءمة الصورة لجميع الأجهزة" en="Responsive banner settings" /></a></p> : null}
       <HeroBanners {...editor} readOnly={!roleAtLeast(context.role, 'EDITOR')} />
     </>
   );

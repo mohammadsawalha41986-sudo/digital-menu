@@ -21,6 +21,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useSabah } from '../context';
 import type { MenuItem } from '../data/menuData';
 import type { Language } from '../types';
+import { bannerAspect, DEFAULT_HERO_BANNER_LAYOUT, isAdaptiveBanner, type HeroBannerLayout } from '../hero-banner-layout';
 
 /** How hero slides move, chosen on the Design page. */
 export type HeroEffect = 'slide' | 'fade' | 'zoom' | 'pan' | 'flip' | 'story';
@@ -30,6 +31,7 @@ interface HeroSectionProps {
   effect?: string;
   /** Milliseconds each slide stays, as the restaurant chose. */
   intervalMs?: number;
+  bannerLayout?: HeroBannerLayout;
   onOpenCalories: () => void;
   onSelectFeaturedItem: (item: MenuItem) => void;
 }
@@ -39,6 +41,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   lang, 
   effect: requestedEffect = 'slide',
   intervalMs,
+  bannerLayout = DEFAULT_HERO_BANNER_LAYOUT,
   onOpenCalories,
   onSelectFeaturedItem 
 }) => {
@@ -61,6 +64,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     return () => clearInterval(timer);
   }, [slideCount, interval, currentSlide]);
 
+  const [measured, setMeasured] = useState<{ image: string; aspect: number } | null>(null);
   const slideIndex = currentSlide;
   const slide = FULL_WIDTH_SLIDES[slideIndex] ?? FULL_WIDTH_SLIDES[0]!;
 
@@ -78,6 +82,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   // Keep the whole poster visible and put menu controls outside it.
   const artwork = slide.id.startsWith('banner:') && !!slide.image &&
     ![slide.headlineAr, slide.headlineEn, slide.subtitleAr, slide.subtitleEn, slide.tagAr, slide.tagEn].some((text) => text.trim());
+  const adaptive = isAdaptiveBanner(bannerLayout, slide);
+  const playbackEffect = adaptive ? 'fade' : effect;
+  const ratio = bannerAspect(slide.aspect ?? (measured?.image === slide.image ? measured.aspect : undefined));
   const slideLabel = (entry: typeof slide, index: number) =>
     (isAr ? entry.headlineAr : entry.headlineEn) || (isAr ? `إعلان ${index + 1}` : `Promotion ${index + 1}`);
 
@@ -129,7 +136,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       center: { opacity: 1, scale: 1, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] as const } },
       exit: { opacity: 0, transition: { duration: 0.4 } },
     },
-  }[effect];
+  }[playbackEffect];
 
   return (
     <section id="hero" className="relative w-full overflow-hidden bg-black select-none border-b border-emerald-950">
@@ -137,13 +144,20 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       {/* 1. Full-Width Panoramic Motion Banner (Edge-to-Edge 100vw) */}
       <div
         className="relative w-full sm:h-[clamp(400px,62svh,600px)] lg:h-[clamp(440px,64svh,640px)] overflow-hidden bg-[var(--sf-ink-070c08)]"
-        data-hero-effect={effect}
-        data-hero-artwork={artwork ? '' : undefined}
+        data-hero-effect={playbackEffect}
+        data-hero-artwork={artwork || adaptive ? '' : undefined}
+        data-hero-adaptive={adaptive ? '' : undefined}
         data-hero-without-media={FULL_WIDTH_SLIDES.every((entry) => !entry.image) ? '' : undefined}
         // The phone photo takes the shape of the first banner's photo, kept
         // between a tall and a wide frame, so no band of empty colour shows.
         style={{
-          ...(effect === 'flip' ? { perspective: '1400px' } : {}),
+          ...(playbackEffect === 'flip' ? { perspective: '1400px' } : {}),
+          ...(adaptive ? {
+            '--sf-adaptive-ratio': String(ratio),
+            '--sf-adaptive-mobile': `${bannerLayout.mobileMaxHeight}px`,
+            '--sf-adaptive-tablet': `${bannerLayout.tabletMaxHeight}px`,
+            '--sf-adaptive-desktop': `${bannerLayout.desktopMaxHeight}px`,
+          } : {}),
           ...(artwork && slide.aspect
             ? { '--sf-hero-ratio': String(Math.min(2.1, Math.max(0.65, slide.aspect))) }
             : FULL_WIDTH_SLIDES[0]?.aspect
@@ -152,7 +166,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         } as React.CSSProperties}
       >
         {/* Story bars: one per slide, the current one filling as it plays. */}
-        {effect === 'story' && slideCount > 1 ? (
+        {playbackEffect === 'story' && slideCount > 1 ? (
           <div className="absolute top-3 inset-x-4 z-30 flex gap-1.5" aria-hidden="true">
             {FULL_WIDTH_SLIDES.map((entry, index) => (
               <span key={entry.id || index} className="h-1 flex-1 rounded-full bg-white/30 overflow-hidden">
@@ -180,7 +194,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             className="sf-hero-photo absolute inset-x-0 top-0 sm:inset-0 w-full sm:h-full"
             // Swipe between slides with a finger; the next slide follows the
             // reading direction (leftwards in Arabic).
-            drag={slideCount > 1 ? 'x' : false}
+            drag={!adaptive && slideCount > 1 ? 'x' : false}
+            onPanEnd={adaptive && slideCount > 1 ? (_event, info) => {
+              if (Math.abs(info.offset.x) >= 60 && Math.abs(info.offset.x) > Math.abs(info.offset.y)) {
+                paginate((isAr ? info.offset.x > 0 : info.offset.x < 0) ? 1 : -1);
+              }
+            } : undefined}
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.25}
             onDragEnd={(_event, info) => {
@@ -194,6 +213,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               src={slide.image}
               srcSet={slide.imageSrcSet}
               sizes="100vw"
+              onLoad={adaptive && !slide.aspect ? (event) => {
+                const { naturalWidth, naturalHeight } = event.currentTarget;
+                if (naturalWidth && naturalHeight) setMeasured({ image: slide.image, aspect: naturalWidth / naturalHeight });
+              } : undefined}
               // One photo, two crops: the phone one below `sm`, the wide one above.
               style={
                 {
@@ -203,7 +226,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               }
               alt={slideLabel(slide, slideIndex)}
               className={`sf-hero-img w-full h-full object-cover ${
-                artwork ? '' : effect === 'zoom' || effect === 'story' ? 'sf-kb-zoom' : effect === 'pan' ? 'sf-kb-pan' : ''
+                artwork || adaptive ? '' : effect === 'zoom' || effect === 'story' ? 'sf-kb-zoom' : effect === 'pan' ? 'sf-kb-pan' : ''
               }`}
               referrerPolicy="no-referrer"
             /> : <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-stone-950 to-black" />}

@@ -310,6 +310,24 @@ export function NorivaVisualStudio({
           <a className="admin__button admin__button--secondary" href={'/admin/businesses/' + businessId + '/offers'}><AdminLabel value={"إدارة محتوى العروض"} /></a>
         </fieldset>
 
+        <fieldset className="admin__panel" id="responsive-banner-settings">
+          <legend><AdminText ar="عرض البانر المتجاوب" en="Responsive banner display" both="عرض البانر المتجاوب · Responsive banners" /></legend>
+          <input type="hidden" name="heroBannerLayoutSettings" value="1" />
+          <p className="admin__hint"><AdminText ar="ارفع صورة واحدة. الوضع التلقائي يحافظ على كامل الصورة دون قص أو تمديد، ويضع النصوص والأزرار أسفلها. حدود الارتفاع تقلل المساحات الكبيرة على الشاشات القصيرة." en="Upload one image. Auto fits the complete image without cropping or stretching and places captions and actions below. Height limits keep short screens compact." /></p>
+          <div className="admin__grid">
+            <label className="admin__field"><AdminText ar="طريقة العرض" en="Display mode" />
+              <select className="admin__select" name="heroBannerMode" defaultValue={working.storefrontConfig.heroBannerLayout.mode}>
+                <option value="auto">تلقائي دون قص · Auto fit</option>
+                <option value="legacy">طريقة العرض السابقة · Previous layout</option>
+              </select>
+            </label>
+            {([['mobileMaxHeight','heroBannerMobileHeight','أقصى ارتفاع للجوال','Mobile max height'],['tabletMaxHeight','heroBannerTabletHeight','أقصى ارتفاع للتابلت','Tablet max height'],['desktopMaxHeight','heroBannerDesktopHeight','أقصى ارتفاع للكمبيوتر','Desktop max height']] as const).map(([key,name,ar,en]) =>
+              <label key={key} className="admin__field"><AdminText ar={ar + ' (px)'} en={en + ' (px)'} />
+                <input className="admin__input" type="number" name={name} min={160} max={800} step={1} required defaultValue={working.storefrontConfig.heroBannerLayout[key]} />
+              </label>)}
+          </div>
+          <a className="admin__button admin__button--secondary" href={'/admin/businesses/' + businessId + '/banners'}><AdminText ar="رفع وإدارة صور البانر" en="Upload and manage banners" /></a>
+        </fieldset>
         <CategoryNavigationFields config={working.storefrontConfig.categoryNavigation} />
         <div className="admin__grid">
           <label className="admin__field">
