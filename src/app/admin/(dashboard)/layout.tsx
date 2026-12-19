@@ -22,9 +22,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
 
   const selection = await getWorkspaceSelection(user);
   return (
-    <div className="admin__shell">
+    <div className="admin__shell noriva-hq-shell">
       <aside className="admin__sidebar">
-        <span className="admin__brand">Digital Profile OS</span>
+        <span className="admin__brand">NORIVA HQ</span>
         <CommandPalette />
         <AdminNav isSuperAdmin={user.role === 'SUPER_ADMIN'} />
         <form action={signOutAction} className="admin__actions">

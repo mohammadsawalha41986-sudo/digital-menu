@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { getCurrentUser } from '@/server/auth/current-user';
 import { requireTenantContext, TenantAccessError } from '@/server/tenancy/context';
-import { getProfileForPreview } from '@/server/profile/repository';
+import { getProfileForPreview, getPublicProfile } from '@/server/profile/repository';
 import { renderProfile, type SearchParams } from '@/server/profile/render';
 import { withPreviewTheme, withPreviewStorefront } from '@/server/profile/preview-theme';
 import { prisma } from '@/server/db/client';
@@ -39,7 +39,16 @@ export default async function BuilderPreviewPage({
   const branchKey = typeof resolved.branch === 'string' ? resolved.branch : null;
   const menuKey = typeof resolved.menu === 'string' ? resolved.menu : null;
 
-  const profile = await getProfileForPreview(context.businessId, { branchKey, menuKey });
+  if (resolved.published === '1') {
+    const business = await prisma.business.findUnique({ where: { id: context.businessId }, select: { publicId: true } });
+    const current = business && await getPublicProfile(business.publicId, { branchKey, menuKey });
+    if (!current) notFound();
+    return renderProfile(current, { lang: resolved.lang }, { preview: true });
+  }
+
+  const campaignKey = typeof resolved.campaign === 'string' && /^[a-zA-Z0-9_-]{1,96}$/.test(resolved.campaign)
+    ? resolved.campaign : undefined;
+  const profile = await getProfileForPreview(context.businessId, { branchKey, menuKey, campaignKey });
   if (!profile) notFound();
 
   const template = typeof resolved.template === 'string' ? resolved.template : null;
@@ -130,6 +139,12 @@ export default async function BuilderPreviewPage({
     };
   }
 
+  if (campaignKey && previewProfile.offers.some(offer => offer.key === campaignKey)) {
+    previewProfile = { ...previewProfile, brand: { ...previewProfile.brand, storefrontConfig: {
+      ...readStorefrontConfig(previewProfile.brand.storefrontConfig),
+      offerPopupEnabled: true, popupOfferKey: campaignKey,
+    } } };
+  }
   return renderProfile(
     template || variant
       ? {

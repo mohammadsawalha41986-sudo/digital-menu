@@ -16,6 +16,7 @@ import { STOREFRONT_PRESETS } from '@/templates/street-food/sabah/storefront-pre
 import { StorefrontPreview } from './storefront-preview';
 import { saveStorefrontAction } from '@/server/admin/storefront-actions';
 import { getVisualStudioWorkspace } from '@/server/admin/visual-studio';
+import { listOffersForAdmin } from '@/server/offers/service';
 import { NorivaVisualStudio } from './visual-studio-client';
 
 export const dynamic = 'force-dynamic';
@@ -32,9 +33,10 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
     throw error;
   });
 
-  const [media, studio] = await Promise.all([
+  const [media, studio, offers] = await Promise.all([
     listMedia(user, business.id),
     getVisualStudioWorkspace(user, business.id),
+    listOffersForAdmin(user, business.id),
   ]);
   const logo = media.find((image) => image.id === business.logoMediaId) ?? null;
   const welcome = media.find((image) => image.id === business.welcomeMediaId) ?? null;
@@ -66,10 +68,20 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
             draftUpdatedAt={studio.draftUpdatedAt}
             publishedVersion={studio.publishedVersion}
             versions={studio.versions}
+            promotionOffers={offers.map(({ key, titleAr, state, placement }) => ({ key, titleAr, state, placement }))}
+            promotionCategories={Array.from(new Map(business.menus.flatMap(menu => menu.categories)
+              .filter(cat => cat.isActive && !cat.archivedAt)
+              .map(cat => [cat.key, { key: cat.key, name: cat.nameAr }])).values())}
+            legacySectionOrder={business.brandTheme?.sectionOrder ?? []}
+            previewBranches={business.branches.filter(branch => branch.isActive && !branch.deletedAt)
+              .map(branch => ({ key: branch.key, name: branch.nameAr }))}
           />
         </div>
       ) : null}
 
+      <details open className="admin__panel noriva-legacy-design">
+        <summary>إعدادات التصميم المتقدمة والمباشرة · Advanced live settings</summary>
+        <p className="admin__message">تنبيه: إعدادات هذا القسم تحفظ مباشرة على المنيو المنشور. استخدم استوديو التصميم أعلاه للتعديلات التي تتطلب مسودة ومعاينة.</p>
       <div className="design__layout">
         <div className="design__controls">
           {canEditAsadHomepage ? (
@@ -172,6 +184,7 @@ export default async function DesignPage({ params }: { params: Promise<{ busines
 
         <StorefrontPreview businessId={business.id} initialPreset={storefrontConfig.preset} initialRecommended={storefrontConfig.usePresetLayout} />
       </div>
+      </details>
     </>
   );
 }

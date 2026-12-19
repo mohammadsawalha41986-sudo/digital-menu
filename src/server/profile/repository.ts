@@ -117,18 +117,18 @@ export async function getPublicProfile(
  */
 export async function getProfileForPreview(
   businessId: string,
-  options: GetPublicProfileOptions = {},
+  options: GetPublicProfileOptions & { campaignKey?: string } = {},
 ): Promise<PublicProfile | null> {
   // Unpublished menus are included here and nowhere else: a builder that shows
   // nothing until the first publish is a builder nobody can use. The public
   // path cannot reach this argument.
-  return loadProfile({ id: businessId }, options, { includeUnpublished: true });
+  return loadProfile({ id: businessId }, options, { includeUnpublished: true, campaignKey: options.campaignKey });
 }
 
 async function loadProfile(
   where: { publicId: string; status: 'ACTIVE' } | { id: string },
   options: GetPublicProfileOptions = {},
-  internal: { includeUnpublished?: boolean } = {},
+  internal: { includeUnpublished?: boolean; campaignKey?: string } = {},
 ): Promise<PublicProfile | null> {
   const business = await prisma.business.findFirst({
     where,
@@ -149,6 +149,7 @@ async function loadProfile(
       deliveryLng: true,
       deliveryZones: { orderBy: { maxMeters: 'asc' }, select: { maxMeters: true, feeMinor: true, nameAr: true, nameEn: true } },
       offersSignupEnabled: true,
+      loyaltyProgram: { select: { enabled: true, spendStepMinor: true, pointsPerStep: true, rewardCost: true, rewardName: true, currency: true } },
       offersSort: true,
       autoUpsell: true,
       discountIncludesOptions: true,
@@ -251,7 +252,7 @@ async function loadProfile(
       offers: {
         // Expired and scheduled offers are excluded by the query itself, so a
         // failed job can never leave one on a customer's menu (§42).
-        where: liveOfferWhere(),
+        where: internal.includeUnpublished && internal.campaignKey ? { OR: [liveOfferWhere(), { key: internal.campaignKey }] } : liveOfferWhere(),
         orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }],
         select: {
           key: true,
@@ -466,6 +467,10 @@ async function loadProfile(
     templateKey: business.templateKey,
     variantKey: business.variantKey,
     brand: business.brandTheme ?? DEFAULT_BRAND,
+    ...(business.loyaltyProgram?.enabled ? { loyalty: {
+      spendStepMinor: business.loyaltyProgram.spendStepMinor, pointsPerStep: business.loyaltyProgram.pointsPerStep,
+      rewardCost: business.loyaltyProgram.rewardCost, rewardName: business.loyaltyProgram.rewardName, currency: business.loyaltyProgram.currency,
+    } } : {}),
     showPlatformFooter: business.showPlatformFooter,
     contact: {
       // A branch view prefers the branch's own contact details.
@@ -585,7 +590,7 @@ async function loadProfile(
       ctaUrl: offer.ctaUrl,
       placement: offer.placement,
       isFeatured: offer.isFeatured,
-      endsAt: offer.endsAt,
+      endsAt: internal.includeUnpublished && internal.campaignKey === offer.key ? null : offer.endsAt,
     })),
     downloads: business.publicFiles.flatMap((file): PublicDownload[] => {
       if (file.kind === 'LINK') {
