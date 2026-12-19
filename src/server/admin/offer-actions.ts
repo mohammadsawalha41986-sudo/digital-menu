@@ -1,10 +1,13 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireUser } from '@/server/auth/current-user';
 import { invalidateProfile } from '@/server/profile/cache';
-import { TenantAccessError } from '@/server/tenancy/context';
+import { uploadMedia } from '@/server/media/service';
+import { FileValidationError } from '@/server/files/validation';
+import { TenantAccessError, requireTenantContext } from '@/server/tenancy/context';
 import { ValidationError } from '@/server/admin/business-service';
 import { deleteOffer, upsertOffer } from '@/server/offers/service';
 import { OfferWindowError } from '@/server/offers/scheduling';
@@ -22,7 +25,7 @@ import type { ActionState } from './actions';
  */
 
 const offerSchema = z.object({
-  key: keySchema,
+  key: z.preprocess(value => typeof value === "string" && value.trim() === "" ? "offer-" + randomUUID().slice(0, 12) : value, keySchema),
   imageMediaId: z.string().trim().max(128).optional(),
   titleAr: z.string().trim().min(1).max(200),
   titleEn: z.string().trim().max(200).optional().transform((value) => value || null),
@@ -63,9 +66,15 @@ export async function upsertOfferAction(
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
 
   try {
+    await requireTenantContext(user, businessId, 'EDITOR');
+    const file = formData.get('offerImage');
+    const uploaded = file instanceof File && file.size > 0 ? await uploadMedia(user, businessId, {
+      kind: 'OFFER_IMAGE', altAr: parsed.data.titleAr, altEn: parsed.data.titleEn,
+      upload: { fileName: file.name, declaredContentType: file.type, bytes: new Uint8Array(await file.arrayBuffer()) },
+    }) : null;
     await upsertOffer(user, businessId, {
       ...parsed.data,
-      imageMediaId: parsed.data.imageMediaId === 'remove' ? null
+      imageMediaId: uploaded ? uploaded.id : parsed.data.imageMediaId === 'remove' ? null
         : parsed.data.imageMediaId && parsed.data.imageMediaId !== 'keep' ? parsed.data.imageMediaId : undefined,
       startsAt: parseLocalDateTime(parsed.data.startsAt, parsed.data.timezone),
       endsAt: parseLocalDateTime(parsed.data.endsAt, parsed.data.timezone),
@@ -78,7 +87,7 @@ export async function upsertOfferAction(
 
     return { ok: true, message: 'Offer saved' };
   } catch (error) {
-    if (error instanceof ValidationError || error instanceof OfferWindowError) {
+    if (error instanceof ValidationError || error instanceof OfferWindowError || error instanceof FileValidationError) {
       return { error: error.message };
     }
     if (error instanceof TenantAccessError) return { error: 'Not found or access denied' };

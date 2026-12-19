@@ -1,10 +1,9 @@
 'use client';
 
-import { AdminLabel } from '@/app/admin/locale';
+import { AdminLabel, useAdminLocale } from '@/app/admin/locale';
 
-import { AdminText } from '@/app/admin/locale';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { ActionButton, ActionForm, CheckboxField, SelectField, TextArea, TextField } from '../../../components';
 import type { ActionState } from '@/server/admin/actions';
@@ -33,32 +32,57 @@ const STATE_LABEL: Record<string, string> = {
 };
 
 export function OfferManager({
+  initialKey,
   businessId,
   publicId,
   currency,
-  offers, media,
+  offers, media, dishes,
   upsertOffer,
   deleteOffer,
 }: {
+  initialKey: string;
   businessId: string;
   publicId: string;
   currency: string;
   offers: OfferRow[];
+  dishes: { id: string; nameAr: string; nameEn: string | null; descriptionAr: string | null; descriptionEn: string | null; price: string | null; imageMediaId: string | null; categoryAr: string; categoryEn: string | null }[];
   media: { id: string; label: string; url: string }[];
   upsertOffer: (previous: ActionState, formData: FormData) => Promise<ActionState>;
   deleteOffer: (businessId: string, offerId: string, publicId: string) => Promise<ActionState>;
 }) {
+  const { locale } = useAdminLocale();
+  const tr = (ar: string, en: string) => locale === 'ar' ? ar : locale === 'en' ? en : ar + ' · ' + en;
+  const [tab, setTab] = useState<'daily' | 'campaigns'>('daily');
+  const [dishId, setDishId] = useState('');
+  const [query, setQuery] = useState('');
+  const [newKey, setNewKey] = useState(initialKey);
+  const [fileName, setFileName] = useState('');
+  const [localImage, setLocalImage] = useState<string | null>(null);
+  useEffect(() => () => { if (localImage) URL.revokeObjectURL(localImage); }, [localImage]);
+  const dish = dishes.find(item => item.id === dishId);
   const [editing, setEditing] = useState<string | null>(null);
   const current = offers.find(offer => offer.id === editing);
   const [imageChoice, setImageChoice] = useState('keep');
   const selectedImage = media.find(image => image.id === (imageChoice === 'keep' ? current?.imageMediaId : imageChoice));
+  const daily = offers.filter(offer => offer.placement === 'FEATURED');
+  const campaigns = offers.filter(offer => offer.placement !== 'FEATURED');
+  const visible = tab === 'daily' ? daily : campaigns;
+  const startNew = (next: 'daily' | 'campaigns') => {
+    setTab(next); setEditing(null); setDishId(''); setImageChoice('keep'); setFileName(''); setLocalImage(null);
+    setNewKey((next === 'daily' ? 'daily-' : 'campaign-') + crypto.randomUUID().slice(0, 12));
+  };
   return (
     <>
+      <div className="admin__panel" style={{display:'flex', flexWrap:'wrap', alignItems:'center', gap:12}}>
+        <button type="button" className={'admin__button' + (tab === 'daily' ? '' : ' admin__button--secondary')} aria-pressed={tab === 'daily'} onClick={() => startNew('daily')}>{tr('عروض اليوم', 'Daily offers')} ({daily.length})</button>
+        <button type="button" className={'admin__button' + (tab === 'campaigns' ? '' : ' admin__button--secondary')} aria-pressed={tab === 'campaigns'} onClick={() => startNew('campaigns')}>{tr('البانرات والحملات', 'Banners & campaigns')} ({campaigns.length})</button>
+        <p className="admin__hint">{tr('عروض اليوم وجبات مستقلة بسعر خاص وصورة موحدة. البانرات تبقى في مواضعها الإعلانية.', 'Daily offers are independent meal cards. Banners remain in their advertising placements.')}</p>
+      </div>
       <section className="admin__panel">
-        <header className="admin__panel-head"><h2 className="admin__panel-title"><AdminText ar={"العروض الحالية"} en={"Current offers"} both={"العروض الحالية · Current offers"} /></h2>
-          <button type="button" className="admin__button" onClick={() => { setEditing(null); setImageChoice('keep'); document.getElementById('offer-editor')?.scrollIntoView(); }}><AdminLabel value={"إضافة عرض"} /></button>
+        <header className="admin__panel-head"><h2 className="admin__panel-title">{tab === 'daily' ? tr('إدارة عروض اليوم', 'Manage daily offers') : tr('إدارة البانرات والحملات', 'Manage banners & campaigns')}</h2>
+          <button type="button" className="admin__button" onClick={() => { startNew(tab); document.getElementById('offer-editor')?.scrollIntoView(); }}><AdminLabel value={"إضافة عرض"} /></button>
         </header>
-        {offers.length === 0 ? (
+        {visible.length === 0 ? (
           <p className="admin__empty"><AdminLabel value={"No offers yet."} /></p>
         ) : (
           <div className="admin__table-scroll">
@@ -71,25 +95,25 @@ export function OfferManager({
                   <th scope="col"><AdminLabel value={"Placement"} /></th>
                   <th scope="col"><AdminLabel value={"Window"} /></th>
                   <th scope="col" className="admin__numeric"><AdminLabel value={"Price ("} />{currency})</th>
-                  <th scope="col"><AdminLabel value={"Actions"} /></th>
+                  <th scope="col">{tr("الترتيب","Order")}</th><th scope="col"><AdminLabel value={"Actions"} /></th>
                 </tr>
               </thead>
               <tbody>
-                {offers.map((offer) => (
+                {visible.map((offer) => (
                   <tr key={offer.id} data-offer-admin={offer.key}>
                     <td>
                       <code>{offer.key}</code>
                     </td>
-                    <td>{offer.titleEn ?? offer.titleAr}</td>
-                    <td>{STATE_LABEL[offer.state] ?? offer.state}</td>
-                    <td>{offer.placement}</td>
+                    <td>{media.find(m => m.id === offer.imageMediaId) && <img src={media.find(m => m.id === offer.imageMediaId)!.url} alt="" style={{width:60,height:60,objectFit:"contain",borderRadius:8,verticalAlign:"middle",marginInlineEnd:8}} />}{locale === "en" ? offer.titleEn ?? offer.titleAr : offer.titleAr}</td>
+                    <td>{({live:tr("مفعّل","Live"),scheduled:tr("مجدول","Scheduled"),expired:tr("منتهي","Expired"),disabled:tr("غير مفعّل","Disabled")} as Record<string,string>)[offer.state] ?? STATE_LABEL[offer.state]}</td>
+                    <td>{offer.placement === "FEATURED" ? tr("عرض يومي","Daily offer") : offer.placement === "BANNER" ? tr("بانر","Banner") : offer.placement}</td>
                     <td>
-                      {offer.startsAt?.slice(0, 16).replace('T', ' ') ?? '—'} →{' '}
-                      {offer.endsAt?.slice(0, 16).replace('T', ' ') ?? '—'}
+                      {offer.startsLocal || '—'} →{' '}
+                      {offer.endsLocal || '—'}
                     </td>
-                    <td className="admin__numeric">{offer.offerPrice ?? '—'}</td>
-                    <td>
-                      <button type="button" className="admin__button admin__button--secondary admin__button--small" onClick={() => { setEditing(offer.id); setImageChoice('keep'); document.getElementById('offer-editor')?.scrollIntoView(); }}><AdminLabel value={"تعديل"} /></button>
+                    <td className="admin__numeric">{offer.originalPrice && <s style={{marginInlineEnd:8}}>{offer.originalPrice}</s>}{offer.offerPrice ?? '—'}</td>
+                    <td>{offer.sortOrder}</td><td>
+                      <button type="button" className="admin__button admin__button--secondary admin__button--small" onClick={() => { setEditing(offer.id); setDishId(''); setImageChoice('keep'); setFileName(''); setLocalImage(null); document.getElementById('offer-editor')?.scrollIntoView(); }}><AdminLabel value={"تعديل"} /></button>
                       <a className="admin__button admin__button--secondary admin__button--small" href={`/admin/preview/${businessId}?draft=1&campaign=${encodeURIComponent(offer.key)}`} target="_blank" rel="noopener noreferrer"><AdminLabel value={"معاينة العرض"} /></a>
                       <ActionButton
                         action={deleteOffer.bind(null, businessId, offer.id, publicId)}
@@ -107,20 +131,27 @@ export function OfferManager({
       </section>
 
       <section className="admin__panel" id="offer-editor">
-        <h2 className="admin__panel-title">{current ? "تعديل " + current.titleAr : <AdminLabel value={"إنشاء عرض جديد"} />}<AdminLabel value={" · Create or update an offer"} /></h2>
+        <h2 className="admin__panel-title">{current ? tr("تعديل", "Edit") + " " + current.titleAr : tab === "daily" ? tr("إنشاء عرض يومي","Create daily offer") : tr("إنشاء حملة","Create campaign")}</h2>
         <p className="admin__hint"><AdminLabel value={"Reusing a key updates that offer. Times are read in the timezone below, not the server’s. لإعداد عرض جديد قبل تفعيله، احفظه دون تحديد Enabled ثم افتح معاينة العرض. تعديل عرض مفعّل يحفظ محتواه مباشرة، ولا تنشره قبل مراجعة التعديلات."} /></p>
-        <ActionForm key={current?.id ?? "new"} action={upsertOffer} submitLabel="Save offer · حفظ العرض" keepValues>
+        {!current && tab === 'daily' && <div className="admin__grid" style={{marginBlock:12}}>
+          <label className="admin__field">{tr('البحث عن صنف من المنيو','Find a menu item')}<input className="admin__input" value={query} onChange={e => setQuery(e.target.value)} placeholder={tr('اسم الصنف أو القسم','Item or category name')} /></label>
+          <label className="admin__field">{tr('اختر صنفاً أو أنشئ وجبة خاصة','Select an item or create a custom meal')}<select className="admin__select" value={dishId} onChange={e => { const selected = dishes.find(x=>x.id===e.target.value); if (!newKey) setNewKey('daily-' + crypto.randomUUID().slice(0,12)); setDishId(e.target.value); setImageChoice(selected?.imageMediaId ?? 'keep'); setFileName(''); setLocalImage(null); }}>
+            <option value="">{tr('وجبة خاصة (إدخال يدوي)','Custom meal (manual entry)')}</option>
+            {dishes.filter(x => x.id === dishId || [x.nameAr,x.nameEn,x.categoryAr,x.categoryEn].some(v=>v?.toLowerCase().includes(query.toLowerCase()))).map(x => <option key={x.id} value={x.id}>{locale==='en' ? x.categoryEn ?? x.categoryAr : x.categoryAr} — {locale==='en' ? x.nameEn ?? x.nameAr : x.nameAr} {x.price ?? ''}</option>)}
+          </select></label>
+        </div>}
+        <ActionForm key={current?.id ?? tab + '-' + newKey + '-' + dishId} action={upsertOffer} submitLabel="Save offer · حفظ العرض" keepValues>
           <div className="admin__grid">
-            {current ? <label className="admin__field"><AdminLabel value={"المعرف "} /><input type="hidden" name="key" value={current.key} /><code>{current.key}</code></label> : <TextField name="key" label="Key" hint="e.g. ramadan-set" required />}
-            <TextField name="titleAr" label="Title (Arabic)" dir="rtl" defaultValue={current?.titleAr ?? ""} required />
-            <TextField name="titleEn" label="Title (English)" defaultValue={current?.titleEn ?? ""} />
+            {current ? <label className="admin__field"><AdminLabel value={"المعرف "} /><input type="hidden" name="key" value={current.key} /><code>{current.key}</code></label> : <TextField name="key" label="Key" hint={tr("معرّف داخلي فريد (يمكن تركه فارغاً)","Unique internal identifier (optional)")} defaultValue={newKey} />}
+            <TextField name="titleAr" label="Title (Arabic)" dir="rtl" defaultValue={current?.titleAr ?? dish?.nameAr ?? ""} required />
+            <TextField name="titleEn" label="Title (English)" defaultValue={current?.titleEn ?? dish?.nameEn ?? ""} />
             <SelectField
               name="placement"
               label="Placement"
-              defaultValue={current?.placement ?? "FEATURED"}
+              defaultValue={current?.placement ?? (tab === "daily" ? "FEATURED" : "BANNER")}
               options={[
                 { value: 'HERO', label: 'Hero' },
-                { value: 'FEATURED', label: 'Featured' },
+                { value: 'FEATURED', label: tr('عرض يومي', 'Daily offer') },
                 { value: 'BANNER', label: 'Banner' },
                 { value: 'SECTION', label: 'Offers section' },
               ]}
@@ -128,8 +159,8 @@ export function OfferManager({
           </div>
 
           <div className="admin__grid">
-            <TextArea name="descriptionAr" label="Description (Arabic)" dir="rtl" defaultValue={current?.descriptionAr ?? ""} />
-            <TextArea name="descriptionEn" label="Description (English)" defaultValue={current?.descriptionEn ?? ""} />
+            <TextArea name="descriptionAr" label="Description (Arabic)" dir="rtl" defaultValue={current?.descriptionAr ?? dish?.descriptionAr ?? ""} />
+            <TextArea name="descriptionEn" label="Description (English)" defaultValue={current?.descriptionEn ?? dish?.descriptionEn ?? ""} />
           </div>
 
           <div className="noriva-studio__promotions" dir="rtl">
@@ -138,12 +169,15 @@ export function OfferManager({
                 {media.map(image=><option key={image.id} value={image.id}>{image.label}</option>)}
               </select>
             </label>
-            {selectedImage && <img src={selectedImage.url} alt={selectedImage.label} style={{ maxWidth: '24rem', width: '100%', maxHeight: '13rem', objectFit: 'contain' }} />}
+            <label className="admin__field">{tr('رفع صورة من جهازك','Upload an image from your device')}<input type="file" name="offerImage" accept="image/jpeg,image/png,image/webp" className="admin__input" onChange={e => { const file = e.target.files?.[0]; setFileName(file?.name ?? ''); setLocalImage(file ? URL.createObjectURL(file) : null); }} /></label>
+            {fileName && <p className="admin__hint">{tr('سيتم اعتماد الصورة الجديدة عند الحفظ:','New image will be used when saved:')} {fileName}</p>}
+            {localImage && <img src={localImage} alt={tr("معاينة الصورة الجديدة","New image preview")} style={{maxWidth:"24rem",width:"100%",maxHeight:"16rem",objectFit:"contain"}} />}
+            {selectedImage && !fileName && <img src={selectedImage.url} alt={selectedImage.label} style={{ maxWidth: '24rem', width: '100%', maxHeight: '13rem', objectFit: 'contain' }} />}
             <a href={'/admin/businesses/' + businessId + '/media'}><AdminLabel value={"إدارة صور المطعم الأصلية"} /></a>
           </div>
           <div className="admin__grid">
-            <TextField name="originalPrice" defaultValue={current?.originalPrice ?? ""} label={`Original price (${currency})`} />
-            <TextField name="offerPrice" defaultValue={current?.offerPrice ?? ""} label={`Offer price (${currency})`} />
+            <TextField name="originalPrice" defaultValue={current?.originalPrice ?? dish?.price ?? ""} label={tr(`السعر قبل العرض (${currency})`, `Original price (${currency})`)} />
+            <TextField name="offerPrice" defaultValue={current?.offerPrice ?? ""} label={tr(`السعر بعد العرض (${currency})`, `Offer price (${currency})`)} />
             <TextField name="discountPercent" type="number" defaultValue={current?.discountPercent == null ? "" : String(current.discountPercent)} label="نسبة الخصم الاختيارية (%)" />
             <TextField name="ctaLabelAr" defaultValue={current?.ctaLabelAr ?? ""} label="CTA label (Arabic)" dir="rtl" />
             <TextField name="ctaLabelEn" defaultValue={current?.ctaLabelEn ?? ""} label="CTA label (English)" />
@@ -157,6 +191,7 @@ export function OfferManager({
             <TextField name="sortOrder" label="Sort order" defaultValue={String(current?.sortOrder ?? 0)} />
           </div>
 
+          <p className="admin__hint">{tr("هذه الأسعار للحملة فقط، ولا تعدّل سعر الصنف الأصلي. للخصم داخل السلة استخدم خصومات الأصناف.","These campaign prices do not change the menu item price. Use dish discounts for checkout discounts.")}</p>
           <div className="admin__grid">
             <CheckboxField name="isActive" label="Enabled · تفعيل العرض للعملاء" defaultChecked={current?.isActive ?? false} />
             <CheckboxField name="isFeatured" label="Feature this offer" defaultChecked={current?.isFeatured ?? false} />

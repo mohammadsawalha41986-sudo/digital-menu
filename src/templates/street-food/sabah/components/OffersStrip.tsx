@@ -4,6 +4,7 @@ import React from 'react';
 import { Sparkles, MessageCircle } from 'lucide-react';
 import { useSabah } from '../context';
 import { currencyUnit, formatAmount } from '../money';
+import type { MenuOffer } from '../context';
 import type { Language } from '../types';
 
 /**
@@ -12,20 +13,20 @@ import type { Language } from '../types';
  * card leads to the offer's own link, or else to WhatsApp with the offer
  * named, so the restaurant knows which offer was asked for.
  */
-export const OffersStrip: React.FC<{ lang: Language }> = ({ lang }) => {
-  const { offers = [], info } = useSabah();
+export const OffersStrip: React.FC<{ lang: Language; offers: MenuOffer[]; daily?: boolean }> = ({ lang, offers, daily = false }) => {
+  const { info } = useSabah();
   const isAr = lang === 'ar';
 
   if (offers.length === 0) return null;
 
   return (
-    <section className="sf-offers -mx-4 sm:mx-0" aria-label={isAr ? 'العروض' : 'Offers'} data-offers-strip>
+    <section className="sf-offers -mx-4 sm:mx-0" id={daily ? "daily-offers" : undefined} aria-label={daily ? (isAr ? "عروض اليوم" : "Today’s offers") : (isAr ? "الحملات والعروض" : "Promotions")} data-offers-strip>
       <div className="flex items-center gap-2 px-4 sm:px-0 mb-4">
         <Sparkles className="w-5 h-5 text-amber-400" />
-        <h2 className="text-xl sm:text-2xl font-black text-white">{isAr ? 'عروض اليوم' : "Today's offers"}</h2>
+        <h2 className="text-xl sm:text-2xl font-black text-white">{daily ? (isAr ? 'عروض اليوم' : "Today's offers") : (isAr ? 'الحملات والعروض' : 'Promotions')}</h2>
       </div>
 
-      <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory px-4 sm:px-0 pb-2 hide-scrollbar">
+      <div className={daily ? "sf-daily-grid" : "flex gap-4 overflow-x-auto snap-x snap-mandatory px-4 sm:px-0 pb-2 hide-scrollbar"}>
         {offers.map((offer) => {
           const title = isAr ? offer.titleAr : offer.titleEn;
           const description = isAr ? offer.descriptionAr : offer.descriptionEn;
@@ -43,14 +44,14 @@ export const OffersStrip: React.FC<{ lang: Language }> = ({ lang }) => {
             <article
               key={offer.key}
               data-offer={offer.key}
-              className="sf-card snap-start shrink-0 w-[78%] sm:w-[22rem] rounded-2xl overflow-hidden border border-amber-500/40 bg-stone-950/95 shadow-lg flex flex-col"
+              className={daily ? "sf-daily-card sf-card bg-stone-950/95" : "sf-card snap-start shrink-0 w-[78%] sm:w-[22rem] rounded-2xl overflow-hidden border border-amber-500/40 bg-stone-950/95 shadow-lg flex flex-col"}
             >
-              <div className="relative aspect-[16/9] bg-gradient-to-br from-emerald-700 to-amber-500">
+              <div className={daily ? "sf-daily-media" : "relative aspect-[16/9] bg-gradient-to-br from-emerald-700 to-amber-500"}>
                 {offer.image ? (
                   <img
                     src={offer.image}
                     srcSet={offer.imageSrcSet}
-                    sizes="(min-width: 640px) 22rem, 78vw"
+                    sizes={daily ? "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" : "(min-width: 640px) 22rem, 78vw"}
                     alt=""
                     loading="lazy"
                     className="absolute inset-0 w-full h-full object-cover"
@@ -63,11 +64,11 @@ export const OffersStrip: React.FC<{ lang: Language }> = ({ lang }) => {
                 ) : null}
               </div>
 
-              <div className="p-4 flex-1 flex flex-col gap-2">
+              <div className={daily ? "sf-daily-body" : "p-4 flex-1 flex flex-col gap-2"}>
                 <h3 className="text-lg font-black text-white leading-snug">{title}</h3>
                 {description ? <p className="text-sm text-stone-300 line-clamp-2">{description}</p> : null}
 
-                <div className="mt-auto flex items-center justify-between gap-3 pt-2">
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
                   {offer.price !== undefined ? (
                     <span className="flex items-baseline gap-2">
                       <span className="sf-price text-xl font-black text-amber-400 tabular-nums whitespace-nowrap">

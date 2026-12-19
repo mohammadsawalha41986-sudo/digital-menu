@@ -342,7 +342,6 @@ function menuOffers(offers: PublicOffer[], toAmount: (minor: number | null) => n
 
   return offers
     .filter((offer) => !offer.endsAt || new Date(offer.endsAt).getTime() > now)
-    .sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured))
     .map((offer) => ({
       key: offer.key,
       placement: offer.placement,

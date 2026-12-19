@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MenuOffer } from '@/templates/street-food/sabah/context';
-import { activePromotionOffers, choosePopupOffer, promotionPlacements } from '@/templates/street-food/sabah/promotions';
+import { activePromotionOffers, choosePopupOffer, promotionPlacements, dailyCampaigns, sectionCampaigns } from '@/templates/street-food/sabah/promotions';
 import { readStorefrontConfig } from '@/templates/street-food/sabah/storefront-config';
 
 const offer = (key: string, placement: MenuOffer['placement'] = 'BANNER'): MenuOffer =>
@@ -48,5 +48,20 @@ describe('Multiple campaign placements', () => {
     const options={promotionBannerSlots:{a:['after-menu','bottom']}};
     expect(promotionPlacements([offer('a')],[],readStorefrontConfig({...options,promotionBannersEnabled:true})).size).toBe(2);
     expect(promotionPlacements([offer('a')],[],readStorefrontConfig({...options,promotionBannersEnabled:false})).size).toBe(0);
+  });
+});
+
+describe('Daily offer cards', () => {
+  it('preserves configured order, excludes banners and keeps other campaigns separate', () => {
+    const list = [offer('banner'), offer('meal-2','FEATURED'), offer('hero','HERO'), offer('meal-1','FEATURED'), offer('campaign','SECTION')];
+    expect(dailyCampaigns(list).map(o=>o.key)).toEqual(['meal-2','meal-1']);
+    expect(sectionCampaigns(list).map(o=>o.key)).toEqual(['hero','campaign']);
+    expect(dailyCampaigns([offer('banner')])).toEqual([]);
+    expect(sectionCampaigns([offer('banner')])).toEqual([]);
+  });
+  it('does not return expired daily cards', () => {
+    const now = Date.parse('2026-12-20T10:00:00Z');
+    const list = [{...offer('expired','FEATURED'),endsAt:'2026-12-20T10:00:00Z'},offer('current','FEATURED')];
+    expect(dailyCampaigns(activePromotionOffers(list, now)).map(o=>o.key)).toEqual(['current']);
   });
 });
