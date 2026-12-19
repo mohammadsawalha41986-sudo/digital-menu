@@ -36,3 +36,17 @@ describe('V6 campaign layout', () => {
     expect(readStorefrontConfig({pageSectionOrder:['menu','menu','offers','reviews','location']}).pageSectionOrder).toBeNull();
   });
 });
+
+describe('Multiple campaign placements', () => {
+  it('renders each explicitly selected slot, deduplicates and ignores deleted categories', () => {
+    const config = readStorefrontConfig({promotionBannersEnabled:true,promotionBannerSlots:{a:['top','after-hero','category:cat1','category:cat1','category:deleted','before-location','bottom'],b:[]}});
+    const map=promotionPlacements([offer('a'),offer('b')],['cat1','cat2'],config);
+    expect([...map.keys()]).toEqual(['slot:top','slot:after-hero','cat1','slot:before-location','slot:bottom']);
+    expect([...map.values()].flat().every(x=>x.key==='a')).toBe(true);
+  });
+  it('supports page placements even with no menu categories, and honors the off switch', () => {
+    const options={promotionBannerSlots:{a:['after-menu','bottom']}};
+    expect(promotionPlacements([offer('a')],[],readStorefrontConfig({...options,promotionBannersEnabled:true})).size).toBe(2);
+    expect(promotionPlacements([offer('a')],[],readStorefrontConfig({...options,promotionBannersEnabled:false})).size).toBe(0);
+  });
+});

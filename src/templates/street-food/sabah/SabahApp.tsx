@@ -13,6 +13,7 @@ import Link from 'next/link';
 import React, { useState, useMemo, useEffect, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { currencyUnit, formatAmount } from './money';
+import { formatMinorAsDecimal } from '@/lib/money';
 import { hoursLine } from './hours';
 import { cartStorageKey, getCart, getServerCart, setCart as writeCart, subscribeToCart } from './cart-store';
 import {
@@ -63,7 +64,7 @@ import {
 } from './components/CustomerUtilityModals';
 import { GlobalBottomNav } from './components/GlobalBottomNav';
 import { getNorivaV5Theme, norivaThemeCssVars } from '@/design/noriva-v5-themes';
-import type { PublicDeliveryChannel } from '@/server/profile/types';
+import type { PublicProfile, PublicDeliveryChannel } from '@/server/profile/types';
 import { ShoppingBag, MessageCircle, Phone, ArrowUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -98,6 +99,7 @@ export interface SabahAppProps {
   menuKey?: string;
   /** Current offers, for the strip in the middle of the menu. */
   offers?: MenuOffer[];
+  loyalty?: PublicProfile['loyalty'];
   /** How the automatic "offers & savings" section orders discounted dishes. */
   offersSort?: OfferSort;
   /** When a discount next starts or ends (ISO): the page refreshes then. */
@@ -134,6 +136,7 @@ export default function App({
   branches,
   menuKey,
   offers = [],
+  loyalty,
   offersSort = 'PERCENT',
   offersRefreshAt = null,
   sectionOrder = ['hero', 'menu', 'offers', 'reviews', 'location'],
@@ -551,6 +554,10 @@ export default function App({
     const target = document.querySelector('[data-offers-strip]') ?? document.getElementById(DEALS_ID) ?? document.getElementById('menu-items-container');
     target?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
+  const pageBanners = Object.fromEntries(['top','after-hero','after-menu','before-location','bottom'].map(slot => [slot,
+    !categoryPage && !itemPage ? placements.get('slot:' + slot)?.map(offer =>
+      <PromotionBanner key={slot + ':' + offer.key} offer={offer} lang={lang} currency={RESTAURANT_INFO.currency} preview={preview} onSeeOffer={goToOffers} />) : null,
+  ]));
   const showDeals = selectedCategory === 'all' && activeFilter === 'all' && searchQuery.trim() === '' && deals.length > 0;
   const firstSectionId = showDeals
     ? DEALS_ID
@@ -938,8 +945,18 @@ export default function App({
           </>
         ) : sectionOrder.map((key) => (
           <React.Fragment key={key}>
+            {key === sectionOrder[0] ? pageBanners['top'] : null}
+            {key === 'location' ? pageBanners['before-location'] : null}
             {isAsad && storefrontConfig.catering && key === 'location' ? <AsadCatering lang={lang} whatsapp={RESTAURANT_INFO.whatsappNumber} /> : null}
             {sections[key] ?? null}
+            {key === 'hero' ? pageBanners['after-hero'] : null}
+            {key === 'hero' && loyalty ? <section className="noriva-loyalty-card" data-noriva-loyalty dir={isAr ? 'rtl' : 'ltr'}>
+              <div><strong>{isAr ? 'برنامج الولاء والمكافآت' : 'Loyalty & rewards'}</strong>
+                <p>{isAr ? 'اكسب' : 'Earn'} {loyalty.pointsPerStep} {isAr ? 'نقطة لكل' : 'points per'} {formatMinorAsDecimal(loyalty.spendStepMinor, loyalty.currency)} {currencyUnit(loyalty.currency, isAr)} {isAr ? 'من الطلب المكتمل المرتبط بجوالك.' : 'on completed orders linked to your phone.'}</p>
+                <p>{loyalty.rewardCost} {isAr ? 'نقطة = ' : 'points = '}{loyalty.rewardName}</p>
+              </div><span aria-hidden="true">★</span>
+            </section> : null}
+            {key === 'menu' ? pageBanners['after-menu'] : null}
           </React.Fragment>
         ))}
       </main>
@@ -954,6 +971,7 @@ export default function App({
         />
       ) : null}
 
+      {pageBanners['bottom']}
       {/* 8. Footer */}
       <Footer
         lang={lang}

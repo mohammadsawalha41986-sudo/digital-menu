@@ -149,6 +149,7 @@ async function loadProfile(
       deliveryLng: true,
       deliveryZones: { orderBy: { maxMeters: 'asc' }, select: { maxMeters: true, feeMinor: true, nameAr: true, nameEn: true } },
       offersSignupEnabled: true,
+      loyaltyProgram: { select: { enabled: true, spendStepMinor: true, pointsPerStep: true, rewardCost: true, rewardName: true, currency: true } },
       offersSort: true,
       autoUpsell: true,
       discountIncludesOptions: true,
@@ -466,6 +467,10 @@ async function loadProfile(
     templateKey: business.templateKey,
     variantKey: business.variantKey,
     brand: business.brandTheme ?? DEFAULT_BRAND,
+    ...(business.loyaltyProgram?.enabled ? { loyalty: {
+      spendStepMinor: business.loyaltyProgram.spendStepMinor, pointsPerStep: business.loyaltyProgram.pointsPerStep,
+      rewardCost: business.loyaltyProgram.rewardCost, rewardName: business.loyaltyProgram.rewardName, currency: business.loyaltyProgram.currency,
+    } } : {}),
     showPlatformFooter: business.showPlatformFooter,
     contact: {
       // A branch view prefers the branch's own contact details.

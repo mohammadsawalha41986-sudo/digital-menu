@@ -1,5 +1,5 @@
 import type { MenuOffer } from './context';
-import type { StorefrontConfig } from './storefront-config';
+import { PROMOTION_PAGE_SLOTS, type StorefrontConfig } from './storefront-config';
 
 export function activePromotionOffers(offers: MenuOffer[], now: number): MenuOffer[] {
   return offers.filter(offer => !offer.endsAt || Date.parse(offer.endsAt) > now);
@@ -9,13 +9,22 @@ export function activePromotionOffers(offers: MenuOffer[], now: number): MenuOff
 export function promotionPlacements(
   offers: MenuOffer[],
   categoryKeys: string[],
-  config: Pick<StorefrontConfig, 'promotionBannersEnabled' | 'promotionBannerAfter'>,
+  config: Pick<StorefrontConfig, 'promotionBannersEnabled' | 'promotionBannerAfter'> & Partial<Pick<StorefrontConfig, 'promotionBannerSlots'>>,
 ): Map<string, MenuOffer[]> {
   const result = new Map<string, MenuOffer[]>();
-  if (!config.promotionBannersEnabled || categoryKeys.length < 2) return result;
+  if (!config.promotionBannersEnabled) return result;
   const anchors = categoryKeys.slice(0, -1);
   let next = 0;
   for (const offer of offers) {
+    if (config.promotionBannerSlots && Object.hasOwn(config.promotionBannerSlots, offer.key)) {
+      for (const slot of config.promotionBannerSlots[offer.key] ?? []) {
+        const target = slot.startsWith('category:') ? slot.slice(9) : null;
+        const key = slot === 'auto' && anchors.length ? anchors[next++ % anchors.length] : target && categoryKeys.includes(target) ? target : PROMOTION_PAGE_SLOTS.some(x => x.key === slot) ? 'slot:' + slot : null;
+        if (key && !result.get(key)?.some(entry => entry.key === offer.key)) result.set(key, [...(result.get(key) ?? []), offer]);
+      }
+      continue;
+    }
+    if (!anchors.length) continue;
     const specified = Object.hasOwn(config.promotionBannerAfter, offer.key)
       ? config.promotionBannerAfter[offer.key] : undefined;
     // A missing/deleted/filtered target must never silently redirect an

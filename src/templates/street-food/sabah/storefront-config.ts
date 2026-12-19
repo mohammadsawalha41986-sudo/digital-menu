@@ -46,6 +46,8 @@ export interface StorefrontConfig extends Record<StorefrontBooleanKey, boolean> 
   popupOfferKey: string | null;
   /** Existing offer key -> existing category key; no database IDs or URLs. */
   promotionBannerAfter: Record<string, string>;
+  /** Explicit campaign positions; absent keeps legacy placement behaviour. */
+  promotionBannerSlots: Record<string, string[]>;
   pageSectionOrder: string[] | null;
 
 }
@@ -62,6 +64,20 @@ export function readPromotionBannerAfter(value: unknown): Record<string, string>
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value)
     .filter(([offer, category]) => safeKey(offer) && safeKey(category)).slice(0, 50)) as Record<string, string>;
+}
+
+export const PROMOTION_PAGE_SLOTS = [
+  { key: 'top', label: 'أعلى الصفحة' },
+  { key: 'after-hero', label: 'أسفل البانر الرئيسي' },
+  { key: 'after-menu', label: 'بعد قائمة الأطباق' },
+  { key: 'before-location', label: 'قبل الموقع والتواصل' },
+  { key: 'bottom', label: 'قبل التذييل' },
+] as const;
+export function readPromotionBannerSlots(value: unknown): Record<string, string[]> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter(([key, slots]) => safeKey(key) && Array.isArray(slots)).slice(0, 50)
+    .map(([key, slots]) => [key, [...new Set((slots as unknown[]).filter((slot): slot is string =>
+      typeof slot === 'string' && (slot === 'auto' || PROMOTION_PAGE_SLOTS.some(x => x.key === slot) || (slot.startsWith('category:') && safeKey(slot.slice(9))))))].slice(0, 20)]));
 }
 
 export const NORIVA_PAGE_SECTIONS = ['hero', 'menu', 'offers', 'reviews', 'location'] as const;
@@ -122,6 +138,7 @@ export function readStorefrontConfig(value: unknown): StorefrontConfig {
     promotionBannersEnabled: fields.promotionBannersEnabled === true,
     popupOfferKey: safeKey(fields.popupOfferKey) ? fields.popupOfferKey : null,
     promotionBannerAfter: readPromotionBannerAfter(fields.promotionBannerAfter),
+    promotionBannerSlots: readPromotionBannerSlots(fields.promotionBannerSlots),
     pageSectionOrder: readPageSectionOrder(fields.pageSectionOrder),
     themePreset,
     categoryStyle,

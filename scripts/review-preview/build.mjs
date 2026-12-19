@@ -5,7 +5,7 @@ const out=resolve(process.argv[2]||'.review-preview/dist');
 const snapshot=resolve(process.argv[3]||'.review-preview/snapshots.json');
 await mkdir(out,{recursive:true});
 await copyFile(snapshot,resolve(out,'snapshots.json'));
-for(const f of ['index.html','menu.html','review.css','review.js']) await copyFile(resolve('scripts/review-preview',f),resolve(out,f));
+for(const f of ['index.html','menu.html','review.css','review.js','services.js']) await copyFile(resolve('scripts/review-preview',f),resolve(out,f));
 await build({entryPoints:['scripts/review-preview/menu.tsx'],bundle:true,format:'esm',jsx:'automatic',target:'es2022',minify:true,outfile:resolve(out,'menu.js'),define:{'process.env.NODE_ENV':'"production"'},alias:{'@':resolve('src'),'next/link':resolve('scripts/review-preview/next-link.tsx'),'next/navigation':resolve('scripts/review-preview/next-navigation.ts')},loader:{'.png':'dataurl','.svg':'dataurl'}});
 await mkdir(resolve(out,'_next/static/chunks'),{recursive:true});
 for(const f of await readdir('.next/static/chunks')) if(f.endsWith('.css')) await copyFile('.next/static/chunks/'+f,resolve(out,'_next/static/chunks',f));

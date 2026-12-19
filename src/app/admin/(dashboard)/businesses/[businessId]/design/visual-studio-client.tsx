@@ -5,7 +5,7 @@ import {
   listNorivaV5Themes,
   type NorivaV5ThemeKey,
 } from '@/design/noriva-v5-themes';
-import { STOREFRONT_CONTROLS, NORIVA_PAGE_SECTIONS, readPageSectionOrder } from '@/templates/street-food/sabah/storefront-config';
+import { STOREFRONT_CONTROLS, NORIVA_PAGE_SECTIONS, PROMOTION_PAGE_SLOTS, readPageSectionOrder } from '@/templates/street-food/sabah/storefront-config';
 import type { ActionState } from '@/server/admin/actions';
 import type { VisualStudioSnapshot } from '@/server/admin/visual-studio';
 import {
@@ -300,13 +300,19 @@ export function NorivaVisualStudio({
             </select>
           </label>
           <label className="admin__field"><span><input type="checkbox" name="promotionBannersEnabled" defaultChecked={working.storefrontConfig.promotionBannersEnabled} /> إظهار بانرات بين الأقسام</span></label>
-          {promotionOffers.map(offer => <label className="admin__field" key={offer.key}>
-            {offer.titleAr}
-            <select name={'promotionAfter:' + offer.key} className="admin__select" defaultValue={working.storefrontConfig.promotionBannerAfter[offer.key] ?? ''}>
-              <option value="">{offer.placement === 'BANNER' ? 'توزيع تلقائي' : 'بدون بانر بين الأقسام'}</option>
-              {promotionCategories.map(cat => <option value={cat.key} key={cat.key}>بعد {cat.name}</option>)}
-            </select>
-          </label>)}
+          {promotionOffers.map(offer => {
+            const explicit = working.storefrontConfig.promotionBannerSlots[offer.key];
+            const legacy = working.storefrontConfig.promotionBannerAfter[offer.key];
+            const chosen = explicit ?? (legacy ? ['category:' + legacy] : offer.placement === 'BANNER' ? ['auto'] : []);
+            return <fieldset key={offer.key} className="admin__panel">
+              <legend>{offer.titleAr}</legend>
+              <input type="hidden" name="promotionSlotOffer" value={offer.key} />
+              <p className="admin__hint">اختر موقعاً أو أكثر. عدم الاختيار يخفي هذا البانر.</p>
+              <label><input type="checkbox" name={'promotionSlot:' + offer.key} value="auto" defaultChecked={chosen.includes('auto')} /> توزيع تلقائي بين الأقسام</label>
+              {PROMOTION_PAGE_SLOTS.map(slot => <label key={slot.key}><input type="checkbox" name={'promotionSlot:' + offer.key} value={slot.key} defaultChecked={chosen.includes(slot.key)} /> {slot.label}</label>)}
+              {promotionCategories.map(cat => <label key={cat.key}><input type="checkbox" name={'promotionSlot:' + offer.key} value={'category:' + cat.key} defaultChecked={chosen.includes('category:' + cat.key)} /> بعد {cat.name}</label>)}
+            </fieldset>;
+          })}
           <a className="admin__button admin__button--secondary" href={'/admin/businesses/' + businessId + '/offers'}>إدارة محتوى العروض</a>
         </fieldset>
 
