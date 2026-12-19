@@ -6,6 +6,7 @@ import { AdminText } from '@/app/admin/locale';
 
 import { startTransition, useActionState, useRef, useState } from 'react';
 import type { ActionState } from '@/server/admin/actions';
+import { DEFAULT_HERO_BANNER_LAYOUT, type HeroBannerLayout } from '@/templates/street-food/sabah/hero-banner-layout';
 import { ACCEPTED_IMAGES, shrink } from '@/lib/shrink-image';
 
 /**
@@ -70,6 +71,7 @@ export function HeroBanners({
   banners,
   library,
   intervalSec,
+  layout = DEFAULT_HERO_BANNER_LAYOUT,
   max,
   actions,
   readOnly = false,
@@ -77,6 +79,7 @@ export function HeroBanners({
   banners: BannerView[];
   library: { id: string; thumb: string; name: string }[];
   intervalSec: number;
+  layout?: HeroBannerLayout;
   max: number;
   actions: BannerActions;
   readOnly?: boolean;
@@ -118,6 +121,7 @@ export function HeroBanners({
       <h2 className="build__step-title"><AdminText ar={"صور الواجهة الرئيسية"} en={"Hero banners"} both={"صور الواجهة الرئيسية · Hero banners"} /></h2>
       <p className="admin__hint"><AdminLabel value={"الصور الكبيرة أعلى المنيو، منفصلة عن صور الأطباق. إن لم تضف أي صورة، تُعرض العروض والأطباق المصوّرة تلقائياً. · The big pictures at the top of the menu. With none, the hero shows your offers and photographed dishes."} /></p>
 
+      {layout.mode === 'auto' ? <p className="admin__hint"><AdminText ar="صورة واحدة لكل الأجهزة؛ يُعرض التصميم كاملاً تلقائياً دون قص. المعاينات التالية توضح المساحة المتاحة حسب اتجاه الشاشة." en="One image for every device; the entire artwork fits automatically without cropping. The previews illustrate different screen proportions." /></p> : null}
       <div className="hero-banners__add">
         <AdminAttributes><input
           ref={file}
@@ -182,6 +186,7 @@ export function HeroBanners({
             <BannerEditor
               key={banner.id}
               banner={banner}
+              adaptive={layout.mode === 'auto'}
               index={index}
               count={banners.length}
               save={actions.save}
@@ -197,6 +202,7 @@ export function HeroBanners({
 
 function BannerEditor({
   banner,
+  adaptive,
   index,
   count,
   save,
@@ -204,6 +210,7 @@ function BannerEditor({
   remove,
 }: {
   banner: BannerView;
+  adaptive: boolean;
   index: number;
   count: number;
   save: Action;
@@ -226,13 +233,14 @@ function BannerEditor({
 
   const frame = (ratio: string, point: { x: number; y: number }, set: (point: { x: number; y: number }) => void, label: string) => (
     <figure className="hero-banners__frame">
-      <div className="hero-banners__canvas" style={{ aspectRatio: ratio }} onClick={pick(set)} role="presentation">
+      <div className="hero-banners__canvas" style={{ aspectRatio: ratio, cursor: adaptive ? 'default' : undefined }} onClick={adaptive ? undefined : pick(set)} role="presentation">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <AdminAttributes><img src={banner.url} alt="" style={{ objectPosition: at(point) }} /></AdminAttributes>
+        <AdminAttributes><img src={banner.url} alt="" style={{ objectPosition: adaptive ? 'center' : at(point), objectFit: adaptive ? 'contain' : 'cover' }} /></AdminAttributes>
         {overlay ? <span className="hero-banners__shade" style={{ opacity: overlay / 100 }} /> : null}
-        {heading ? <span className="hero-banners__heading">{heading}</span> : null}
-        <span className="hero-banners__dot" style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }} />
+        {heading && !adaptive ? <span className="hero-banners__heading">{heading}</span> : null}
+        {!adaptive ? <span className="hero-banners__dot" style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }} /> : null}
       </div>
+      {adaptive && heading ? <strong>{heading}</strong> : null}
       <figcaption>{label}</figcaption>
     </figure>
   );
@@ -276,8 +284,8 @@ function BannerEditor({
       </div>
 
       <div className="hero-banners__previews">
-        {frame('16 / 9', wide, setWide, 'كمبيوتر · Desktop — اضغط لتحديد الموضع')}
-        {frame('4 / 5', phone, setPhone, 'جوال · Mobile — اضغط لتحديد الموضع')}
+        {frame('16 / 9', wide, setWide, adaptive ? 'كمبيوتر / أفقي · Desktop / landscape' : 'كمبيوتر · Desktop — اضغط لتحديد الموضع')}
+        {frame('4 / 5', phone, setPhone, adaptive ? 'جوال عمودي · Mobile portrait' : 'جوال · Mobile — اضغط لتحديد الموضع')}
       </div>
 
       <form className="hero-banners__form" onSubmit={submit(submitSave)}>

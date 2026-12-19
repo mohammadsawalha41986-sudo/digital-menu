@@ -15,6 +15,7 @@ import {
   setHeroIntervalAction,
 } from '@/server/admin/actions';
 import { uploadHeroBannerAction } from '@/server/admin/media-actions';
+import { readStorefrontConfig } from '@/templates/street-food/sabah/storefront-config';
 import type { HeroBanners } from './build/[businessId]/[step]/steps/hero-banners';
 
 export async function heroBannerProps(
@@ -51,6 +52,7 @@ export async function heroBannerProps(
         name: image.originalName ?? image.altAr ?? 'photo',
       })),
     intervalSec: business.heroIntervalSec,
+    layout: readStorefrontConfig(business.brandTheme?.storefrontConfig).heroBannerLayout,
     max: MAX_BANNERS,
     actions: {
       add: addHeroBannerAction.bind(null, business.id, business.publicId),

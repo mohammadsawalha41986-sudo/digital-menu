@@ -5,6 +5,7 @@ import { requireUser } from '@/server/auth/current-user';
 import { invalidateProfile } from '@/server/profile/cache';
 import { TenantAccessError } from '@/server/tenancy/context';
 import { STOREFRONT_CONTROLS, readPromotionBannerAfter, readPromotionBannerSlots, readPageSectionOrder } from '@/templates/street-food/sabah/storefront-config';
+import { heroBannerLayoutFromForm } from '@/templates/street-food/sabah/hero-banner-layout';
 import { categoryNavigationFromForm } from '@/templates/street-food/sabah/category-navigation';
 import type { ActionState } from './actions';
 import {
@@ -76,6 +77,7 @@ export async function saveVisualStudioDraftAction(
       storefrontConfig: {
         ...booleans,
         ...promotionFields,
+        ...(formData.has('heroBannerLayoutSettings') ? { heroBannerLayout: heroBannerLayoutFromForm(formData) } : {}),
         ...(formData.has('categoryNavigationSettings') ? { categoryNavigation: categoryNavigationFromForm(formData) } : {}),
         themePreset,
         categoryStyle,

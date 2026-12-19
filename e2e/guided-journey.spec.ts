@@ -300,10 +300,10 @@ test.describe('a new restaurant, start to finish', () => {
     // An uncaptioned original poster must not be cropped or obscured.
     const preview = await page.context().newPage();
     try {
-      for (const width of [390, 1440]) {
-        await preview.setViewportSize({ width, height: 900 });
+      for (const { width, height } of [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
+        await preview.setViewportSize({ width, height });
         await preview.goto(`/admin/preview/${businessId}?lang=ar`);
-        const artwork = preview.locator('[data-hero-artwork]');
+        const artwork = preview.locator('[data-hero-adaptive]');
         await expect(artwork).toBeVisible();
         await expect(artwork.locator('.sf-hero-img')).toHaveCSS('object-fit', 'contain');
         const image = await artwork.locator('.sf-hero-img').boundingBox();
@@ -311,6 +311,10 @@ test.describe('a new restaurant, start to finish', () => {
         expect(image).not.toBeNull();
         expect(card).not.toBeNull();
         expect(card!.y).toBeGreaterThanOrEqual(image!.y + image!.height - 2);
+        expect(image!.height).toBeLessThanOrEqual(Math.min(height * .58, width >= 1024 ? 440 : width >= 640 ? 400 : 360) + 2);
+        expect(image!.width).toBeLessThanOrEqual(width + 1);
+        await expect.poll(() => artwork.locator('.sf-hero-img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+        await expect(artwork).toHaveAttribute('data-hero-effect', 'fade');
       }
     } finally {
       await preview.close();
@@ -338,6 +342,8 @@ test.describe('a new restaurant, start to finish', () => {
     await page.goto(`/admin/preview/${businessId}?lang=ar`);
     await expect(page.locator('h2, h1').filter({ hasText: 'عرض الغداء' }).first()).toBeVisible();
     await expect(page.locator('[data-banner-cta]').first()).toHaveAttribute('href', '#menu-section');
+    await expect(page.locator('[data-hero-adaptive] .sf-hero-img')).toHaveCSS('object-fit', 'contain');
+    await expect(page.locator('[data-hero-adaptive] .sf-hero-overlay h2')).toContainText('عرض الغداء');
   });
 
   test('step 8: the address exists before publishing, and never moves', async ({ page }) => {

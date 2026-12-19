@@ -1,3 +1,4 @@
+import { readHeroBannerLayout, type HeroBannerLayout } from './hero-banner-layout';
 import { readCategoryNavigation, type CategoryNavigation } from './category-navigation';
 import {
   isNorivaV5ThemeKey,
@@ -38,6 +39,7 @@ export interface StorefrontConfig extends Record<StorefrontBooleanKey, boolean> 
   /** How categories are rendered in the sticky / top rail. */
   categoryStyle: CategoryRailStyle;
   categoryNavigation: CategoryNavigation;
+  heroBannerLayout: HeroBannerLayout;
   /** Visual styling of dish cards. */
   cardStyle: ProductCardStyle;
   /** Corner geometry of buttons & CTAs. */
@@ -145,6 +147,7 @@ export function readStorefrontConfig(value: unknown): StorefrontConfig {
     themePreset,
     categoryStyle,
     categoryNavigation: readCategoryNavigation(fields.categoryNavigation),
+    heroBannerLayout: readHeroBannerLayout(fields.heroBannerLayout),
     cardStyle,
     buttonStyle,
   };
