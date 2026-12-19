@@ -34,7 +34,7 @@ export function CustomCategoryNavigation({ config, fallbackStyle, categories, se
     '--cn-active': config.active ?? 'var(--brand-color-primary, #124A91)',
   } as CSSProperties;
   if (!categories.length) return null;
-  const nodes = [...(config.all ? [{id:'all',nameAr:'الكل',nameEn:'All'}] : []), ...categories];
+  const nodes: MenuCategory[] = [...(config.all ? [{id:'all',nameAr:'الكل',nameEn:'All',icon:'grid'}] : []), ...categories];
   return <section className="noriva-category-designer" aria-label={title} style={styles}
     data-mobile={resolved(config.mobile)} data-tablet={resolved(config.tablet)} data-desktop={resolved(config.desktop)}
     data-sticky={config.sticky} data-shadow={config.shadow} data-images={config.images} data-names={config.names}
@@ -43,12 +43,12 @@ export function CustomCategoryNavigation({ config, fallbackStyle, categories, se
     <div ref={ref} className="noriva-category-designer__rail" role="navigation" aria-label={title}>
       {nodes.map(cat=>{
         const name=ar?cat.nameAr:cat.nameEn;
-        const photo = 'image' in cat ? cat.image || cat.fallbackImage : undefined;
+        const photo = cat.image || cat.fallbackImage;
         const href=cat.id==='all'?undefined:hrefFor?.(cat.id);
         const active=cat.id===selected;
         const inner=<>
           <span className="noriva-category-designer__photo">
-            {photo && config.images ? <img src={photo} alt="" loading="lazy" decoding="async"/> : cat.id==='all'?<LayoutGrid aria-hidden="true"/>:<UtensilsCrossed aria-hidden="true"/>}
+            {photo && config.images ? <img src={photo} srcSet={cat.image ? cat.imageSrcSet : cat.fallbackImageSrcSet} sizes={config.size+"px"} style={{objectPosition:cat.image?cat.imagePosition:cat.fallbackImagePosition}} alt="" loading="lazy" decoding="async"/> : cat.id==='all'?<LayoutGrid aria-hidden="true"/>:<UtensilsCrossed aria-hidden="true"/>}
           </span>
           <span className="noriva-category-designer__icon">{cat.id==='all'?<LayoutGrid aria-hidden="true"/>:<UtensilsCrossed aria-hidden="true"/>}</span>
           <span className="noriva-category-designer__name">{name}</span>

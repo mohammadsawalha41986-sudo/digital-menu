@@ -573,7 +573,9 @@ export default function App({
   // The page's sections, in the order the restaurant chose on the Design page.
   // Reordered in the DOM, not with CSS, so reading and focus order follow the
   // order on screen.
-  const categoryDirectory = hasStorefront && storefrontConfig.categoryDirectory &&
+  const navConfig = storefrontConfig.categoryNavigation;
+  const customNav = hasStorefront && hasCustomCategoryNavigation(navConfig);
+  const categoryDirectory = hasStorefront && (customNav ? navConfig.directory : storefrontConfig.categoryDirectory) &&
     selectedCategory === 'all' && !searchQuery && activeFilter === 'all' ? (
       <CategoryDirectory
         expanded={isAsad}
@@ -583,8 +585,6 @@ export default function App({
         lang={lang} onSelect={setSelectedCategory} hrefFor={categoryHref} />
     ) : null;
 
-  const navConfig = storefrontConfig.categoryNavigation;
-  const customNav = hasStorefront && hasCustomCategoryNavigation(navConfig);
   const customCategories = storefrontConfig.onlyAvailableCategories
     ? MENU_CATEGORIES.filter(({ id }) => MENU_ITEMS.some(item => !item.isUnavailable && belongsToCategory(item, id, isAsad)))
     : MENU_CATEGORIES;
