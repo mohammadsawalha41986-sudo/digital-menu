@@ -4044,3 +4044,31 @@
 .noriva-section-order strong { flex: 1; font-size: .88rem; }
 .noriva-section-order button { display: grid; place-items: center; min-height: 36px; min-width: 36px; border: 1px solid #dfe3e8; border-radius: .5rem; background: #f6f7fa; }
 .noriva-section-order button:disabled { opacity: .35; }
+
+/* V6 shared admin system — one visual language for the entire authenticated workspace. */
+.noriva-hq-shell { --admin-bg:#f3f5f9; --admin-border:#dce2eb; --admin-muted:#526176; }
+.noriva-hq-shell .admin__main { gap:1.15rem; background:var(--admin-bg); }
+.noriva-hq-shell .admin__main :where(.admin__panel,.admin__card,.hub__group,.hub__next,.workspace-selector) { border-radius:1rem; box-shadow:0 4px 18px #142f5109; }
+.noriva-hq-shell .admin__main .admin__header { padding-block:.35rem; align-items:center; }
+.noriva-hq-shell .admin__title { color:#10233d;font-weight:800;letter-spacing:-.025em;line-height:1.35; }
+.noriva-hq-shell .admin__panel-title { font-weight:750; color:#132743; }
+.noriva-hq-shell .admin__label { font-size:.85rem; font-weight:650; letter-spacing:0;text-transform:none; }
+.noriva-hq-shell .admin__hint { font-size:.8rem;line-height:1.55; }
+.noriva-hq-shell .admin__main :where(.admin__input,.admin__select,.admin__textarea,.admin__button) { border-radius:.65rem; }
+.noriva-hq-shell .admin__main :where(.admin__input,.admin__select,.admin__textarea):focus { outline:2px solid #42628f;outline-offset:2px; }
+.noriva-hq-shell .admin__main .admin__table th { background:#f0f3f8;font-size:.78rem;letter-spacing:0;text-transform:none; }
+.noriva-hq-shell .admin__main .admin__table td { padding-block:.85rem; }
+.noriva-hq-shell .admin__main .admin__table tbody tr:hover { background:#f8fafc; }
+.noriva-hq-shell .admin__main .admin__button:not(:disabled):hover { filter:brightness(.94); }
+.noriva-hq-shell .admin__nav-link:focus-visible,.noriva-hq-shell .admin__sidebar button:focus-visible { outline:2px solid #f1c668;outline-offset:2px; }
+.noriva-compare__toolbar,.noriva-compare__seg { display:flex;flex-wrap:wrap;align-items:center;gap:.4rem; }
+.noriva-compare__toolbar { justify-content:space-between; }
+.noriva-compare__seg { border-radius:.7rem;background:#eef2f7;padding:.25rem; }
+.noriva-compare__seg button { display:flex;align-items:center;gap:.4rem;padding:.5rem .65rem;min-height:44px;border-radius:.5rem;color:#31445e; }
+.noriva-compare__seg button[aria-pressed=true] { background:#132743;color:white; }
+.noriva-compare__frames { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem; }
+.noriva-compare__frames[data-mode=both] .noriva-compare__frame { min-width:0; }
+.noriva-compare__frame .admin__panel-title { display:flex;align-items:center;gap:.45rem; }
+.noriva-compare__device { background:white;max-width:100%;width:100%;height:74vh;min-height:550px;margin:auto;border:1px solid #d5dce8;border-radius:1rem; }
+.noriva-compare__device[data-device=phone] { max-width:414px; }
+.noriva-compare__device[data-device=tablet] { max-width:768px; }

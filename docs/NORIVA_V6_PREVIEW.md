@@ -40,3 +40,32 @@ canvas. Identity remains restaurant-specific; no external food assets are added.
   rehearsal. No production publish/merge until explicitly approved.
 - Follow up with comprehensive admin page UX and AR/EN accessibility audit,
   content-level draft/version orchestration, and real restaurant visual QA.
+
+## Second review increment
+- Shared admin visual system through the authenticated shell: consistent cards,
+  forms, tables, typography, focus styles and responsive navigation.
+- Every restaurant workspace has grouped navigation for menu, appearance,
+  campaigns/marketing, operations, and data. Existing routes and back links
+  are retained. Direct-save tools carry an explicit warning.
+- Tenant-authenticated comparison workspace uses the actual current and draft
+  renderer in inert preview mode, with independent device, locale, branch,
+  menu, campaign and refresh controls. No publish action is exposed there.
+- `scripts/review-preview` builds a separate, static review from *public*
+  menu HTML/API snapshots. It bundles the actual SabahApp frontend, preserving
+  restaurant branding, photos, choices, category structure and dish prices.
+  The snapshot extractor validates item-code identity against public read API.
+  It intentionally does not read a production database or private admin data.
+  Browser-local test edits are never transmitted and do not constitute server
+  drafts; external links and checkout actions are disabled. This is NOT a
+  writable staging environment for the administrative backend.
+- All four existing menu codes were successfully read: 76 / 122 / 92 / 53
+  public dish records respectively (343 total). Standalone offer campaigns
+  were empty, but discounted dishes exist; the demo campaign is explicitly
+  marked as non-live and does not invent a discount.
+- TypeScript, lint (zero errors, four image warnings), build, 1,111 Vitest
+  tests and 8 targeted E2E tests passed on the isolated database after shared
+  admin changes. Navigation E2E visits 20 existing restaurant/build routes.
+- Private static review is intentionally separate from production and is not
+  a substitute for per-page production-equivalent, authenticated staging QA,
+  nor for atomic server-side drafts across every legacy direct-save editor.
+  These two release gates remain open.
