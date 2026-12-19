@@ -178,7 +178,7 @@ async function prepareCopy(user: AuthenticatedUser, sourceId: string, input: Cop
         for (const { id, businessId: oldTenant, menuId, parentId, createdAt: created, updatedAt: updated, items, ...category } of categories) {
           void oldTenant; void menuId; void parentId; void created; void updated;
           const categoryCopy = await tx.menuCategory.create({ data: {
-            ...category, businessId, menuId: menuCopy.id, imageMediaId: mediaId(category.imageMediaId),
+            ...category, businessId, menuId: menuCopy.id, imageMediaId: mediaId(category.imageMediaId), sectionBannerMediaId: mediaId(category.sectionBannerMediaId), deviceStyles: json(category.deviceStyles),
           } });
           categoryIds.set(id, categoryCopy.id);
           for (const { id, businessId: tenant, categoryId, createdAt, updatedAt, gallery, modifiers, channelListings, ...item } of items) {

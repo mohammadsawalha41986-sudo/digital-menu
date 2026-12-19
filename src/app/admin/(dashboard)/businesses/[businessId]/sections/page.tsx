@@ -7,12 +7,16 @@ import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
 import { requireTenantContext, roleAtLeast, TenantAccessError } from '@/server/tenancy/context';
 import { archiveCategoryAction, createCategoryAction, deleteCategoryAction, moveCategoryDishesAction, reorderCategoriesAction, setSectionStylesAction, updateCategoryAction } from '@/server/admin/actions';
-import { isSectionStyle } from '@/templates/street-food/sabah/section-layout';
+import { isSectionStyle, readDeviceSectionStyles, readSectionBannerPosition } from '@/templates/street-food/sabah/section-layout';
 import { effectiveRole } from '@/lib/upsell';
 import { listMedia } from '@/server/media/service';
 import { uploadCategoryCoverAction } from '@/server/admin/media-actions';
 import { CategoryWorkspace } from './category-workspace';
 import { SectionsForm } from './sections-form';
+import { ActionForm } from '../../../components';
+import { CategoryNavigationFields } from '../design/category-navigation-fields';
+import { readStorefrontConfig } from '@/templates/street-food/sabah/storefront-config';
+import { saveCategoryNavigationAction, saveSectionLayoutAction, saveSectionBannerAction } from '@/server/admin/section-presentation-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,12 +69,20 @@ export default async function SectionsPage({ params }: { params: Promise<{ busin
         </div>
       </header>
 
+      {canManage ? <ActionForm action={saveCategoryNavigationAction.bind(null, businessId)} submitLabel="حفظ ونشر تصفح الأقسام · Publish category navigation" keepValues>
+        <CategoryNavigationFields live config={readStorefrontConfig(business.brandTheme?.storefrontConfig).categoryNavigation} />
+      </ActionForm> : null}
       {business.menus.map((menu) => (
         <section key={menu.id} aria-label={menu.titleAr}>
           <h2>{menu.titleAr}{menu.titleEn ? ` · ${menu.titleEn}` : ''}</h2>
           <CategoryWorkspace businessId={businessId} categories={menu.categories.map((category) => ({
             ...category,
             archived: !!category.archivedAt,
+            displayStyle: isSectionStyle(category.displayStyle) ? category.displayStyle : 'auto',
+            deviceStyles: readDeviceSectionStyles(category.deviceStyles),
+            sectionBannerPosition: readSectionBannerPosition(category.sectionBannerPosition),
+            saveLayout: saveSectionLayoutAction.bind(null, businessId, category.id),
+            saveBanner: saveSectionBannerAction.bind(null, businessId, category.id),
             hasDishPhoto: category.items.some((item) => item.imageMediaId && item.availability !== 'HIDDEN' && item.availability !== 'UNAVAILABLE'),
             items: category.items.map(({ id, nameAr, itemCode }) => ({ id, nameAr, itemCode })),
             save: updateCategoryAction.bind(null, businessId, category.id, business.publicId),

@@ -339,6 +339,9 @@ async function loadProfile(
               descriptionEn: true,
               isFeatured: true,
               displayStyle: true,
+              deviceStyles: true,
+              sectionBannerPosition: true,
+              sectionBanner: { select: MEDIA_SELECT },
               role: true,
               image: { select: MEDIA_SELECT },
               items: {
@@ -827,6 +830,9 @@ interface CategoryRow {
   descriptionEn: string | null;
   isFeatured: boolean;
   displayStyle: string;
+  deviceStyles: unknown;
+  sectionBannerPosition: string;
+  sectionBanner: MediaRow | null;
   role: string | null;
   image: MediaRow | null;
   items: ItemRow[];
@@ -936,6 +942,7 @@ function withPresentation(category: PublicCategory, design: PublicMenu['design']
   return {
     ...category,
     image: design.showImages ? category.image : null,
+    sectionBanner: design.showImages ? category.sectionBanner : null,
     items: category.items.map((item) => ({
       ...item,
       priceMinor: design.showPrices ? item.priceMinor : null,
@@ -958,6 +965,9 @@ function toCategory(category: CategoryRow, overrides: OverrideMap | null, sale: 
     image: toImage(category.image),
     isFeatured: category.isFeatured,
     displayStyle: category.displayStyle,
+    deviceStyles: category.deviceStyles,
+    sectionBannerPosition: category.sectionBannerPosition,
+    sectionBanner: toImage(category.sectionBanner),
     role: category.role,
     items: category.items
       .map((item) => toItem(item, overrides, sale))

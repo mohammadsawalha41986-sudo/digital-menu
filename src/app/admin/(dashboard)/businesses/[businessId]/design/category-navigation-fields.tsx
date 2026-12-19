@@ -7,11 +7,11 @@ const modes = [
  ['بطاقات مستطيلة','Landscape cards'], ['شبكة مصورة','Image grid'], ['تبويبات نصية','Text tabs'],
  ['قائمة عمودية','Vertical list'], ['أيقونات','Icon rail'],
 ] as const;
-export function CategoryNavigationFields({ config }: {config: CategoryNavigation}) {
+export function CategoryNavigationFields({ config, live = false }: {config: CategoryNavigation; live?: boolean}) {
   return <fieldset className="admin__panel">
     <legend><AdminText ar="تصميم تصفح الأقسام" en="Category Navigation Designer" both="تصميم تصفح الأقسام · Category Navigation Designer" /></legend>
     <input type="hidden" name="categoryNavigationSettings" value="1" />
-    <p className="admin__hint"><AdminText ar="اختر طريقة مستقلة عن القالب لكل جهاز. احفظ المسودة لمعاينتها قبل النشر." en="Choose independent layouts by device. Save the draft to preview before publishing." /></p>
+    <p className="admin__hint"><AdminText ar={live ? "اختر طريقة مستقلة لكل جهاز ثم احفظ لنشرها مباشرة." : "اختر طريقة مستقلة عن القالب لكل جهاز. احفظ المسودة لمعاينتها قبل النشر."} en={live ? "Choose layouts by device and save to publish them directly." : "Choose independent layouts by device. Save the draft to preview before publishing."} /></p>
     <div className="admin__grid">
       {([['mobile','الجوال','Mobile'],['tablet','اللوحي','Tablet'],['desktop','الكمبيوتر','Desktop']] as const).map(([key,ar,en]) => <label key={key} className="admin__field">
         <AdminText ar={ar} en={en} both={ar+' · '+en} />

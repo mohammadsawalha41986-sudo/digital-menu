@@ -122,6 +122,9 @@ export interface PublicCategory {
   isFeatured: boolean;
   /** The section's layout on the menu (`auto` and the rest, see section-layout). */
   displayStyle: string;
+  deviceStyles?: unknown;
+  sectionBannerPosition?: string;
+  sectionBanner?: PublicImage | null;
   /** The section's stored role for suggestions; null reads it from the names. */
   role: string | null;
   items: PublicItem[];

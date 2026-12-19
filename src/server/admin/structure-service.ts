@@ -1,3 +1,4 @@
+import { readDeviceSectionStyles } from '@/templates/street-food/sabah/section-layout';
 import { prisma } from '@/server/db/client';
 import type { z } from 'zod';
 import type { branchSchema } from './validation';
@@ -221,6 +222,9 @@ export async function duplicateMenu(
           isActive: category.isActive,
           archivedAt: category.archivedAt,
           displayStyle: category.displayStyle,
+          deviceStyles: readDeviceSectionStyles(category.deviceStyles),
+          sectionBannerMediaId: !forBranch || branchCopies.images ? category.sectionBannerMediaId : null,
+          sectionBannerPosition: category.sectionBannerPosition,
           role: category.role,
         },
       });
@@ -401,6 +405,10 @@ export async function duplicateCategory(
         descriptionAr: source.descriptionAr,
         descriptionEn: source.descriptionEn,
         imageMediaId: source.imageMediaId,
+        displayStyle: source.displayStyle,
+        deviceStyles: readDeviceSectionStyles(source.deviceStyles),
+        sectionBannerMediaId: source.sectionBannerMediaId,
+        sectionBannerPosition: source.sectionBannerPosition,
         sortOrder: source.sortOrder + 1,
         isActive: source.isActive,
         isFeatured: source.isFeatured,

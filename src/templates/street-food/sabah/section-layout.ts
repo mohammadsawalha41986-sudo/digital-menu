@@ -65,3 +65,30 @@ export function resolveSectionLayout(
       return grid;
   }
 }
+
+export const SECTION_DEVICES = ['mobile', 'tablet', 'desktop'] as const;
+export type SectionDevice = (typeof SECTION_DEVICES)[number];
+export type DeviceSectionStyles = Record<SectionDevice, SectionStyle | 'inherit'>;
+
+export function readDeviceSectionStyles(value: unknown): DeviceSectionStyles {
+  const fields = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  const read = (device: SectionDevice): SectionStyle | 'inherit' => {
+    const style = fields[device];
+    return isSectionStyle(style) ? style : 'inherit';
+  };
+  return { mobile: read('mobile'), tablet: read('tablet'), desktop: read('desktop') };
+}
+
+export function effectiveSectionStyle(fallback: SectionStyle, devices: DeviceSectionStyles | undefined, device: SectionDevice): SectionStyle {
+  const chosen = devices?.[device];
+  return chosen && chosen !== 'inherit' ? chosen : fallback;
+}
+
+export function sectionDevice(width: number): SectionDevice {
+  return width >= 1024 ? 'desktop' : width >= 640 ? 'tablet' : 'mobile';
+}
+
+export type SectionBannerPosition = 'before' | 'after' | 'hidden';
+export function readSectionBannerPosition(value: unknown): SectionBannerPosition {
+  return value === 'before' || value === 'hidden' ? value : 'after';
+}
