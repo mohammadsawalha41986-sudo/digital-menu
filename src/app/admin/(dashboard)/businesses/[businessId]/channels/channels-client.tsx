@@ -418,7 +418,7 @@ export function BranchItemChannelOverrideForm({
           <span className="admin__label"><AdminLabel value={"الصنف"} /></span>
           <select name="itemId" className="admin__select">
             {items.map((item) => (
-              <option key={item.id} value={item.id}>{item.nameAr} ({item.itemCode})</option>
+              <option key={item.id} data-preview-key={item.itemCode} value={item.id}>{item.nameAr} ({item.itemCode})</option>
             ))}
           </select>
         </label>

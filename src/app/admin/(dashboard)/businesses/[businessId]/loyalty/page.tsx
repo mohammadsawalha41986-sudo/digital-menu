@@ -37,7 +37,7 @@ export default async function LoyaltyPage({ params }: { params: Promise<{ busine
         <ActionForm action={saveLoyaltyAction.bind(null, businessId)} submitLabel="Save loyalty settings" keepValues>
           <label><input type="checkbox" name="enabled" defaultChecked={program?.enabled ?? false} /> <AdminText ar="تفعيل البرنامج" en="Enable programme" both="تفعيل البرنامج · Enable programme" /></label>
           <label className="admin__field"><AdminText ar="الإنفاق لكل دفعة نقاط" en="Spend per points step" both="الإنفاق لكل دفعة نقاط · Spend per points step" /> ({currency})
-            <input className="admin__input" name="spendStep" inputMode="decimal" required
+            <input className="admin__input" name="spendStep" data-currency={currency} inputMode="decimal" required
               defaultValue={program ? formatMinorAsDecimal(program.spendStepMinor, program.currency) : ''} />
           </label>
           <label className="admin__field"><AdminText ar="نقاط لكل دفعة" en="Points per step" both="نقاط لكل دفعة · Points per step" />

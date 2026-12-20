@@ -130,11 +130,11 @@ export function DeliveryForm({
         <div className="dl__two">
           <label className="admin__field">
             <span className="admin__label"><AdminText ar={"خط العرض"} en={"Latitude"} both={"خط العرض · Latitude"} /></span>
-            <input className="admin__input" dir="ltr" inputMode="decimal" value={lat} onChange={(event) => setLat(event.target.value)} placeholder="24.713600" />
+            <input className="admin__input" dir="ltr" inputMode="decimal" data-coordinate="lat" value={lat} onChange={(event) => setLat(event.target.value)} placeholder="24.713600" />
           </label>
           <label className="admin__field">
             <span className="admin__label"><AdminText ar={"خط الطول"} en={"Longitude"} both={"خط الطول · Longitude"} /></span>
-            <input className="admin__input" dir="ltr" inputMode="decimal" value={lng} onChange={(event) => setLng(event.target.value)} placeholder="46.675300" />
+            <input className="admin__input" dir="ltr" inputMode="decimal" data-coordinate="lng" value={lng} onChange={(event) => setLng(event.target.value)} placeholder="46.675300" />
           </label>
         </div>
 

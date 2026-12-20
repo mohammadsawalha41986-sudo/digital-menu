@@ -19,9 +19,9 @@ type Listing = {
   version: string;
 };
 
-export function ListingForm({ businessId, itemId, channel, currency, listing, draft }: {
+export function ListingForm({ businessId, itemCode, itemId, channel, currency, listing, draft }: {
   businessId: string;
-  itemId: string;
+  itemId: string; itemCode: string;
   channel: string;
   currency: string;
   listing?: Listing;
@@ -47,7 +47,7 @@ export function ListingForm({ businessId, itemId, channel, currency, listing, dr
       startTransition(() => submit(data));
     }}>
       {draft ? <input type="hidden" name="scope" value="draft" /> : null}
-      <input type="hidden" name="itemId" value={itemId} />
+      <input type="hidden" name="itemId" data-preview-key={itemCode} value={itemId} />
       <input type="hidden" name="channel" value={channel} />
       <input type="hidden" name="version" value={listing?.version ?? ''} />
       <p><AdminLabel value={"أدخل الرسوم الفعلية لكل بند. استخدم صفرًا للرسوم التي لا تنطبق."} /></p>

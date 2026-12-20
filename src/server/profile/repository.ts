@@ -117,18 +117,18 @@ export async function getPublicProfile(
  */
 export async function getProfileForPreview(
   businessId: string,
-  options: GetPublicProfileOptions & { campaignKey?: string } = {},
+  options: GetPublicProfileOptions & { campaignKey?: string; studioLayers?: boolean } = {},
 ): Promise<PublicProfile | null> {
   // Unpublished menus are included here and nowhere else: a builder that shows
   // nothing until the first publish is a builder nobody can use. The public
   // path cannot reach this argument.
-  return loadProfile({ id: businessId }, options, { includeUnpublished: true, campaignKey: options.campaignKey });
+  return loadProfile({ id: businessId }, options, { includeUnpublished: true, campaignKey: options.campaignKey, studioLayers:options.studioLayers });
 }
 
 async function loadProfile(
   where: { publicId: string; status: 'ACTIVE' } | { id: string },
   options: GetPublicProfileOptions = {},
-  internal: { includeUnpublished?: boolean; campaignKey?: string } = {},
+  internal: { includeUnpublished?: boolean; campaignKey?: string; studioLayers?: boolean } = {},
 ): Promise<PublicProfile | null> {
   const business = await prisma.business.findFirst({
     where,
@@ -528,7 +528,7 @@ async function loadProfile(
       // Narrowed *after* the scheduling filter, so a menu outside its window
       // is not reachable by naming it in the URL either.
       .filter((menu) => !activeMenuKey || menu.key === activeMenuKey)
-      .map((menu): PublicMenu => toMenu(menu, overrides, business.currency, sale)),
+      .map((menu): PublicMenu => toMenu(menu, overrides, business.currency, sale, internal.studioLayers)),
     heroIntervalSec: business.heroIntervalSec,
     delivery: {
       ...(readDeliveryOverride(activeBranch?.deliveryOverride) ?? {
@@ -899,6 +899,7 @@ function toMenu(
   overrides: OverrideMap | null,
   businessCurrency: string,
   sale: SaleContext,
+  studioLayers = false,
 ): PublicMenu {
   // A menu with no design row renders in the default theme rather than
   // unstyled — see src/menu-studio/resolve.ts.
@@ -919,7 +920,10 @@ function toMenu(
     design,
     designOverrides: menu.design ?? UNSTYLED,
     categories: menu.categories
-      .map((category): PublicCategory => withPresentation(toCategory(category, overrides, sale), design))
+      .map((category): PublicCategory => {
+        const content = toCategory(category, overrides, sale);
+        return studioLayers ? content : withPresentation(content, design);
+      })
       // A category whose every item is hidden would render as an empty heading;
       // drop it rather than show a broken section (§120).
       .filter((category) => category.items.length > 0),

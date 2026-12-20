@@ -201,8 +201,22 @@ export function StudioEditor({
     if (debounceRef.current) clearTimeout(debounceRef.current);
   }, []);
 
-  // Reloads when the saved design changes, so the preview reflects the last
-  // successful save rather than an optimistic guess.
+  // The staff frame holds the original media and prices for reversible toggles.
+  // The public page still applies visibility on the server.
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const send = () => frameRef.current?.contentWindow?.postMessage({
+      type: 'menu-draft', drafts: [{visibility:{
+        prices:choice.showPrices, images:choice.showImages, calories:choice.showCalories,
+      },focus:'menu'}],
+    }, location.origin);
+    const ready = (event: MessageEvent) => {
+      if(event.origin === location.origin && event.source === frameRef.current?.contentWindow && event.data === 'menu-ready') send();
+    };
+    send();
+    window.addEventListener('message',ready);
+    return () => window.removeEventListener('message',ready);
+  }, [choice]);
   const previewSeparator = previewPath.includes('?') ? '&' : '?';
   const previewSrc = `${previewPath}${previewSeparator}lang=${locale}&theme=${encodeURIComponent(viewing.themeKey)}&layout=${encodeURIComponent(viewing.layoutKey)}&studio=${previewingUnapplied ? 'preview' : 'applied'}`;
 
@@ -285,7 +299,8 @@ export function StudioEditor({
             key={`${device}-${locale}-${savedRevision}`}
             id={frameId}
             title="Live menu preview"
-            src={previewSrc}
+            ref={frameRef}
+            src={previewSrc + '&sidePreview=1&studioLayers=1'}
             width={active.width}
             height={active.height}
             className="studio__iframe"
@@ -307,7 +322,7 @@ export function StudioEditor({
           if (debounceRef.current) clearTimeout(debounceRef.current);
           queueSave(new FormData(event.currentTarget));
         }}
-        className="studio__pane studio__pane--design"
+        className="studio__pane studio__pane--design" data-preview-menu={new URLSearchParams(previewPath.split('?')[1]).get('menu') ?? undefined}
         aria-label="Design"
       >
         <h2 className="studio__pane-title"><AdminLabel value={"Design"} /></h2>

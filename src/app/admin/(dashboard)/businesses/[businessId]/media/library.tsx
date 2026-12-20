@@ -92,7 +92,7 @@ export function MediaLibrary({
               options={[
                 { value: '', label: '— none (clear the assignment) —' },
                 ...media.map((entry) => ({
-                  value: entry.id,
+                  value: entry.id, imageUrl:entry.url,
                   label: entry.originalName ?? entry.id,
                 })),
               ]}

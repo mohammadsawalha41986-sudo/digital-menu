@@ -54,7 +54,7 @@ export default async function BranchesPage({
           googleMapsUrl: branch.googleMapsUrl,
           sortOrder: branch.sortOrder,
           dishes: business.menus.filter(({ id }) => branch.independentMenuId ? id === branch.independentMenuId : !independentMenus.has(id))
-            .flatMap(({ categories }) => categories.flatMap(({ items }) => items.map(({ id, itemCode, nameAr }) => ({ value: id, label: `${nameAr} · ${itemCode}` })))),
+            .flatMap(({ categories }) => categories.flatMap(({ items }) => items.map(({ id, itemCode, nameAr }) => ({ value: id, previewKey:itemCode, label: `${nameAr} · ${itemCode}` })))),
           saveOverride: saveBranchDishOverrideAction.bind(null, businessId, branch.id),
           save: updateBranchAction.bind(null, businessId, branch.id, business.publicId),
         }))}

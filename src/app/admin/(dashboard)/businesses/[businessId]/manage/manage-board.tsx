@@ -65,6 +65,7 @@ interface Row {
   dish: DishRowView;
   menuId: string;
   menuTitle: string;
+  menuKey: string;
   sectionName: string;
 }
 
@@ -179,6 +180,7 @@ export function ManageBoard({ businessId, view, picker }: Props) {
             dish,
             menuId: menu.id,
             menuTitle: menu.title,
+            menuKey: menu.key,
             sectionName: section.nameEn ?? section.nameAr,
           })),
         ),
@@ -767,7 +769,7 @@ export function ManageBoard({ businessId, view, picker }: Props) {
           publicId={view.publicId}
           dish={drawerDish.dish}
           sectionId={drawerSection.id}
-          sections={menus.flatMap((menu) => menu.sections.map((section) => ({ id: section.id, label: `${section.nameAr}${section.nameEn ? ` · ${section.nameEn}` : ''}`, menuTitle: menu.title })))}
+          sections={menus.flatMap((menu) => menu.sections.map((section) => ({ id: section.id, key: section.key, menuKey:menu.key, label: `${section.nameAr}${section.nameEn ? ` · ${section.nameEn}` : ''}`, menuTitle: menu.title })))}
           canEdit={view.canEdit}
           canManage={view.canManage}
           currency={view.currency}
@@ -793,7 +795,7 @@ export function ManageBoard({ businessId, view, picker }: Props) {
               <BulkPriceEditor
                 key={[...selected].sort().join(':')}
                 businessId={businessId}
-                items={rows.filter(({ dish }) => selected.has(dish.id)).map(({ dish }) => ({ id: dish.id, version: dish.updatedAt }))}
+                items={rows.filter(({ dish }) => selected.has(dish.id)).map(({ dish }) => ({ id: dish.id, code:dish.itemCode, version: dish.updatedAt }))}
                 onSaved={() => router.refresh()}
               />
               <button type="button" className="admin__button admin__button--secondary" onClick={() => setAvailabilityOfSelected('AVAILABLE')}><AdminLabel value={"متوفر · Available"} /></button>
@@ -1074,7 +1076,7 @@ function DishRowTable(
   const status = saves.statusOf(dish.id);
   return (
     <tr
-      data-dish-row={dish.itemCode}
+      data-dish-row={dish.itemCode} data-preview-menu={row.menuKey} data-preview-name={dish.nameAr}
       className={`${dragging ? 'is-dragging ' : ''}${status === 'conflict' ? 'is-conflict' : ''}`}
       draggable={reorderOn && view.canEdit}
       onDragStart={onDragStart}
@@ -1130,7 +1132,7 @@ function DishCard(props: RowProps) {
   const dish = row.dish;
   const status = saves.statusOf(dish.id);
   return (
-    <li className={`mg__card ${selected ? 'is-selected' : ''}`} data-dish-row={dish.itemCode}>
+    <li className={`mg__card ${selected ? 'is-selected' : ''}`} data-dish-row={dish.itemCode} data-preview-menu={row.menuKey} data-preview-name={dish.nameAr}>
       <label className="mg__card-check">
         <input type="checkbox" checked={selected} onChange={onToggle} aria-label={`Select ${dish.nameEn ?? dish.nameAr}`} />
       </label>

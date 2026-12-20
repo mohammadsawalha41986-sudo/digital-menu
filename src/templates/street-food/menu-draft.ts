@@ -1,3 +1,4 @@
+import type { TextSection } from '@/lib/menu-text';
 import { salePrice, percentOff, parsePercent, type DiscountMode } from '@/lib/discount';
 import { parsePriceToMinor, minorUnitDigits } from '@/lib/money';
 import { menuTone, type BrandTokens } from '@/design/brand';
@@ -7,6 +8,21 @@ import type { MenuOffer } from './sabah/context';
 import { readStorefrontConfig, type StorefrontConfig } from './sabah/storefront-config';
 
 export type MenuDraft = {
+  pasted?: TextSection[];
+  tagEdit?: { ids: string[]; add: boolean; tags: string[] };
+  channel?: NonNullable<SabahAppProps['deliveryChannels']>[number];
+  loyalty?: SabahAppProps['loyalty'] | null;
+  visibility?: { prices: boolean; images: boolean; calories: boolean };
+  dishes?: Array<Partial<MenuItem> & { id: string }>;
+  adjustment?: { ids: string[]; kind: string; amount: number };
+  move?: { ids: string[]; to: string };
+  offerImage?: { key: string; image?: string };
+  order?: string[];
+  intervalMs?: number;
+  welcomeImage?: string;
+  focal?: { image: string; position: string };
+  details?: { title: string; lines: string[]; image?: string };
+
   discount?: { ids: string[]; mode: DiscountMode; enabled: boolean; value: string };
   config?: Partial<StorefrontConfig>;
   layout?: SabahAppProps['imageLayout'];
@@ -15,17 +31,30 @@ export type MenuDraft = {
   dish?: Partial<MenuItem> & { id: string; sectionName?: string };
   offer?: MenuOffer;
   slide?: NonNullable<SabahAppProps['slides']>[number];
-  logo?: string;
+  logo?: string | null;
   brand?: BrandTokens;
   hidden?: boolean;
-  focus?: 'navigation' | 'offers' | 'hero';
+  focus?: 'navigation' | 'offers' | 'hero' | 'channels' | 'location' | 'menu';
 };
 
 // Only the authenticated preview uses these transient overrides. The original
 // props remain intact so clearing a draft restores the server snapshot.
 export function previewProps(base: SabahAppProps, draft: MenuDraft): SabahAppProps {
   const next = { ...base };
-  if (draft.logo) next.logoUrl = draft.logo;
+  if (draft.intervalMs) next.heroIntervalMs = draft.intervalMs;
+  if (draft.welcomeImage) next.welcome = { url: draft.welcomeImage, altAr: null, altEn: null };
+  if (draft.logo !== undefined) next.logoUrl = draft.logo;
+  if (draft.order?.length) next.sectionOrder = draft.order;
+  if (draft.loyalty !== undefined) next.loyalty = draft.loyalty ?? undefined;
+  if (draft.channel) {
+    const rest = base.deliveryChannels?.filter((c) => c.channel !== draft.channel?.channel) ?? [];
+    next.deliveryChannels = draft.hidden ? rest : [draft.channel, ...rest];
+  }
+  if (draft.offerImage)
+    next.offers = base.offers?.map((o) =>
+      o.key === draft.offerImage?.key ? { ...o, image: draft.offerImage?.image, imageSrcSet: undefined } : o,
+    );
+
   if (draft.slide) {
     const remaining = base.slides?.filter((s) => s.id !== draft.slide?.id);
     next.slides = !draft.hidden
@@ -66,6 +95,99 @@ export function previewProps(base: SabahAppProps, draft: MenuDraft): SabahAppPro
   const categories = base.menuCategories ?? [];
   const items = base.menuItems ?? [];
   const { category, dish, offer } = draft;
+  if (draft.pasted) {
+    const groups = [...categories];
+    const dishes = [...items];
+    for (const [index, section] of draft.pasted.entries()) {
+      const group = groups.find((c) => c.nameAr === section.name || c.nameEn === section.name);
+      const categoryId = group?.id ?? 'draft-paste-' + index;
+      if (!group) groups.push({ id: categoryId, nameAr: section.name, nameEn: section.name, icon: '🍽️' });
+      for (const row of section.dishes) {
+        const existing = dishes.findIndex(
+          (i) => i.categoryId === categoryId && (i.nameAr === row.name || i.nameEn === row.name),
+        );
+        const before = dishes[existing];
+        const item = {
+          ...before,
+          categoryId,
+          id: before?.id ?? 'draft-line-' + row.line,
+          nameAr: before?.nameAr ?? row.name,
+          nameEn: before?.nameEn ?? row.name,
+          price: Number(row.price),
+          noPrice: false,
+          sale: undefined,
+          descriptionAr: row.description ?? before?.descriptionAr,
+          descriptionEn: row.description ?? before?.descriptionEn,
+        };
+        if (existing < 0) dishes.push(item);
+        else dishes[existing] = item;
+      }
+    }
+    next.menuCategories = groups;
+    next.menuItems = dishes;
+  }
+  if (draft.tagEdit) {
+    const { ids, add, tags } = draft.tagEdit;
+    next.menuItems = items.map((item) => {
+      if (!ids.includes(item.id)) return item;
+      const updated = add
+        ? [...new Set([...(item.tags ?? []), ...tags])]
+        : (item.tags ?? []).filter((t) => !tags.includes(t));
+      return {
+        ...item,
+        tags: updated,
+        isNew: updated.includes('new'),
+        isPopular: updated.includes('popular'),
+      };
+    });
+  }
+  if (draft.move) {
+    const { ids, to } = draft.move;
+    next.menuItems = items.map((i) => (ids.includes(i.id) ? { ...i, categoryId: to } : i));
+  }
+  if (draft.dishes) {
+    const changes = new Map(draft.dishes.map((d) => [d.id, d]));
+    next.menuItems = draft.hidden
+      ? items.filter((i) => !changes.has(i.id))
+      : items.map((i) => (changes.has(i.id) ? { ...i, ...changes.get(i.id) } : i));
+  }
+  if (draft.adjustment) {
+    const { ids, kind, amount } = draft.adjustment;
+    const factor = 10 ** minorUnitDigits(base.restaurantInfo?.currency ?? 'SAR');
+    next.menuItems = items.map((i) => {
+      if (!ids.includes(i.id) || i.noPrice) return i;
+      const original = i.sale?.originalPrice ?? i.price;
+      const changed = kind === 'percent' ? original * (1 + amount / 100) : original + amount;
+      return changed >= 0 ? { ...i, price: Math.round(changed * factor) / factor, sale: undefined } : i;
+    });
+  }
+  if (draft.focal) {
+    const { image, position } = draft.focal;
+    next.menuItems = items.map((i) => (i.image === image ? { ...i, imagePosition: position } : i));
+    next.menuCategories = categories.map((c) => (c.image === image ? { ...c, imagePosition: position } : c));
+    next.slides = base.slides?.map((s) =>
+      s.image === image ? { ...s, imagePosition: position, imageMobilePosition: position } : s,
+    );
+  }
+  if (draft.visibility) {
+    const { prices, images, calories } = draft.visibility;
+    if (!images)
+      next.menuCategories = categories.map((c) => ({
+        ...c,
+        image: undefined,
+        imageSrcSet: undefined,
+        sectionBanner: undefined,
+        fallbackImage: undefined,
+      }));
+    next.menuItems = items.map((i) => ({
+      ...i,
+      noPrice: !prices || i.noPrice,
+      sale: prices ? i.sale : undefined,
+      image: images ? i.image : undefined,
+      imageSrcSet: images ? i.imageSrcSet : undefined,
+      calories: calories ? i.calories : undefined,
+    }));
+  }
   if (draft.discount) {
     const { ids, mode, enabled, value } = draft.discount;
     const currency = base.restaurantInfo?.currency ?? 'SAR';
@@ -133,6 +255,22 @@ export function previewProps(base: SabahAppProps, draft: MenuDraft): SabahAppPro
         : [updated, ...items];
   }
   if (offer) {
+    const slides = base.slides?.filter((slide) => slide.id !== 'offer:' + offer.key) ?? [];
+    if (offer.placement === 'HERO' && offer.image && !draft.hidden) {
+      next.slides = [
+        {
+          id: 'offer:' + offer.key,
+          headlineAr: offer.titleAr,
+          headlineEn: offer.titleEn,
+          subtitleAr: offer.descriptionAr,
+          subtitleEn: offer.descriptionEn,
+          tagAr: '',
+          tagEn: '',
+          price: offer.price ?? 0,
+          image: offer.image,
+        },
+      ];
+    } else if (slides.length) next.slides = slides;
     const others = (base.offers ?? []).filter((o) => o.key !== offer.key);
     const previous = base.offers?.find((o) => o.key === offer.key);
     next.offers = draft.hidden ? others : [{ ...previous, ...offer }, ...others];

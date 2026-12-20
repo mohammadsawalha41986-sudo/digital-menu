@@ -61,7 +61,7 @@ export function DishDrawer({
   publicId: string;
   dish: DishRowView;
   sectionId: string;
-  sections: { id: string; label: string; menuTitle: string }[];
+  sections: { id: string; key:string; menuKey:string; label: string; menuTitle: string }[];
   canEdit: boolean;
   canManage: boolean;
   currency: string;
@@ -225,9 +225,9 @@ export function DishDrawer({
           </div>
           <label className="admin__field">
             <span className="admin__label"><AdminText ar={"القسم"} en={"Section"} both={"القسم · Section"} /></span>
-            <select className="admin__select" value={sectionId} onChange={(event) => void move(event.target.value)} disabled={busy}>
+            <select name="dishSection" className="admin__select" value={sectionId} onChange={(event) => void move(event.target.value)} disabled={busy}>
               {sections.map((section) => (
-                <option key={section.id} value={section.id}>{section.label} · {section.menuTitle}</option>
+                <option key={section.id} data-section={section.key} data-preview-menu={section.menuKey} value={section.id}>{section.label} · {section.menuTitle}</option>
               ))}
             </select>
           </label>

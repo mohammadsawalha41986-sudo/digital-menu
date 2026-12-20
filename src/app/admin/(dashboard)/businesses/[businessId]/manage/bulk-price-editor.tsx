@@ -10,7 +10,7 @@ import { formatMinorAsDecimal } from '@/lib/money';
 
 type Props = {
   businessId: string;
-  items: { id: string; version: string }[];
+  items: { id: string; code:string; version: string }[];
   onSaved: () => void;
 };
 
@@ -25,7 +25,7 @@ export function BulkPriceEditor({ businessId, items, onSaved }: Props) {
     setPending(true);
     setNotice('');
     try {
-      const response = await bulkDishPricingAction(businessId, items, { kind, amount }, confirmed);
+      const response = await bulkDishPricingAction(businessId, items.map(({id,version})=>({id,version})), { kind, amount }, confirmed);
       if (response.error) { setRows(undefined); setNotice(response.error); }
       else if (confirmed) {
         setRows(undefined);
@@ -37,7 +37,7 @@ export function BulkPriceEditor({ businessId, items, onSaved }: Props) {
     }
   }
 
-  return <details>
+  return <details data-price-codes={JSON.stringify(items.map(i=>i.code))}>
     <summary><AdminText ar={"تعديل السعر جماعيًا"} en={"Bulk base prices"} both={"تعديل السعر جماعيًا · Bulk base prices"} /></summary>
     <div className="admin__form">
       <label><AdminLabel value={"طريقة التعديل · Change type"} /><select className="admin__select" value={kind} disabled={pending}

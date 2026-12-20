@@ -48,7 +48,9 @@ export default async function BuilderPreviewPage({
 
   const campaignKey = typeof resolved.campaign === 'string' && /^[a-zA-Z0-9_-]{1,96}$/.test(resolved.campaign)
     ? resolved.campaign : undefined;
-  const profile = await getProfileForPreview(context.businessId, { branchKey, menuKey, campaignKey });
+  const profile = await getProfileForPreview(context.businessId, { branchKey, menuKey, campaignKey,
+    studioLayers:resolved.sidePreview === '1' && resolved.studioLayers === '1',
+  });
   if (!profile) notFound();
 
   const template = typeof resolved.template === 'string' ? resolved.template : null;

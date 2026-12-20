@@ -54,7 +54,7 @@ export function ChannelCatalogue({ businessId, channel, catalogue, draft }: {
         <button type="submit" className="admin__button"><AdminLabel value={"عرض الإعداد"} /></button>
       </form>
 
-      <ListingForm key={`${selected.id}/${channel}/${draft}`} businessId={businessId} itemId={selected.id}
+      <ListingForm key={`${selected.id}/${channel}/${draft}`} businessId={businessId} itemCode={selected.itemCode} itemId={selected.id}
         channel={channel} currency={currency} draft={draft}
         listing={listing && { ...listing, version: listing.updatedAt.toISOString() }} />
 
@@ -66,7 +66,7 @@ export function ChannelCatalogue({ businessId, channel, catalogue, draft }: {
             <legend><AdminLabel value={"الأصناف المُعدّة في القناة"} /></legend>
             {items.filter(({ id }) => versions.has(id)).map((item) => (
               <label key={item.id} className="admin__field">
-                <span><input type="checkbox" name="listing" value={`${item.id}|${versions.get(item.id)}`} /> {item.nameAr} · {item.itemCode}</span>
+                <span><input type="checkbox" name="listing" data-preview-key={item.itemCode} value={`${item.id}|${versions.get(item.id)}`} /> {item.nameAr} · {item.itemCode}</span>
               </label>
             ))}
           </fieldset>

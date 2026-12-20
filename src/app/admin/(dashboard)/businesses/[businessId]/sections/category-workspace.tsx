@@ -128,9 +128,9 @@ export function CategoryWorkspace({ businessId, categories, images, create, reor
             <summary><AdminText ar={"نقل الأصناف"} en={"Move dishes"} both={"نقل الأصناف · Move dishes"} /></summary>
             <ActionForm action={move} submitLabel="نقل · Move">
               <div className="admin__grid">
-                {category.items.map((item) => <label key={item.id}><input type="checkbox" name="itemId" value={item.id} /> {item.nameAr} · {item.itemCode}</label>)}
+                {category.items.map((item) => <label key={item.id}><input type="checkbox" name="itemId" data-preview-key={item.itemCode} value={item.id} /> {item.nameAr} · {item.itemCode}</label>)}
               </div>
-              <SelectField name="targetId" label="القسم المستهدف · Target category" options={categories.filter((entry) => entry.id !== category.id && !entry.archived).map((entry) => ({ value: entry.id, label: entry.nameAr }))} />
+              <SelectField name="targetId" label="القسم المستهدف · Target category" options={categories.filter((entry) => entry.id !== category.id && !entry.archived).map((entry) => ({ value: entry.id, previewKey:entry.key, label: entry.nameAr }))} />
             </ActionForm>
           </details>}
           {canEdit && <ActionForm action={duplicateCategoryAction} submitLabel="نسخ القسم وأصنافه · Duplicate category and dishes">
@@ -161,7 +161,7 @@ function CategoryFields({ category, images, parents }: { category?: Category; im
       <SelectField name="parentId" label="القسم الرئيسي · Parent category" defaultValue={category?.parentId ?? ''} options={[
         { value: '', label: 'قسم رئيسي · Main category' },
         ...parents.filter((entry) => entry.id !== category?.id && !entry.parentId && !entry.archived)
-          .map((entry) => ({ value: entry.id, label: entry.nameAr })),
+          .map((entry) => ({ value: entry.id, previewKey:entry.key, label: entry.nameAr })),
       ]} />
       <SelectField name="isActive" label="الظهور · Visibility" defaultValue={category?.isActive ? 'true' : 'false'} options={[
         { value: 'false', label: 'مخفي · Hidden' }, ...category?.archived ? [] : [{ value: 'true', label: 'ظاهر · Visible' }],

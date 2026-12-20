@@ -454,7 +454,7 @@ export function NorivaVisualStudio({
           <a href={previewSrc} target="_blank" rel="noopener noreferrer" className="admin__button admin__button--secondary"><AdminLabel value={"فتح المعاينة في تبويب مستقل"} /></a>
           <AdminAttributes key={previewSrc}><iframe
             key={previewSrc}
-            src={previewSrc}
+            src={previewSrc+'&sidePreview=1'}
             title="NORIVA Visual Studio Live Preview"
             width={iframeWidth}
             height={720}

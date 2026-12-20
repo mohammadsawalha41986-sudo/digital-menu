@@ -38,10 +38,10 @@ export function PreviewPane({
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const main = frame.current?.closest('.build__body')?.querySelector('.build__main');
-    let draft: MenuDraft | undefined;
-    let url: string | undefined;
+    const snapshots = new Map<Element, {draft:MenuDraft; url?:string}>();
     function send() {
-      frame.current?.contentWindow?.postMessage({type:'menu-draft',draft},location.origin);
+      const drafts = Array.from(snapshots).filter(([scope])=>scope.isConnected).map(([,layer])=>layer.draft);
+      frame.current?.contentWindow?.postMessage({type:'menu-draft',drafts},location.origin);
     }
     function ready(event:MessageEvent) {
       if (event.origin === location.origin && event.source === frame.current?.contentWindow && event.data === 'menu-ready') send();
@@ -49,16 +49,23 @@ export function PreviewPane({
     function edit(event:Event) {
       const field = event.target;
       if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement)) return;
-      const photo = field instanceof HTMLInputElement ? field.files?.[0] : null;
-      if (url) URL.revokeObjectURL(url);
-      url = photo && /^image\/(jpeg|png|webp)$/.test(photo.type) ? URL.createObjectURL(photo) : undefined;
-      draft = readDraft(field, 'build', url);
+      const scope = field.form??field;
+      const photo = (field.type==='file'?field as HTMLInputElement:field.form?.querySelector<HTMLInputElement>('input[type=file]'))?.files?.[0];
+      const url = photo && /^image\/(jpeg|png|webp)$/.test(photo.type) ? URL.createObjectURL(photo) : undefined;
+      const draft = readDraft(field,'build',url);
+      if(!draft){if(url)URL.revokeObjectURL(url);return;}
+      const previous=snapshots.get(scope);
+      if(previous?.url) URL.revokeObjectURL(previous.url);
+      snapshots.delete(scope);
+      snapshots.set(scope,{draft,url});
+      if(field.name.endsWith('En'))setLocale('en');
+      if(field.name.endsWith('Ar'))setLocale('ar');
       send();
     }
     main?.addEventListener('input',edit);
     window.addEventListener('message',ready);
     return () => {
-      if (url) URL.revokeObjectURL(url);
+      for(const {url} of snapshots.values())if(url)URL.revokeObjectURL(url);
       main?.removeEventListener('input',edit);
       window.removeEventListener('message',ready);
     };

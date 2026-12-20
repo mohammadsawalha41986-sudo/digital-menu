@@ -7,6 +7,12 @@ import type { MenuDraft } from '@/templates/street-food/menu-draft';
 import { readDraft, type Field } from './read-draft';
 import './menu-workspace.css';
 
+function visibleDrafts(layers: Map<Element, { menu: string; draft?: MenuDraft }>, menu: string) {
+  return Array.from(layers.values()).flatMap((layer) =>
+    layer.draft && (!layer.menu || layer.menu === menu) ? [layer.draft] : [],
+  );
+}
+
 export function MenuWorkspace({ businessId, children }: { businessId: string; children: ReactNode }) {
   const path = usePathname();
   const page = path.split('/')[4] ?? '';
@@ -25,26 +31,47 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
   const [open, setOpen] = useState<boolean>();
   const [menu, setMenu] = useState('');
   const [version, setVersion] = useState(0);
-  const [draft, setDraft] = useState<MenuDraft>();
+  const [drafts, setDrafts] = useState<MenuDraft[]>([]);
+  const draft = drafts.at(-1);
+  const [sample, setSample] = useState<MenuDraft['details']>();
+  // Replace a form's snapshot in place, keeping other unsaved forms and files.
+  const layers = useRef(new Map<Element, { menu: string; draft?: MenuDraft; file?: File; url?: string }>());
+  const activeMenu = useRef('');
+  const [branch, setBranch] = useState('');
+  const [visual, setVisual] = useState<Record<string, string>>({});
+
   const [note, setNote] = useState('');
   const [device, setDevice] = useState(360);
   const [ready, setReady] = useState('');
   const editor = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
-  const file = useRef<{ file: File; url: string } | null>(null);
+
   const src =
     '/admin/preview/' +
     encodeURIComponent(businessId) +
     '?' +
-    new URLSearchParams({ lang, sidePreview: '1', v: String(version), ...(menu ? { menu } : {}) });
+    new URLSearchParams({
+      lang,
+      sidePreview: '1',
+      v: String(version),
+      ...(menu ? { menu } : {}),
+      ...(branch ? { branch } : {}),
+      ...visual,
+      ...(page === 'studio' && drafts.some((d) => d.visibility) ? { studioLayers: '1' } : {}),
+    });
 
   function refresh() {
-    setDraft(undefined);
+    for (const layer of layers.current.values()) if (layer.url) URL.revokeObjectURL(layer.url);
+    layers.current.clear();
+    setDrafts([]);
+    setSample(undefined);
+    setVisual({});
     setNote('');
     setVersion((v) => v + 1);
   }
 
   useEffect(() => {
+    const snapshots = layers.current;
     const narrow = matchMedia('(max-width: 72rem)');
     function resize() {
       setOpen(!narrow.matches);
@@ -53,29 +80,51 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
     narrow.addEventListener('change', resize);
     return () => {
       narrow.removeEventListener('change', resize);
-      if (file.current) URL.revokeObjectURL(file.current.url);
+      for (const layer of snapshots.values()) if (layer.url) URL.revokeObjectURL(layer.url);
     };
   }, []);
 
   useEffect(() => {
     const root = editor.current!;
     let timer: ReturnType<typeof setTimeout>;
+    const snapshots = layers.current;
     const saved = () => {
       clearTimeout(timer);
-      timer = setTimeout(refresh, 250);
+      // Reload the server baseline without wiping an edit made during a save.
+      timer = setTimeout(() => setVersion((v) => v + 1), 250);
     };
+    function prune(savedNode?: Element) {
+      let changed = false;
+      for (const [key, layer] of snapshots) {
+        if (!root.contains(key) || savedNode?.closest('form,[data-dish-row],[data-quick-item],.dl') === key) {
+          if (layer.url) URL.revokeObjectURL(layer.url);
+          snapshots.delete(key);
+          changed = true;
+        }
+      }
+      if (changed) {
+        const remaining = visibleDrafts(snapshots, activeMenu.current);
+        setDrafts(remaining);
+        setSample(remaining.at(-1)?.details);
+        setNote('');
+      }
+    }
     window.addEventListener('menu-saved', saved);
     const observer = new MutationObserver((changes) => {
       for (const change of changes) {
-        if (
-          change.target instanceof Element &&
-          change.target.closest('.admin__message--ok,.mg__status--saved')
-        )
+        const success = '.admin__message--ok,.mg__status--saved';
+        if (change.target instanceof Element && change.target.closest(success)) {
+          prune(change.target);
           saved();
+        }
         for (const node of change.addedNodes) {
-          if (node instanceof Element && node.matches('.admin__message--ok,.mg__status--saved')) saved();
+          if (node instanceof Element && node.matches(success)) {
+            prune(node);
+            saved();
+          }
         }
       }
+      if (changes.some((change) => change.removedNodes.length)) prune();
     });
     observer.observe(root, {
       childList: true,
@@ -93,9 +142,22 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
 
   useEffect(() => {
     function send() {
-      frame.current?.contentWindow?.postMessage({ type: 'menu-draft', draft }, location.origin);
+      const payload = { type: 'menu-draft', drafts };
+      frame.current?.contentWindow?.postMessage(payload, location.origin);
+      editor.current
+        ?.querySelector<HTMLIFrameElement>('.noriva-studio__frame iframe')
+        ?.contentWindow?.postMessage(payload, location.origin);
     }
     function receive(event: MessageEvent) {
+      if (
+        event.origin === location.origin &&
+        event.data === 'menu-ready' &&
+        event.source ===
+          editor.current?.querySelector<HTMLIFrameElement>('.noriva-studio__frame iframe')?.contentWindow
+      ) {
+        send();
+        return;
+      }
       if (
         event.origin !== location.origin ||
         event.source !== frame.current?.contentWindow ||
@@ -106,45 +168,102 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
       send();
     }
     window.addEventListener('message', receive);
-    if (ready === src) send();
+    send();
     return () => window.removeEventListener('message', receive);
-  }, [draft, ready, src]);
+  }, [drafts, ready, src]);
 
-  function change(field: Field) {
+  // Reuse the visual studio's validated staff preview parameters only.
+  function syncStudio() {
+    requestAnimationFrame(() => {
+      const visualFrame = editor.current?.querySelector<HTMLIFrameElement>('.noriva-studio__frame iframe');
+      if (!visualFrame) return;
+      const params = new URL(visualFrame.src).searchParams;
+      setVisual(
+        Object.fromEntries(
+          ['v5Theme', 'previewTone', 'draft', 'campaign', 'branch'].flatMap((k) =>
+            params.has(k) ? [[k, params.get(k)!]] : [],
+          ),
+        ),
+      );
+      setLang(params.get('lang') === 'en' ? 'en' : 'ar');
+      setDevice(visualFrame.width === '1280' ? 1280 : Number(visualFrame.width) >= 640 ? 820 : 360);
+    });
+  }
+  function instant(scope: Element, patch: MenuDraft) {
+    const selected = scope.closest<HTMLElement>('[data-preview-menu]')?.dataset.previewMenu ?? '';
+    if (selected) {
+      activeMenu.current = selected;
+      setMenu(selected);
+    }
+    layers.current.delete(scope);
+    layers.current.set(scope, { draft: patch, menu: selected });
+    setDrafts(visibleDrafts(layers.current, activeMenu.current));
+    setSample(patch.details);
+    setNote('');
+  }
+  function change(field: Field, programmatic = false) {
     if (
-      ['search', 'password', 'hidden'].includes(field.type) ||
+      ['search', 'password'].includes(field.type) ||
+      (!programmatic && field.type === 'hidden') ||
       ['q', 'query', 'search'].includes(field.name)
     )
       return;
+    if (!field.isConnected) return;
+    if (field.closest('.options__editor')) {
+      setSample(undefined);
+      setNote('');
+      return;
+    }
+    if (field.closest('.noriva-studio__preview')) {
+      syncStudio();
+      return;
+    }
+    if (field.closest('[data-dish-row]') && field.type === 'checkbox') return;
+    const form = field.form;
+    const scope =
+      field.closest('[data-section-row][data-preview-category]') ??
+      form ??
+      field.closest('[data-dish-row],[data-price-codes],.dl,.design__preview') ??
+      field;
     const photo = (
       field.type === 'file'
         ? (field as HTMLInputElement)
-        : field.form?.querySelector<HTMLInputElement>('input[type=file]')
+        : scope.querySelector<HTMLInputElement>('input[type=file]')
     )?.files?.[0];
-    if (file.current && file.current.file !== photo) {
-      URL.revokeObjectURL(file.current.url);
-      file.current = null;
-    }
-    if (!file.current && photo && /^image\/(jpeg|png|webp)$/.test(photo.type)) {
-      file.current = { file: photo, url: URL.createObjectURL(photo) };
-    }
-    const next = readDraft(field, page, file.current?.url);
-    if (field.closest('.options__editor')) {
-      setNote('');
-      setDraft({});
-      return;
-    }
+    const previous = layers.current.get(scope);
+    const url =
+      previous?.file === photo
+        ? previous?.url
+        : photo && /^image\/(jpeg|png|webp|avif|gif)$/.test(photo.type)
+          ? URL.createObjectURL(photo)
+          : undefined;
+    if (previous?.url && previous.url !== url) URL.revokeObjectURL(previous.url);
+    const next = readDraft(field, page, url);
     const selected =
-      (field instanceof HTMLSelectElement && field.selectedOptions[0]?.dataset.previewMenu) ||
+      scope.querySelector<HTMLOptionElement>('option[data-preview-menu]:checked')?.dataset.previewMenu ||
       field.closest<HTMLElement>('[data-preview-menu]')?.dataset.previewMenu ||
-      field.closest<HTMLElement>('[data-menu-admin]')?.dataset.menuAdmin;
-    if (selected) setMenu(selected);
+      field.closest<HTMLElement>('[data-menu-admin]')?.dataset.menuAdmin ||
+      '';
+    if (selected) {
+      activeMenu.current = selected;
+      setMenu(selected);
+    }
+    const branchKey =
+      field.closest<HTMLElement>('[data-branch-hours]')?.dataset.branchHours ??
+      field.closest<HTMLElement>('[data-branch-admin]')?.dataset.branchAdmin ??
+      '';
+    setBranch(branchKey);
+    layers.current.delete(scope);
+    layers.current.set(scope, { draft: next, file: photo, url, menu: selected });
+    const changes = visibleDrafts(layers.current, activeMenu.current);
+    setDrafts(changes);
+    if (field.closest('.design__preview') && ['ar', 'en'].includes(field.value)) setLang(field.value);
     if (/^(categoryNav:)?(mobile|tablet|desktop)(Columns)?$/.test(field.name)) {
       setDevice(field.name.includes('desktop') ? 1280 : field.name.includes('tablet') ? 820 : 360);
     }
     if (field.name.endsWith('En')) setLang('en');
     if (field.name.endsWith('Ar')) setLang('ar');
-    setDraft(next);
+
     const value =
       field instanceof HTMLSelectElement
         ? field.selectedOptions[0]?.textContent
@@ -157,7 +276,38 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
             : field.value;
     const label =
       field.getAttribute('aria-label') || field.labels?.[0]?.firstChild?.textContent || field.name;
-    setNote([label?.trim().slice(0, 55), value?.slice(0, 100)].filter(Boolean).join(' · '));
+    const name = label?.trim().slice(0, 55) || field.getAttribute('placeholder') || field.name;
+    const privateField =
+      /secret|token|password|trackingId|api|customerId|redemptionId|notes|scriptUrl|payload/i.test(
+        field.name,
+      );
+    const localValue = privateField ? '•••' : value?.trim().slice(0, 250);
+    setNote([name, localValue].filter(Boolean).join(' · '));
+    const showLocal =
+      !next ||
+      [
+        'email',
+        'website',
+        'googleMapsUrl',
+        'instagram',
+        'tiktok',
+        'facebook',
+        'linkedin',
+        'youtube',
+        'sortOrder',
+        'parentId',
+        'role',
+        'ctaUrl',
+        'timezone',
+        'startsLocal',
+        'endsLocal',
+      ].includes(field.name);
+    setSample(
+      next?.details ??
+        (showLocal
+          ? { title: name || t('معاينة التعديل · Draft preview'), lines: [localValue || '—'], image: url }
+          : undefined),
+    );
   }
   const title = t('معاينة المنيو · Menu preview');
   const category = draft?.category;
@@ -168,13 +318,73 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
         className="menu-editor"
         ref={editor}
         onClickCapture={(event) => {
-          const button = (event.target as Element).closest<HTMLButtonElement>(
-            '.design__brand button[type=button]',
-          );
-          if (button?.form) {
-            const color = button.form.querySelector<HTMLInputElement>('[name=colorPrimary]');
-            if (color) requestAnimationFrame(() => change(color));
+          const el = event.target as Element;
+          const themeCard = el.closest<HTMLElement>('[data-v5-theme-card]');
+          if ((themeCard || el.closest('.noriva-studio__preview')) && el.closest('button[type=button]'))
+            syncStudio();
+          const item = el.closest<HTMLElement>('[data-dish-row]');
+          const toggle = el.closest<HTMLButtonElement>('.mg__toggle,.mg__eye');
+          if (toggle && item?.dataset.dishRow) {
+            const visible = toggle.dataset.hidden === 'true';
+            instant(toggle, {
+              dish: {
+                id: item.dataset.dishRow,
+                nameAr: item.dataset.previewName,
+                isUnavailable: toggle.getAttribute('aria-pressed') === 'true',
+              },
+              hidden: toggle.classList.contains('mg__eye') && !visible,
+            });
           }
+          const pick = el.closest<HTMLElement>('[data-library-photo],[data-library-banner]');
+          const photo = pick?.querySelector('img')?.getAttribute('src');
+          const code = pick?.closest<HTMLElement>('[data-dish-photo]')?.dataset.dishPhoto;
+          if (pick && photo && code)
+            instant(pick, { dish: { id: code, image: photo, imageSrcSet: undefined } });
+          if (pick && photo && pick.dataset.libraryBanner)
+            instant(pick, {
+              focus: 'hero',
+              slide: {
+                id: 'banner:draft',
+                image: photo,
+                tagAr: '',
+                tagEn: '',
+                price: 0,
+                headlineAr: '',
+                headlineEn: '',
+                subtitleAr: '',
+                subtitleEn: '',
+              },
+            });
+          const photoFrame = el.closest<HTMLElement>('.dish-photo__frame');
+          const dishCode = photoFrame?.closest<HTMLElement>('[data-dish-photo]')?.dataset.dishPhoto;
+          if (photoFrame && dishCode)
+            requestAnimationFrame(() => {
+              const imagePosition = photoFrame.querySelector('img')?.style.objectPosition;
+              if (imagePosition) instant(photoFrame, { dish: { id: dishCode, imagePosition } });
+            });
+          const container = el.closest(
+            '.dl,.hero-banners__item,.design__brand,.noriva-section-order,.design__preview,[data-focal-editor],.studio__pane--design',
+          );
+          if (!container || !el.closest('button[type=button],.hero-banners__canvas')) return;
+          requestAnimationFrame(() => {
+            const control = container.querySelector<Field | HTMLButtonElement>(
+              '[name=headingAr],[name=colorPrimary],[name=variantKey],[name=showPrices],[data-coordinate],select,button[name=preset]',
+            );
+            if (control instanceof HTMLButtonElement) {
+              const x = container.querySelector<HTMLInputElement>('[name=focalX]');
+              if (x) change(x, true);
+            } else if (control) change(control);
+            else {
+              const order = container.querySelector<HTMLInputElement>('[name=pageSectionOrder]');
+              if (order) change(order, true);
+            }
+          });
+        }}
+        onDragEndCapture={(event) => {
+          const order = (event.target as Element)
+            .closest('.noriva-section-order')
+            ?.querySelector<HTMLInputElement>('[name=pageSectionOrder]');
+          if (order) requestAnimationFrame(() => change(order, true));
         }}
         onChangeCapture={(event) => {
           const field = event.target;
@@ -183,7 +393,8 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
             field instanceof HTMLSelectElement ||
             field instanceof HTMLTextAreaElement
           ) {
-            if (field.closest('.design__brand')) requestAnimationFrame(() => change(field));
+            if (field.closest('.design__brand,.dl') || field.name === 'operation' || field.name === 'section')
+              requestAnimationFrame(() => change(field));
             else change(field);
           }
         }}
@@ -230,7 +441,18 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
                 title={title}
                 style={{ width: device, height: 100 / scale + '%', transform: 'scale(' + scale + ')' }}
               />
-              {category && (category.nameAr || category.nameEn || category.image) && (
+              {sample && (
+                <div className="menu-sample" dir="auto">
+                  {sample.image && <span style={{ backgroundImage: 'url("' + sample.image + '")' }} />}
+                  <strong>{sample.title}</strong>
+                  {sample.lines.map((line, index) => (
+                    <p key={index} dir="auto">
+                      {line}
+                    </p>
+                  ))}
+                </div>
+              )}
+              {!sample && category && (category.nameAr || category.nameEn || category.image) && (
                 <div className="menu-sample" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
                   {category.image && <span style={{ backgroundImage: 'url("' + category.image + '")' }} />}
                   <strong>
@@ -247,7 +469,7 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
                   : draft
                     ? t('معاينة التعديل · Draft preview')
                     : note
-                      ? t('يظهر في المنيو بعد الحفظ · Updates after save')
+                      ? t('معاينة الحقل · Field preview')
                       : ready === src
                         ? title
                         : t('تحميل المعاينة… · Loading preview…')}
