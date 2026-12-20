@@ -10,6 +10,7 @@ import { ActionButton, ActionForm, SelectField, TextField } from '../../../compo
 import type { ActionState } from '@/server/admin/actions';
 
 interface ItemRow {
+  sortOrder: number;
   id: string;
   itemCode: string;
   nameAr: string;
@@ -20,6 +21,7 @@ interface ItemRow {
 }
 
 interface CategoryRow {
+  sortOrder: number;
   id: string;
   key: string;
   nameAr: string;
@@ -152,7 +154,7 @@ export function MenuEditor({
               <tbody>
                 {menu.categories.flatMap((category) =>
                   category.items.map((item, index) => (
-                    <tr key={item.id} data-item-admin={item.itemCode}>
+                    <tr key={item.id} data-item-admin={item.itemCode} data-rank={item.sortOrder} data-in-category={category.key}>
                       <td>
                         <code>{item.itemCode}</code>
                       </td>
@@ -217,7 +219,7 @@ export function MenuEditor({
               <h3 className="admin__label"><AdminLabel value={"Sections"} /></h3>
               <ul className="admin__section-list">
                 {menu.categories.map((category, index) => (
-                  <li key={category.id} data-category-admin={category.key}>
+                  <li key={category.id} data-category-admin={category.key} data-rank={category.sortOrder}>
                     <span className="admin__section-name">
                       {category.nameEn ?? category.nameAr}
                       <span className="admin__hint"> · {category.key}</span>
@@ -261,7 +263,7 @@ export function MenuEditor({
             <SelectField
               name="categoryKey"
               label="Category"
-              options={categoryKeys.map((key) => ({ value: key, label: key }))}
+              options={categoryKeys.map((key) => ({ value: key, label: key, previewMenu: menus.find(m => m.categories.some(c => c.key === key))?.key }))}
             />
             <TextField name="nameAr" label="Name (Arabic)" dir="rtl" required />
             <TextField name="nameEn" label="Name (English)" />

@@ -64,7 +64,7 @@ export function BranchEditor({
               </thead>
               <tbody>
                 {branches.map((branch) => (
-                  <tr key={branch.id} data-branch-admin={branch.key}>
+                  <tr key={branch.id} data-branch-admin={branch.key} data-rank={branch.sortOrder}>
                     <td>
                       <code>{branch.key}</code>
                     </td>

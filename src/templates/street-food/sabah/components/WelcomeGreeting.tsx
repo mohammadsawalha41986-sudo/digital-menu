@@ -43,33 +43,35 @@ export function WelcomeGreeting({
   nameAr,
   nameEn,
   figure,
+  previewFigure,
 }: {
   lang: Language;
   publicId: string;
   nameAr: string;
   nameEn: string;
   figure: WelcomeFigure | null;
+  previewFigure?: boolean;
 }) {
   const isAr = lang === 'ar';
   // Nothing is drawn until the page is hydrated, so the server and the first
   // browser render agree.
   const mounted = useSyncExternalStore(never, () => true, () => false);
-  const [visible, setVisible] = useState(() => !alreadyWelcomed(publicId));
+  const [visible, setVisible] = useState(() => previewFigure || !alreadyWelcomed(publicId));
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || previewFigure) return;
     try {
       window.sessionStorage.setItem(key(publicId), '1');
     } catch {
       // Storage blocked: the message may repeat on a reload, which is harmless.
     }
-  }, [visible, publicId]);
+  }, [visible, publicId, previewFigure]);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || previewFigure) return;
     const timer = window.setTimeout(() => setVisible(false), WELCOME_MS);
     return () => window.clearTimeout(timer);
-  }, [visible]);
+  }, [visible, previewFigure]);
 
   if (!mounted || !visible) return null;
 

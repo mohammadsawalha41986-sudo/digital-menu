@@ -4,8 +4,8 @@ import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
 
 import { AdminText } from '@/app/admin/locale';
 
-import { createPortal } from 'react-dom';
-import { startTransition, useActionState, useEffect, useState } from 'react';
+import { OptionPreview } from '../menu-workspace';
+import { startTransition, useActionState, useContext, useEffect, useState } from 'react';
 import type { ActionState } from '@/server/admin/actions';
 
 interface Option {
@@ -278,15 +278,31 @@ function Editor({
   onClose: () => void;
 }) {
   const [group, setGroup] = useState<Group>(initial);
-  const [outlet,setOutlet] = useState<HTMLElement | null>(null);
+  const preview = useContext(OptionPreview);
   useEffect(() => {
-    const find = () => setOutlet(document.getElementById('menu-options-preview'));
-    const observer = new MutationObserver(find);
-    const phone = document.querySelector('.menu-phone');
-    if (phone) observer.observe(phone,{childList:true});
-    find();
-    return () => observer.disconnect();
-  },[]);
+    const number = (v: string) => Number(v.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632)).replace('٫', '.')) || 0;
+    preview({
+      choices: {
+        ids: group.items,
+        group: {
+          key: group.key || 'draft-group',
+          nameAr: group.nameAr,
+          nameEn: group.nameEn || group.nameAr,
+          descriptionAr: group.descriptionAr,
+          descriptionEn: group.descriptionEn || group.descriptionAr,
+          min: group.required ? Math.max(1, group.min ?? 1) : 0,
+          max: group.max,
+          options: group.options.filter(o => o.isActive !== false).map((o, i) => ({
+            key: o.key || 'draft-option-' + i,
+            nameAr: o.nameAr, nameEn: o.nameEn || o.nameAr,
+            price: number(o.price), isDefault: o.isDefault,
+            maxQty: o.maxQty, calories: o.calories ? number(o.calories) : null,
+          })),
+        },
+      },
+    });
+    return () => preview(undefined);
+  }, [group, preview]);
   const [state, submit, isPending] = useActionState<ActionState, FormData>(action, {});
   const single = group.max === 1;
   // A new group, once saved, appears in the list below; closing the draft
@@ -312,12 +328,6 @@ function Editor({
 
   return (
     <AdminAttributes><section className="admin__panel options__editor" aria-label="Group editor">
-      {outlet && createPortal(<div className="menu-sample" dir="rtl">
-        <strong>{group.nameAr || group.nameEn}</strong>
-        <p>{group.descriptionAr || group.descriptionEn}</p>
-        {group.options.filter(option => option.isActive !== false).map((option,index) =>
-          <p key={index}>{option.isDefault ? '✓' : single ? '○' : '□'} {option.nameAr || option.nameEn} {option.price && <bdi>{option.price} {currency}</bdi>}</p>)}
-      </div>,outlet)}
       <form
         onSubmit={(event) => {
           event.preventDefault();

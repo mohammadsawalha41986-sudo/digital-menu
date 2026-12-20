@@ -96,6 +96,7 @@ export interface SabahAppProps {
   /** The restaurant's permanent id; it scopes the visitor's cart. */
   publicId?: string;
   preview?: boolean;
+  previewPanel?: { dish?: MenuItem; delivery: boolean; km?: number; welcome: boolean; close: () => void };
   branchKey?: string;
   branches?: { key: string; nameAr: string; nameEn: string | null; directOrdering?: boolean }[];
   menuKey?: string;
@@ -134,6 +135,7 @@ export default function App({
   imageLayout = 'grid',
   publicId,
   preview = false,
+  previewPanel,
   branchKey,
   branches,
   menuKey,
@@ -328,6 +330,8 @@ export default function App({
   const cartKey = cartStorageKey(publicId ?? 'reference');
   const visitorCart = useSyncExternalStore(subscribeToCart, () => getCart(cartKey), getServerCart);
   const [previewCart, setPreviewCart] = useState<CartItem[]>([]);
+  const panel = preview ? previewPanel : undefined;
+  const sampleDish = panel?.delivery && MENU_ITEMS.find(item => !item.noPrice && !item.isUnavailable);
   const storedCart = preview ? previewCart : visitorCart;
   const setCart = (update: CartItem[] | ((previous: CartItem[]) => CartItem[])) => {
     if (preview) setPreviewCart(update);
@@ -1155,20 +1159,26 @@ export default function App({
 
       <ItemCustomizeModal
         // A fresh sheet per dish: choices made on one never carry to the next.
-        key={activeItemForCustomization?.id ?? 'none'}
-        item={activeItemForCustomization}
+        key={panel?.dish ? JSON.stringify([panel.dish.id, panel.dish.choices]) : activeItemForCustomization?.id ?? 'none'}
+        item={panel?.dish ?? activeItemForCustomization}
         lang={lang}
-        onClose={() => setActiveItemForCustomization(null)}
+        onClose={panel?.dish ? panel.close : () => setActiveItemForCustomization(null)}
         onAddToCart={handleAddToCart}
         onQuickAdd={quickAdd}
         onOpenDish={openSuggested}
       />
 
       <CartDrawer
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
+        key={panel?.delivery ? 'delivery-preview' : 'cart'}
+        deliveryPreview={panel?.delivery}
+        previewKm={panel?.km}
+        isOpen={isCartOpen || !!panel?.delivery}
+        onClose={panel?.delivery ? panel.close : () => setIsCartOpen(false)}
         lang={lang}
-        cart={cart}
+        cart={!cart.length && sampleDish ? [{
+          item: sampleDish, quantity: 1, unitPrice: sampleDish.price, totalPrice: sampleDish.price,
+          cartItemId: 'preview-only',
+        }] : cart}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
         onClearCart={handleClearCart}
@@ -1203,6 +1213,8 @@ export default function App({
       ) : null}
       {publicId && !isAsad && !showPopup ? (
         <WelcomeGreeting
+          key={panel?.welcome ? welcome?.url : 'welcome'}
+          previewFigure={panel?.welcome}
           lang={lang}
           publicId={publicId}
           nameAr={RESTAURANT_INFO.nameAr}

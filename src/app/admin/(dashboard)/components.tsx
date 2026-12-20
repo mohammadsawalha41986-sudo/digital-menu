@@ -242,7 +242,7 @@ export function SelectField({
 }: {
   name: string;
   label: string;
-  options: readonly { value: string; label: string; previewKey?: string; imageUrl?:string }[];
+  options: readonly { value: string; label: string; previewKey?: string; previewMenu?: string; imageUrl?:string }[];
   defaultValue?: string;
   hint?: string;
 }) {
@@ -251,7 +251,7 @@ export function SelectField({
       {(id) => (
         <select id={id} name={name} defaultValue={defaultValue} className="admin__select">
           {options.map((option) => (
-            <option key={option.value} value={option.value} data-preview-key={option.previewKey} data-image={option.imageUrl}>
+            <option key={option.value} value={option.value} data-preview-key={option.previewKey} data-preview-menu={option.previewMenu} data-image={option.imageUrl}>
               {option.label}
             </option>
           ))}

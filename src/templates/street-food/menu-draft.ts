@@ -9,7 +9,9 @@ import { readStorefrontConfig, type StorefrontConfig } from './sabah/storefront-
 
 export type MenuDraft = {
   pasted?: TextSection[];
+  position?: number;
   tagEdit?: { ids: string[]; add: boolean; tags: string[] };
+  branch?: NonNullable<SabahAppProps['branches']>[number];
   channel?: NonNullable<SabahAppProps['deliveryChannels']>[number];
   loyalty?: SabahAppProps['loyalty'] | null;
   visibility?: { prices: boolean; images: boolean; calories: boolean };
@@ -21,7 +23,8 @@ export type MenuDraft = {
   intervalMs?: number;
   welcomeImage?: string;
   focal?: { image: string; position: string };
-  details?: { title: string; lines: string[]; image?: string };
+  choices?: { ids: string[]; group: NonNullable<MenuItem['choices']>[number] };
+  deliveryKm?: number;
 
   discount?: { ids: string[]; mode: DiscountMode; enabled: boolean; value: string };
   config?: Partial<StorefrontConfig>;
@@ -30,11 +33,23 @@ export type MenuDraft = {
   category?: Partial<MenuCategory> & { id: string };
   dish?: Partial<MenuItem> & { id: string; sectionName?: string };
   offer?: MenuOffer;
+  offerOrder?: string[];
+  featured?: string[];
   slide?: NonNullable<SabahAppProps['slides']>[number];
   logo?: string | null;
   brand?: BrandTokens;
   hidden?: boolean;
-  focus?: 'navigation' | 'offers' | 'hero' | 'channels' | 'location' | 'menu';
+  focus?:
+    | 'navigation'
+    | 'offers'
+    | 'hero'
+    | 'channels'
+    | 'location'
+    | 'menu'
+    | 'footer'
+    | 'loyalty'
+    | 'delivery'
+    | 'welcome';
 };
 
 // Only the authenticated preview uses these transient overrides. The original
@@ -46,6 +61,17 @@ export function previewProps(base: SabahAppProps, draft: MenuDraft): SabahAppPro
   if (draft.logo !== undefined) next.logoUrl = draft.logo;
   if (draft.order?.length) next.sectionOrder = draft.order;
   if (draft.loyalty !== undefined) next.loyalty = draft.loyalty ?? undefined;
+  if (draft.branch) {
+    const branch = draft.branch;
+    const existing = base.branches?.find((b) => b.key === branch.key);
+    const branches = base.branches ?? [];
+    next.branches = draft.hidden
+      ? branches.filter((b) => b !== existing)
+      : existing
+        ? branches.map((b) => (b === existing ? { ...b, ...branch } : b))
+        : [...branches, branch];
+    next.branchKey = draft.hidden ? undefined : branch.key;
+  }
   if (draft.channel) {
     const rest = base.deliveryChannels?.filter((c) => c.channel !== draft.channel?.channel) ?? [];
     next.deliveryChannels = draft.hidden ? rest : [draft.channel, ...rest];
@@ -90,11 +116,32 @@ export function previewProps(base: SabahAppProps, draft: MenuDraft): SabahAppPro
   if (draft.config)
     next.storefrontConfig = readStorefrontConfig({ ...base.storefrontConfig, ...draft.config });
   if (draft.layout) next.imageLayout = draft.layout;
-  if (draft.restaurant && base.restaurantInfo)
-    next.restaurantInfo = { ...base.restaurantInfo, ...draft.restaurant };
+  if (draft.restaurant && base.restaurantInfo && !(draft.branch && draft.hidden))
+    next.restaurantInfo = {
+      ...base.restaurantInfo,
+      ...draft.restaurant,
+      delivery: { ...base.restaurantInfo.delivery, ...draft.restaurant.delivery },
+    };
   const categories = base.menuCategories ?? [];
   const items = base.menuItems ?? [];
   const { category, dish, offer } = draft;
+  if (draft.choices) {
+    const { ids, group } = draft.choices;
+    next.menuItems = items.map((item) => {
+      const choices = item.choices ?? [];
+      const linked = ids.includes(item.id) && group.options.length > 0;
+      const existing = choices.some((c) => c.key === group.key);
+      if (!linked && !existing) return item;
+      return {
+        ...item,
+        choices: !linked
+          ? choices.filter((c) => c.key !== group.key)
+          : existing
+            ? choices.map((c) => (c.key === group.key ? group : c))
+            : [...choices, group],
+      };
+    });
+  }
   if (draft.pasted) {
     const groups = [...categories];
     const dishes = [...items];
@@ -255,25 +302,70 @@ export function previewProps(base: SabahAppProps, draft: MenuDraft): SabahAppPro
         : [updated, ...items];
   }
   if (offer) {
-    const slides = base.slides?.filter((slide) => slide.id !== 'offer:' + offer.key) ?? [];
-    if (offer.placement === 'HERO' && offer.image && !draft.hidden) {
-      next.slides = [
-        {
-          id: 'offer:' + offer.key,
-          headlineAr: offer.titleAr,
-          headlineEn: offer.titleEn,
-          subtitleAr: offer.descriptionAr,
-          subtitleEn: offer.descriptionEn,
-          tagAr: '',
-          tagEn: '',
-          price: offer.price ?? 0,
-          image: offer.image,
-        },
-      ];
-    } else if (slides.length) next.slides = slides;
     const others = (base.offers ?? []).filter((o) => o.key !== offer.key);
     const previous = base.offers?.find((o) => o.key === offer.key);
     next.offers = draft.hidden ? others : [{ ...previous, ...offer }, ...others];
+    const order = draft.offerOrder;
+    if (order) next.offers.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+    // Custom banners take priority over automatic offer slides on the storefront.
+    if (!base.slides?.some((slide) => slide.id.startsWith('banner:'))) {
+      const featured = new Set(draft.featured);
+      const slides = next.offers
+        .filter((o) => o.image)
+        .sort((a, b) => Number(featured.has(b.key)) - Number(featured.has(a.key)))
+        .slice(0, 3)
+        .map((o) => ({
+          id: 'offer:' + o.key,
+          headlineAr: o.titleAr,
+          headlineEn: o.titleEn,
+          subtitleAr: o.descriptionAr,
+          subtitleEn: o.descriptionEn,
+          tagAr: o.discountPercent ? 'خصم ' + o.discountPercent + '%' : 'عرض',
+          tagEn: o.discountPercent ? o.discountPercent + '% off' : 'Offer',
+          price: o.price ?? 0,
+          image: o.image!,
+          imageSrcSet: o.imageSrcSet,
+        }));
+      const dishes = base.slides?.filter((slide) => !slide.id.startsWith('offer:')) ?? [];
+      next.slides = [...slides, ...dishes].slice(0, 6);
+      if (!next.slides.length && base.slides?.length) {
+        next.slides = [
+          {
+            id: 'empty',
+            headlineAr: base.restaurantInfo?.nameAr ?? '',
+            headlineEn: base.restaurantInfo?.nameEn ?? '',
+            image: '',
+            tagAr: '',
+            tagEn: '',
+            price: 0,
+            subtitleAr: '',
+            subtitleEn: '',
+          },
+        ];
+      }
+    }
+  }
+  if (!draft.hidden && draft.position !== undefined) {
+    const position = draft.position;
+    function place<T>(rows: T[], matches: (row: T) => boolean) {
+      const target = rows.find(matches);
+      const result = rows.filter((row) => row !== target);
+      if (target) result.splice(position, 0, target);
+      return result;
+    }
+    if (draft.branch && next.branches)
+      next.branches = place(next.branches, (b) => b.key === draft.branch?.key);
+    if (category && next.menuCategories)
+      next.menuCategories = place(next.menuCategories, (c) => c.id === category.id);
+    if (dish && next.menuItems) {
+      const section = next.menuItems.find((item) => item.id === dish.id)?.categoryId;
+      const sorted = place(
+        next.menuItems.filter((item) => item.categoryId === section),
+        (item) => item.id === dish.id,
+      );
+      let i = 0;
+      next.menuItems = next.menuItems.map((item) => (item.categoryId === section ? sorted[i++]! : item));
+    }
   }
   return next;
 }

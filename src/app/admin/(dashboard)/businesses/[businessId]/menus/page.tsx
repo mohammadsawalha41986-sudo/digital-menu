@@ -50,11 +50,13 @@ export default async function MenusPage({
     categories: menu.categories.map((category) => ({
       id: category.id,
       key: category.key,
+      sortOrder: category.sortOrder,
       nameAr: category.nameAr,
       nameEn: category.nameEn,
       items: category.items.map((item) => ({
         id: item.id,
         itemCode: item.itemCode,
+        sortOrder: item.sortOrder,
         nameAr: item.nameAr,
         nameEn: item.nameEn,
         price:

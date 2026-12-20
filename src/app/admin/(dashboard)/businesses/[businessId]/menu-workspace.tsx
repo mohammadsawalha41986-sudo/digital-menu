@@ -1,15 +1,21 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAdminLocale } from '@/app/admin/locale';
 import type { MenuDraft } from '@/templates/street-food/menu-draft';
 import { readDraft, type Field } from './read-draft';
 import './menu-workspace.css';
 
-function visibleDrafts(layers: Map<Element, { menu: string; draft?: MenuDraft }>, menu: string) {
+export const OptionPreview = createContext<(draft?: MenuDraft) => void>(() => {});
+
+type Layer = { menu: string; branch?: string; draft?: MenuDraft; file?: File; url?: string };
+
+function visibleDrafts(layers: Map<Element, Layer>, menu: string, branch: string) {
   return Array.from(layers.values()).flatMap((layer) =>
-    layer.draft && (!layer.menu || layer.menu === menu) ? [layer.draft] : [],
+    layer.draft && (!layer.branch || layer.branch === branch) && (!layer.menu || layer.menu === menu)
+      ? [layer.draft]
+      : [],
   );
 }
 
@@ -32,11 +38,12 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
   const [menu, setMenu] = useState('');
   const [version, setVersion] = useState(0);
   const [drafts, setDrafts] = useState<MenuDraft[]>([]);
-  const draft = drafts.at(-1);
-  const [sample, setSample] = useState<MenuDraft['details']>();
+  const [options, setOptions] = useState<MenuDraft>();
+  const draft = options ?? drafts.at(-1);
   // Replace a form's snapshot in place, keeping other unsaved forms and files.
-  const layers = useRef(new Map<Element, { menu: string; draft?: MenuDraft; file?: File; url?: string }>());
+  const layers = useRef(new Map<Element, Layer>());
   const activeMenu = useRef('');
+  const activeBranch = useRef('');
   const [branch, setBranch] = useState('');
   const [visual, setVisual] = useState<Record<string, string>>({});
 
@@ -64,7 +71,7 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
     for (const layer of layers.current.values()) if (layer.url) URL.revokeObjectURL(layer.url);
     layers.current.clear();
     setDrafts([]);
-    setSample(undefined);
+    setOptions(undefined);
     setVisual({});
     setNote('');
     setVersion((v) => v + 1);
@@ -103,9 +110,8 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
         }
       }
       if (changed) {
-        const remaining = visibleDrafts(snapshots, activeMenu.current);
+        const remaining = visibleDrafts(snapshots, activeMenu.current, activeBranch.current);
         setDrafts(remaining);
-        setSample(remaining.at(-1)?.details);
         setNote('');
       }
     }
@@ -142,7 +148,7 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
 
   useEffect(() => {
     function send() {
-      const payload = { type: 'menu-draft', drafts };
+      const payload = { type: 'menu-draft', drafts: options ? [...drafts, options] : drafts };
       frame.current?.contentWindow?.postMessage(payload, location.origin);
       editor.current
         ?.querySelector<HTMLIFrameElement>('.noriva-studio__frame iframe')
@@ -170,7 +176,7 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
     window.addEventListener('message', receive);
     send();
     return () => window.removeEventListener('message', receive);
-  }, [drafts, ready, src]);
+  }, [drafts, options, ready, src]);
 
   // Reuse the visual studio's validated staff preview parameters only.
   function syncStudio() {
@@ -197,8 +203,7 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
     }
     layers.current.delete(scope);
     layers.current.set(scope, { draft: patch, menu: selected });
-    setDrafts(visibleDrafts(layers.current, activeMenu.current));
-    setSample(patch.details);
+    setDrafts(visibleDrafts(layers.current, activeMenu.current, activeBranch.current));
     setNote('');
   }
   function change(field: Field, programmatic = false) {
@@ -210,7 +215,9 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
       return;
     if (!field.isConnected) return;
     if (field.closest('.options__editor')) {
-      setSample(undefined);
+      if (field.closest('.options__names')) setLang(field.dir === 'ltr' ? 'en' : 'ar');
+      else if (field.getAttribute('aria-label')?.includes('English')) setLang('en');
+      else if (field.getAttribute('dir') === 'rtl') setLang('ar');
       setNote('');
       return;
     }
@@ -252,10 +259,11 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
       field.closest<HTMLElement>('[data-branch-hours]')?.dataset.branchHours ??
       field.closest<HTMLElement>('[data-branch-admin]')?.dataset.branchAdmin ??
       '';
+    activeBranch.current = branchKey;
     setBranch(branchKey);
     layers.current.delete(scope);
-    layers.current.set(scope, { draft: next, file: photo, url, menu: selected });
-    const changes = visibleDrafts(layers.current, activeMenu.current);
+    layers.current.set(scope, { draft: next, file: photo, url, menu: selected, branch: branchKey });
+    const changes = visibleDrafts(layers.current, activeMenu.current, activeBranch.current);
     setDrafts(changes);
     if (field.closest('.design__preview') && ['ar', 'en'].includes(field.value)) setLang(field.value);
     if (/^(categoryNav:)?(mobile|tablet|desktop)(Columns)?$/.test(field.name)) {
@@ -283,34 +291,9 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
       );
     const localValue = privateField ? '•••' : value?.trim().slice(0, 250);
     setNote([name, localValue].filter(Boolean).join(' · '));
-    const showLocal =
-      !next ||
-      [
-        'email',
-        'website',
-        'googleMapsUrl',
-        'instagram',
-        'tiktok',
-        'facebook',
-        'linkedin',
-        'youtube',
-        'sortOrder',
-        'parentId',
-        'role',
-        'ctaUrl',
-        'timezone',
-        'startsLocal',
-        'endsLocal',
-      ].includes(field.name);
-    setSample(
-      next?.details ??
-        (showLocal
-          ? { title: name || t('معاينة التعديل · Draft preview'), lines: [localValue || '—'], image: url }
-          : undefined),
-    );
+    if (field.name === 'defaultLocale') setLang(field.value === 'en' ? 'en' : 'ar');
   }
   const title = t('معاينة المنيو · Menu preview');
-  const category = draft?.category;
   const scale = 340 / device;
   return (
     <div className="menu-workspace" data-open={open}>
@@ -399,7 +382,7 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
           }
         }}
       >
-        {children}
+        <OptionPreview.Provider value={setOptions}>{children}</OptionPreview.Provider>
       </div>
       <aside className="menu-phone" aria-label={title}>
         <div className="menu-phone-bar">
@@ -433,7 +416,6 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
         {open && (
           <>
             <div className="menu-screen">
-              <div id="menu-options-preview" />
               <iframe
                 ref={frame}
                 key={src}
@@ -441,40 +423,28 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
                 title={title}
                 style={{ width: device, height: 100 / scale + '%', transform: 'scale(' + scale + ')' }}
               />
-              {sample && (
-                <div className="menu-sample" dir="auto">
-                  {sample.image && <span style={{ backgroundImage: 'url("' + sample.image + '")' }} />}
-                  <strong>{sample.title}</strong>
-                  {sample.lines.map((line, index) => (
-                    <p key={index} dir="auto">
-                      {line}
-                    </p>
-                  ))}
-                </div>
-              )}
-              {!sample && category && (category.nameAr || category.nameEn || category.image) && (
-                <div className="menu-sample" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-                  {category.image && <span style={{ backgroundImage: 'url("' + category.image + '")' }} />}
-                  <strong>
-                    {lang === 'en' ? category.nameEn || category.nameAr : category.nameAr || category.nameEn}
-                  </strong>
-                  <p>{lang === 'en' ? category.descriptionEn : category.descriptionAr}</p>
-                </div>
-              )}
             </div>
             <div className="menu-caption" aria-live="polite">
               <strong>
-                {draft?.hidden
-                  ? t('مخفي عن الزبائن · Hidden from customers')
-                  : draft
-                    ? t('معاينة التعديل · Draft preview')
-                    : note
-                      ? t('معاينة الحقل · Field preview')
-                      : ready === src
-                        ? title
-                        : t('تحميل المعاينة… · Loading preview…')}
+                {draft?.choices && !draft.choices.ids.length
+                  ? t('طبق تجريبي حتى تختار طبقًا · Example until you link a dish')
+                  : draft?.hidden
+                    ? t('مخفي عن الزبائن · Hidden from customers')
+                    : draft
+                      ? t('معاينة التعديل · Draft preview')
+                      : note
+                        ? t('إعداد إداري · Admin setting')
+                        : ready === src
+                          ? title
+                          : t('تحميل المعاينة… · Loading preview…')}
               </strong>
-              {note && <div dir="auto">{note}</div>}
+              {draft?.deliveryKm !== undefined ? (
+                <div>
+                  {t('مسافة تجريبية · Example distance')} {draft.deliveryKm} km
+                </div>
+              ) : (
+                note && <div dir="auto">{note}</div>
+              )}
             </div>
           </>
         )}

@@ -124,7 +124,7 @@ export function OfferManager({
               </thead>
               <tbody>
                 {visible.map((offer) => (
-                  <tr key={offer.id} data-offer-admin={offer.key}>
+                  <tr key={offer.id} data-offer-admin={offer.key} data-offer-order={offer.sortOrder} data-featured={offer.isFeatured}>
                     <td>
                       <code>{offer.key}</code>
                     </td>
@@ -189,7 +189,7 @@ export function OfferManager({
 
           <div className="noriva-studio__promotions" dir="rtl">
             <label className="admin__field"><AdminLabel value={"صورة العرض من مكتبة المطعم"} /><select className="admin__select" name="imageMediaId" value={imageChoice} onChange={e=>setImageChoice(e.target.value)}>
-                <option value="keep"><AdminLabel value={"الإبقاء على الصورة الحالية"} /></option><option value="remove"><AdminLabel value={"بدون صورة"} /></option>
+                <option value="keep" data-image={media.find(m => m.id === current?.imageMediaId)?.url}><AdminLabel value={"الإبقاء على الصورة الحالية"} /></option><option value="remove"><AdminLabel value={"بدون صورة"} /></option>
                 {media.map(image=><option key={image.id} data-image={image.url} value={image.id}>{image.label}</option>)}
               </select>
             </label>

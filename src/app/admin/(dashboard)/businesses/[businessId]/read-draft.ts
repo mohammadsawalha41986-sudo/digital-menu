@@ -1,9 +1,10 @@
+import { parseLocalDateTime } from '@/server/offers/datetime';
 import { parseMenuText } from '@/lib/menu-text';
 import { minorUnitDigits } from '@/lib/money';
 import { workingHoursFromForm } from '@/server/business/hours';
 import { hoursLine } from '@/templates/street-food/sabah/hours';
 import { resolveStorefrontPreset } from '@/templates/street-food/sabah/storefront-presets';
-import { parseLatLng } from '@/lib/delivery';
+import { parseLatLng, toLatinDigits } from '@/lib/delivery';
 import { CHANNEL_METADATA, resolveChannelBySlugOrName } from '@/lib/channel-pricing';
 import { isDiscountMode } from '@/lib/discount';
 import type { MenuDraft } from '@/templates/street-food/menu-draft';
@@ -16,6 +17,15 @@ import {
   readSectionBannerPosition,
 } from '@/templates/street-food/sabah/section-layout';
 import { STOREFRONT_CONTROLS, readStorefrontConfig } from '@/templates/street-food/sabah/storefront-config';
+
+function publicUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -36,6 +46,18 @@ export function readDraft(field: Field, page: string, upload?: string): MenuDraf
       .replace('٫', '.');
     return value && Number.isFinite(Number(value)) ? Number(value) : undefined;
   };
+  function position(kind: 'branch' | 'category' | 'item', id: string) {
+    if (!data.has('sortOrder')) return;
+    const attr = 'data-' + kind + '-admin';
+    const scope = field.closest('[data-menu-admin]') ?? document;
+    const rank = amount('sortOrder') ?? 0;
+    return Array.from(scope.querySelectorAll<HTMLElement>('[' + attr + '][data-rank]')).filter((row) => {
+      if (kind === 'item' && row.dataset.inCategory !== get('categoryKey')) return false;
+      const key = row.getAttribute(attr)!;
+      const other = Number(row.dataset.rank);
+      return key !== id && (other < rank || (other === rank && key < id));
+    }).length;
+  }
   const text = {
     nameAr: get('nameAr'),
     nameEn: get('nameEn'),
@@ -108,31 +130,14 @@ export function readDraft(field: Field, page: string, upload?: string): MenuDraf
   if (data.has('hours_timezone')) {
     const workingHours = workingHoursFromForm(data);
     const line = hoursLine(workingHours);
-    const name = field.name.split('_')[1];
-    const day = field.closest('tr')?.querySelector('th')?.textContent ?? name;
-    const periods = [1, 2]
-      .map((n) =>
-        [get('hours_' + name + '_opens' + n), get('hours_' + name + '_closes' + n)]
-          .filter(Boolean)
-          .join(' – '),
-      )
-      .filter(Boolean);
     return {
       restaurant: { workingHours, openingHoursAr: line.ar, openingHoursEn: line.en },
-      focus: 'location',
-      details: {
-        title: day ?? '',
-        lines: [
-          get('hours_timezone'),
-          data.has('hours_' + name + '_closed') ? 'مغلق · Closed' : periods.join(' / '),
-          line.ar,
-        ].filter(Boolean),
-      },
+      focus: 'footer',
     };
   }
   const delivery = field.closest('.dl');
   if (delivery) {
-    const number = (v: string) => Number(v.replace(/[٫،,]/g, '.'));
+    const number = (v: string) => Number(toLatinDigits(v).replace(/[٫،,]/g, '.'));
     const origin = parseLatLng(
       ['lat', 'lng']
         .map((k) => delivery.querySelector<HTMLInputElement>('[data-coordinate="' + k + '"]')?.value)
@@ -144,17 +149,12 @@ export function readDraft(field: Field, page: string, upload?: string): MenuDraf
         return { nameAr, nameEn, maxKm: number(maxKm ?? ''), fee: number(fee ?? '') };
       })
       .filter((z) => Number.isFinite(z.fee) && Number.isFinite(z.maxKm));
+    const selected = field.closest('tr')?.querySelectorAll('input')[2]?.value;
+    const km = selected === undefined ? zones[0]?.maxKm : number(selected);
     return {
-      restaurant: { delivery: { origin, zones } },
-      details: {
-        title: 'التوصيل · Delivery',
-        lines: [
-          ...(origin ? [origin.lat + ', ' + origin.lng] : []),
-          ...zones.map((z) =>
-            [z.nameAr || z.nameEn, z.maxKm + ' km', z.fee].filter((v) => v !== undefined).join(' · '),
-          ),
-        ],
-      },
+      restaurant: { delivery: { origin, zones: zones.filter((z) => z.maxKm > 0 && z.fee >= 0) } },
+      deliveryKm: origin && km && km > 0 ? km : undefined,
+      focus: 'delivery',
     };
   }
   if (data.has('rewardName')) {
@@ -173,10 +173,7 @@ export function readDraft(field: Field, page: string, upload?: string): MenuDraf
           }
         : null,
       hidden: !data.has('enabled'),
-      details: {
-        title: rewardName,
-        lines: [rewardCost + ' نقطة · points', pointsPerStep + ' / ' + get('spendStep') + ' ' + currency],
-      },
+      focus: 'loyalty',
     };
   }
   if (
@@ -196,15 +193,17 @@ export function readDraft(field: Field, page: string, upload?: string): MenuDraf
         slug: meta?.slug ?? 'draft',
         nameAr,
         nameEn,
-        brandBg: meta?.brandBg ?? '#152943',
+        brandBg: meta?.brandBg ?? '#1E293B',
         brandFg: meta?.brandFg ?? '#fff',
-        shortMark: meta?.shortMark ?? nameAr.slice(0, 2),
+        shortMark: meta?.shortMark ?? channel.slice(0, 2).toUpperCase(),
         logoUrl: get('logoUrl').startsWith('https://') ? get('logoUrl') : null,
         trackedUrl: '#',
       },
-      hidden: !data.has('isEnabled') || !data.has('showOnStorefront'),
+      hidden:
+        !data.has('isEnabled') ||
+        !data.has('showOnStorefront') ||
+        !publicUrl(get('orderingUrl') || get('storeUrl')),
       focus: 'channels',
-      details: { title: nameAr, lines: [nameEn] },
     };
   }
   if (data.has('seconds')) return { intervalMs: (amount('seconds') ?? 6) * 1000, focus: 'hero' };
@@ -248,8 +247,7 @@ export function readDraft(field: Field, page: string, upload?: string): MenuDraf
       },
       focus: 'menu',
     };
-  if (page === 'design' && upload)
-    return { welcomeImage: upload, details: { title: 'صورة الترحيب · Welcome', image: upload, lines: [] } };
+  if (page === 'design' && upload) return { welcomeImage: upload, focus: 'welcome' };
   const previewPanel = field.closest('.design__preview');
   if (data.has('preset') || previewPanel) {
     const preset = resolveStorefrontPreset(previewPanel?.querySelector('select')?.value ?? get('preset'));
@@ -266,11 +264,13 @@ export function readDraft(field: Field, page: string, upload?: string): MenuDraf
   }
   if (page === 'quick' && data.has('phone'))
     return {
-      restaurant: { phone: get('phone'), phoneFormatted: get('phone'), whatsappNumber: get('whatsapp') },
+      restaurant: {
+        phone: get('phone').replace(/[^0-9+]/g, ''),
+        phoneFormatted: get('phone').replace(/[^0-9+]/g, ''),
+        whatsappNumber: get('whatsapp'),
+      },
       focus: 'location',
     };
-  if (page === 'menus' && data.has('titleAr'))
-    return { details: { title: get('titleAr') || get('titleEn'), lines: [get('titleEn'), get('status')] } };
   if (form?.id === 'bulk-discount' && isDiscountMode(mode) && data.has('itemCodes')) {
     return {
       discount: {
@@ -301,16 +301,27 @@ export function readDraft(field: Field, page: string, upload?: string): MenuDraf
     if (get('targetType') === 'category' && id)
       return { category: { id, image: photo, imageSrcSet: undefined } };
   }
+  const mapUrl =
+    publicUrl(get('googleMapsUrl')) ??
+    'https://www.google.com/maps/search/?api=1&query=' +
+      encodeURIComponent([text.nameAr, get('addressAr')].filter(Boolean).join(' '));
   if (page === 'branches' && data.has('nameAr'))
     return {
+      focus: /^(name|key|sortOrder|isActive)/.test(field.name)
+        ? 'hero'
+        : field.name === 'googleMapsUrl'
+          ? 'location'
+          : 'footer',
+      position: position('branch', get('key')),
+      branch: { key: get('key') || 'draft-branch', nameAr: text.nameAr, nameEn: text.nameEn || text.nameAr },
+      hidden: get('isActive') === 'false',
       restaurant: {
-        nameAr: text.nameAr,
-        nameEn: text.nameEn || text.nameAr,
         addressAr: get('addressAr'),
-        addressEn: get('addressEn'),
-        phone: get('phone'),
-        phoneFormatted: get('phone'),
-        whatsappNumber: get('whatsapp'),
+        addressEn: get('addressEn') || get('addressAr'),
+        googleMapsUrl: mapUrl,
+        phone: get('phone').replace(/[^0-9+]/g, ''),
+        phoneFormatted: get('phone').replace(/[^0-9+]/g, ''),
+        whatsappNumber: get('whatsapp').replace(/[^0-9]/g, ''),
       },
     };
   if (data.has('categoryNavigationSettings') || data.has('heroBannerLayoutSettings')) {
@@ -423,27 +434,43 @@ export function readDraft(field: Field, page: string, upload?: string): MenuDraf
   }
   if ((page === 'brand' || page === 'build') && (upload || field.dataset.image))
     return { logo: upload ?? field.dataset.image };
-  if (data.has('offerPrice'))
+  if (data.has('offerPrice')) {
+    let starts, ends;
+    try {
+      starts = parseLocalDateTime(get('startsAt'), get('timezone'));
+      ends = parseLocalDateTime(get('endsAt'), get('timezone'));
+    } catch {
+      // A timezone can be incomplete while typing.
+    }
+    const now = Date.now();
+    const key = get('key') || 'draft-offer';
+    const ranks = Array.from(document.querySelectorAll<HTMLElement>('[data-offer-admin]'), (row) => ({
+      key: row.dataset.offerAdmin!,
+      order: Number(row.dataset.offerOrder),
+      featured: row.dataset.featured === 'true',
+    })).filter((row) => row.key !== key);
+    ranks.push({
+      key,
+      order: amount('sortOrder') ?? 0,
+      featured: data.getAll('isFeatured').includes('true'),
+    });
+    ranks.sort((a, b) => a.order - b.order || a.key.localeCompare(b.key));
     return {
+      hidden:
+        !data.getAll('isActive').includes('true') ||
+        !!(starts && starts.getTime() > now) ||
+        !!(ends && ends.getTime() <= now),
+      offerOrder: ranks.map((row) => row.key),
+      featured: ranks.filter((row) => row.featured).map((row) => row.key),
       focus: get('placement') === 'HERO' ? 'hero' : undefined,
-      details: {
-        title: get('titleAr') || get('titleEn'),
-        image,
-        lines: [
-          get('descriptionAr') || get('descriptionEn'),
-          get('offerPrice'),
-          get('ctaLabelAr') || get('ctaLabelEn'),
-          get('startsAt'),
-          get('endsAt'),
-          !data.getAll('isActive').includes('true') ? 'غير مفعّل · Inactive' : '',
-        ].filter(Boolean),
-      },
       offer: {
-        key: get('key') || 'draft-offer',
+        key,
+        endsAt: ends?.toISOString(),
+        ctaUrl: publicUrl(get('ctaUrl')),
         titleAr: get('titleAr'),
         titleEn: get('titleEn') || get('titleAr'),
         descriptionAr: text.descriptionAr,
-        descriptionEn: text.descriptionEn,
+        descriptionEn: text.descriptionEn || text.descriptionAr,
         placement: get('placement') as 'FEATURED' | 'HERO' | 'BANNER' | 'SECTION',
         price: amount('offerPrice'),
         originalPrice: amount('originalPrice'),
@@ -453,9 +480,11 @@ export function readDraft(field: Field, page: string, upload?: string): MenuDraf
         ...(get('imageMediaId') === 'keep' && !image ? {} : { image, imageSrcSet: undefined }),
       },
     };
+  }
   if ((row || data.has('itemCode') || data.has('section')) && data.has('price')) {
     const id = row?.dataset.dishRow ?? row?.dataset.quickItem ?? (get('itemCode') || 'draft-dish');
     return {
+      position: page === 'menus' ? position('item', id) : undefined,
       hidden: get('availability') === 'HIDDEN',
       dish: {
         id,
@@ -475,7 +504,7 @@ export function readDraft(field: Field, page: string, upload?: string): MenuDraf
   const id =
     category?.dataset.previewCategory ??
     field.closest<HTMLElement>('[data-builder-section]')?.dataset.builderSection ??
-    'draft-section';
+    ((page === 'menus' && get('key')) || 'draft-section');
   if (category?.dataset.sectionRow) {
     const key = category.dataset.sectionRow;
     const displayStyle = get('style:' + key);
@@ -509,37 +538,57 @@ export function readDraft(field: Field, page: string, upload?: string): MenuDraf
     (page === 'sections' || page === 'menus' || (page === 'build' && !data.has('slug'))) &&
     data.has('nameAr')
   ) {
-    return { category: { id, ...text, image, imageSrcSet: undefined }, hidden: get('isActive') === 'false' };
+    return {
+      position: page === 'menus' ? position('category', id) : undefined,
+      category: { id, ...text, image, imageSrcSet: undefined },
+      hidden: get('isActive') === 'false',
+    };
   }
   if (page === 'build' && data.has('addressAr'))
     return {
       restaurant: {
         addressAr: get('addressAr'),
-        addressEn: get('addressEn'),
+        addressEn: get('addressEn') || get('addressAr'),
         sloganAr: text.descriptionAr,
-        sloganEn: text.descriptionEn,
+        sloganEn: text.descriptionEn || text.descriptionAr,
       },
     };
   if (page === 'build' && data.has('menuText'))
     return { pasted: parseMenuText(get('menuText')).sections, focus: 'menu' };
   if (page === 'build' && data.has('phone'))
     return {
-      restaurant: { phone: get('phone'), phoneFormatted: get('phone'), whatsappNumber: get('whatsapp') },
+      restaurant: {
+        phone: get('phone').replace(/[^0-9+]/g, ''),
+        phoneFormatted: get('phone').replace(/[^0-9+]/g, ''),
+        whatsappNumber: get('whatsapp'),
+      },
       focus: 'location',
     };
   if (data.has('slug') && data.has('nameAr'))
     return {
+      focus: /^(name|description|defaultLocale)/.test(field.name)
+        ? 'hero'
+        : field.name === 'googleMapsUrl'
+          ? 'location'
+          : 'footer',
       restaurant: {
         nameAr: text.nameAr,
         nameEn: text.nameEn || text.nameAr,
         currency: get('currency'),
+        googleMapsUrl: mapUrl,
+        socials: (['instagram', 'tiktok', 'facebook', 'youtube', 'linkedin', 'website'] as const).flatMap(
+          (key) => {
+            const url = publicUrl(get(key));
+            return url ? [{ key, url }] : [];
+          },
+        ),
         addressAr: get('addressAr'),
-        addressEn: get('addressEn'),
+        addressEn: get('addressEn') || get('addressAr'),
         sloganAr: text.descriptionAr,
-        sloganEn: text.descriptionEn,
-        phone: get('phone'),
-        phoneFormatted: get('phone'),
-        whatsappNumber: get('whatsapp'),
+        sloganEn: text.descriptionEn || text.descriptionAr,
+        phone: get('phone').replace(/[^0-9+]/g, ''),
+        phoneFormatted: get('phone').replace(/[^0-9+]/g, ''),
+        whatsappNumber: get('whatsapp').replace(/[^0-9]/g, ''),
       },
     };
 }

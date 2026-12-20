@@ -61,20 +61,76 @@ it('keeps section edits while another form changes prices and adds a dish', () =
   const priced = previewProps(layout, { dishes: [{ id: 'dish', price: 19 }] });
   const result = previewProps(priced, { dish: { id: 'new', categoryId: 'grill', nameAr: 'شيش' } });
   expect(result.menuCategories?.[0]).toMatchObject({ nameAr: 'مشاوي اليوم', displayStyle: 'list' });
-  expect(result.menuItems).toEqual(expect.arrayContaining([
-    expect.objectContaining({ id: 'dish', price: 19 }),
-    expect.objectContaining({ id: 'new', categoryId: 'grill' }),
-  ]));
+  expect(result.menuItems).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: 'dish', price: 19 }),
+      expect.objectContaining({ id: 'new', categoryId: 'grill' }),
+    ]),
+  );
   expect(base.menuItems).toHaveLength(1);
   expect(base.menuCategories[0]?.nameAr).toBe('مشاوي');
 });
 
 it('can restore the original image, price and calories when studio switches are turned back on', () => {
   const saved = { ...base, menuItems: [{ ...base.menuItems[0]!, image: 'photo', calories: 200 }] };
-  const view = (show: boolean) => previewProps(saved, {
-    visibility: { prices: show, images: show, calories: show },
-  }).menuItems?.[0];
+  const view = (show: boolean) =>
+    previewProps(saved, {
+      visibility: { prices: show, images: show, calories: show },
+    }).menuItems?.[0];
   expect(view(false)).toMatchObject({ image: undefined, calories: undefined, noPrice: true });
   expect(view(true)).toMatchObject({ image: 'photo', calories: 200, price: 15 });
   expect(view(true)?.noPrice).toBeFalsy();
+});
+
+it('shows a shared option on linked dishes only and removes stale choices without saving', () => {
+  const group = {
+    key: 'size',
+    nameAr: 'الحجم',
+    nameEn: 'Size',
+    min: 1,
+    max: 1,
+    options: [{ key: 'lg', nameAr: 'كبير', nameEn: 'Large', price: 3, isDefault: true }],
+  };
+  const linked = previewProps(base, { choices: { ids: ['dish'], group } });
+  const unlinked = previewProps(linked, { choices: { ids: [], group } });
+  expect(linked.menuItems?.[0]?.choices).toEqual([group]);
+  expect(unlinked.menuItems?.[0]?.choices).toEqual([]);
+  expect(base.menuItems[0]).not.toHaveProperty('choices');
+});
+
+it('previews campaign order and removes a disabled promotion from both the strip and hero', () => {
+  const offer = {
+    key: 'new',
+    titleAr: 'عرض',
+    titleEn: 'Deal',
+    image: 'deal.jpg',
+    descriptionAr: '',
+    descriptionEn: '',
+    discountPercent: 20,
+  };
+  const original = { offers: [{ ...offer, key: 'old' }] };
+  const shown = previewProps(original, { offer, offerOrder: ['old', 'new'], featured: ['new'] });
+  expect(shown.offers?.map((o) => o.key)).toEqual(['old', 'new']);
+  expect(shown.slides?.[0]).toMatchObject({ id: 'offer:new', tagEn: '20% off' });
+  const hidden = previewProps(shown, { offer, hidden: true });
+  expect(hidden.offers).toEqual(original.offers);
+  expect(hidden.slides?.map((s) => s.id)).toEqual(['offer:old']);
+  const banners = [{ ...shown.slides![0]!, id: 'banner:1' }];
+  expect(previewProps({ slides: banners }, { offer }).slides).toEqual(banners);
+});
+
+it('orders a dish within its own section and keeps changes to branch names off the restaurant', () => {
+  const source = {
+    ...base,
+    branches: [{ key: 'main', nameAr: 'رئيسي', nameEn: 'Main', directOrdering: true }],
+  };
+  const added = previewProps(source, {
+    dish: { id: 'new', categoryId: 'grill', nameAr: 'شيش' },
+    position: 1,
+  });
+  expect(added.menuItems?.map((i) => i.id)).toEqual(['dish', 'new']);
+  const branch = previewProps(added, { branch: { key: 'main', nameAr: 'الرئيسي', nameEn: 'HQ' } });
+  expect(branch.branches?.[0]).toMatchObject({ nameEn: 'HQ', directOrdering: true });
+  expect(branch.branchKey).toBe('main');
+  expect(source.branches[0]?.nameEn).toBe('Main');
 });

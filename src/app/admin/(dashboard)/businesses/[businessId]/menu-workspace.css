@@ -82,30 +82,6 @@
   text-overflow: ellipsis;
   color: #48617b;
 }
-.menu-sample {
-  position: absolute;
-  bottom: 12px;
-  inset-inline: 12px;
-  padding: 14px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 4px 24px #0003;
-  max-height: 38%;
-  overflow: auto;
-  overflow-wrap: anywhere;
-}
-.menu-sample span {
-  float: inline-start;
-  width: 56px;
-  height: 56px;
-  border-radius: 12px;
-  background: center/cover;
-  margin-inline-end: 10px;
-}
-.menu-sample p {
-  margin: 4px 0 0;
-  font-size: 13px;
-}
 .menu-workspace:not([data-open='true']) {
   flex-direction: column;
   align-items: stretch;
@@ -159,9 +135,7 @@
     display: none;
   }
 }
-.menu-sample {
-  z-index: 1;
-}
+
 @media (min-width: 72.01rem) {
   .menu-workspace[data-open='true']:has(.mg__sheet form) .menu-phone {
     position: fixed;

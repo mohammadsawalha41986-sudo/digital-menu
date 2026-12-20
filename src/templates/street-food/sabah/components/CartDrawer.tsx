@@ -34,6 +34,8 @@ interface CartDrawerProps {
   /** The menu's public id: orders sent from the cart are recorded for the restaurant under it. */
   publicId?: string;
   preview?: boolean;
+  deliveryPreview?: boolean;
+  previewKm?: number;
   requiresBranch?: boolean;
   checkoutScope?: { branchKey?: string; menuKey?: string };
 }
@@ -50,6 +52,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onOpenDish,
   publicId,
   preview = false,
+  deliveryPreview,
+  previewKm,
   checkoutScope,
   requiresBranch = false,
 }) => {
@@ -66,7 +70,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const fresh = paired.length > 0
     ? []
     : orderableSuggestions(MENU_ITEMS.filter((dish) => dish.isNew).map((dish) => dish.id), MENU_ITEMS, inCart).slice(0, 3);
-  const [orderType, setOrderType] = useState<OrderType>('takeaway');
+  const [orderType, setOrderType] = useState<OrderType>(preview && deliveryPreview ? 'delivery' : 'takeaway');
   const [tableNumber, setTableNumber] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
@@ -120,7 +124,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const isDelivery = orderType === 'delivery';
   const hasZones = Boolean(delivery.origin) && delivery.zones.length > 0;
   const limitKm = hasZones ? Math.max(...delivery.zones.map((zone) => zone.maxKm)) : null;
-  const quote = isDelivery && location && delivery.origin ? quoteDelivery(delivery.zones, distanceKm(delivery.origin, location)) : null;
+  const km = location && delivery.origin ? distanceKm(delivery.origin, location)
+    : preview && deliveryPreview ? previewKm : undefined;
+  const quote = isDelivery && km !== undefined && delivery.origin ? quoteDelivery(delivery.zones, km) : null;
   const zone = quote?.status === 'in_range' ? quote.zone : undefined;
   const zoneName = isAr ? zone?.nameAr ?? zone?.nameEn : zone?.nameEn ?? zone?.nameAr;
   const deliveryFee = quote?.status === 'in_range' ? quote.fee : 0;

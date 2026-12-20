@@ -8,6 +8,19 @@ import { previewProps, type MenuDraft } from './menu-draft';
 export default function DraftMenu(props: SabahAppProps) {
   const [drafts, setDrafts] = useState<MenuDraft[]>([]);
   const draft = drafts.at(-1);
+  const [closed, setClosed] = useState<MenuDraft>();
+  const view = drafts.reduce(previewProps, props);
+  const active = draft !== closed ? draft : undefined;
+  const choices = active?.choices;
+  const example =
+    choices && !choices.ids.length
+      ? view.menuItems?.find((item) => !item.isUnavailable && !item.noPrice)
+      : undefined;
+  const dish =
+    example && choices
+      ? { ...example, choices: [...(example.choices ?? []), choices.group] }
+      : choices && view.menuItems?.find((item) => choices.ids.includes(item.id));
+  const delivery = active?.focus === 'delivery';
   const brand = [...drafts].reverse().find((d) => d.brand)?.brand;
   useEffect(() => {
     if (window.parent === window || !new URLSearchParams(location.search).has('sidePreview')) return;
@@ -54,6 +67,10 @@ export default function DraftMenu(props: SabahAppProps) {
         offers: '#daily-offers,[data-offers-strip]',
         channels: '[data-v5-delivery-bar]',
         location: '#google-location,footer',
+        footer: 'footer',
+        loyalty: '[data-noriva-loyalty]',
+        delivery: '[data-delivery-status]',
+        welcome: '[data-welcome]',
         navigation: '[data-category-rail],[data-category-navigation],[data-v5-category-rail]',
       };
       const target = draft.focus
@@ -65,10 +82,30 @@ export default function DraftMenu(props: SabahAppProps) {
             : draft.offer
               ? document.querySelector('[data-offer="' + CSS.escape(draft.offer.key) + '"]')
               : null;
+      if (draft.choices || draft.focus === 'delivery') {
+        const group = draft.choices ? document.getElementById('choice-' + draft.choices.group.key) : target;
+        group?.scrollIntoView({ block: 'center', behavior: 'instant' });
+        return;
+      }
       if (target) window.scrollBy(0, target.getBoundingClientRect().top - 150);
       else if (draft.focus === 'hero') window.scrollTo(0, 0);
     });
     return () => cancelAnimationFrame(frame);
   }, [draft]);
-  return <SabahApp {...drafts.reduce(previewProps, props)} />;
+  return (
+    <SabahApp
+      {...view}
+      previewPanel={
+        active && (dish || delivery || active.focus === 'welcome')
+          ? {
+              dish,
+              delivery,
+              km: active.deliveryKm,
+              welcome: active.focus === 'welcome',
+              close: () => setClosed(active),
+            }
+          : undefined
+      }
+    />
+  );
 }
