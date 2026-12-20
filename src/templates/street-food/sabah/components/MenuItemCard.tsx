@@ -56,8 +56,7 @@ export const MenuItemCard: React.FC<MenuItemCardProps> = ({
   const isAr = lang === 'ar';
   // A photo that cannot be loaded gives way to a plain brand-tinted frame.
   const [photoFailed, setPhotoFailed] = useState(false);
-  // Regular cards sit two-up on a phone, so below `sm` they keep to one
-  // line of description and an icon-only button.
+  // Regular cards sit two-up on a phone with an icon-only button.
   const compact = size === 'regular';
   const wide = size === 'wide';
   const hasOptions = Boolean(item.options && item.options.length > 0);
@@ -156,8 +155,8 @@ export const MenuItemCard: React.FC<MenuItemCardProps> = ({
 
         {item.descriptionAr || item.descriptionEn ? (
           <p
-            className={`sf-card__desc text-stone-300 leading-snug ${
-              wide ? 'text-sm sm:text-base line-clamp-2' : compact ? 'text-xs sm:text-sm line-clamp-1 sm:line-clamp-2' : 'text-sm line-clamp-2'
+            className={`sf-card__desc sf-dish-description text-stone-300 ${
+              wide ? 'text-sm sm:text-base' : compact ? 'text-xs sm:text-sm' : 'text-sm'
             }`}
           >
             {isAr ? item.descriptionAr : item.descriptionEn}

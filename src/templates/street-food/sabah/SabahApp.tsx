@@ -244,7 +244,9 @@ export default function App({
   };
 
   const device = useSyncExternalStore(subscribeSectionDevice, currentSectionDevice, serverSectionDevice);
-  const configuredSectionStyle = (cat: MenuCategory) => effectiveSectionStyle(cat.displayStyle ?? 'auto', cat.deviceStyles, device);
+  const collections = storefrontConfig.collectionLayouts;
+  const configuredSectionStyle = (cat: MenuCategory) => cat.id === 'smart-recent' && collections && isAsad
+    ? collections.recent.layout : effectiveSectionStyle(cat.displayStyle ?? 'auto', cat.deviceStyles, device);
 
   // What a section is drawn as: the visitor's choice, else the restaurant-wide
   // view, else the layout the restaurant chose for the section.
@@ -569,7 +571,7 @@ export default function App({
     !categoryPage && !itemPage ? placements.get('slot:' + slot)?.map(offer =>
       <PromotionBanner key={slot + ':' + offer.key} offer={offer} lang={lang} currency={RESTAURANT_INFO.currency} preview={preview} onSeeOffer={goToOffers} />) : null,
   ]));
-  const showDeals = selectedCategory === 'all' && activeFilter === 'all' && searchQuery.trim() === '' && deals.length > 0;
+  const showDeals = storefrontConfig.dealsSection && selectedCategory === 'all' && activeFilter === 'all' && searchQuery.trim() === '' && deals.length > 0;
   const firstSectionId = showDeals
     ? DEALS_ID
     : categoriesToDisplay.find((cat) => filteredItems.some((item) => belongsToCategory(item, cat.id, isAsad)))?.id;
@@ -686,8 +688,10 @@ export default function App({
             </>
           )}
 
-          {v5Theme && !categoryPage && selectedCategory === 'all' && searchQuery.trim() === '' && activeFilter === 'all' ? (
+          {(v5Theme || collections) && !categoryPage && selectedCategory === 'all' && searchQuery.trim() === '' && activeFilter === 'all' ? (
             <SmartSectionsBar
+              themed={!!v5Theme}
+              recentCategory={isAsad && !!collections}
               items={MENU_ITEMS}
               categories={MENU_CATEGORIES}
               currency={RESTAURANT_INFO.currency}
@@ -744,7 +748,7 @@ export default function App({
           <div id="menu-items-container" className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-6 sm:py-10 space-y-8 sm:space-y-12">
             {/* The automatic section: appears only while some dish has a live discount. */}
             {showDeals ? (
-              <section id={DEALS_ID} data-deals-section aria-label={isAr ? 'العروض والتوفير' : 'Deals & savings'} className="space-y-3 sm:space-y-6 sf-scroll-target">
+              <section id={DEALS_ID} data-dish-shape={collections?.deals.shape} data-deals-section aria-label={isAr ? 'العروض والتوفير' : 'Deals & savings'} className="space-y-3 sm:space-y-6 sf-scroll-target">
                 <div className="flex items-end justify-between gap-2 pb-2.5 sm:pb-3.5 border-b border-amber-500/40">
                   <div className="flex items-center gap-2.5">
                     <span aria-hidden="true" className="text-xl">🔥</span>
@@ -757,7 +761,7 @@ export default function App({
                   </div>
                 </div>
                 <SectionDishes
-                  layout={resolveSectionLayout('auto', visitorView === 'grid' && imageLayout === 'list' ? 'grid' : imageLayout, deals.length)}
+                  layout={resolveSectionLayout(collections?.deals.layout ?? 'auto', visitorView === 'grid' && imageLayout === 'list' ? 'grid' : imageLayout, deals.length)}
                   dishes={deals}
                   lang={lang}
                   onSelect={(item) => openDish(item)}
@@ -787,6 +791,7 @@ export default function App({
                 <React.Fragment key={cat.id}>
                 <section
                   id={cat.id}
+                  data-dish-shape={cat.id === 'smart-recent' && isAsad ? collections?.recent.shape : cat.deviceStyles?.photoShape}
                   data-category={categoryPage ? undefined : cat.id}
                   className="space-y-3 sm:space-y-6 sf-scroll-target"
                 >

@@ -48,6 +48,7 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
   const [visual, setVisual] = useState<Record<string, string>>({});
 
   const [note, setNote] = useState('');
+  const [emptyCollection, setEmptyCollection] = useState<MenuDraft['collection']>();
   const [device, setDevice] = useState(360);
   const [ready, setReady] = useState('');
   const editor = useRef<HTMLDivElement>(null);
@@ -155,6 +156,15 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
         ?.contentWindow?.postMessage(payload, location.origin);
     }
     function receive(event: MessageEvent) {
+      if (
+        event.origin === location.origin &&
+        event.source === frame.current?.contentWindow &&
+        event.data?.type === 'collection-result' &&
+        event.data.id === drafts.at(-1)?.collection
+      ) {
+        setEmptyCollection(event.data.visible ? undefined : drafts.at(-1)?.collection);
+        return;
+      }
       if (
         event.origin === location.origin &&
         event.data === 'menu-ready' &&
@@ -290,7 +300,12 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
         field.name,
       );
     const localValue = privateField ? '•••' : value?.trim().slice(0, 250);
-    setNote([name, localValue].filter(Boolean).join(' · '));
+    const heading = field.closest('[data-collection]')?.querySelector('strong')?.textContent;
+    setNote(
+      heading ||
+        (field.name === 'photoShape' ? field.labels?.[0]?.textContent : '') ||
+        [name, localValue].filter(Boolean).join(' · '),
+    );
     if (field.name === 'defaultLocale') setLang(field.value === 'en' ? 'en' : 'ar');
   }
   const title = t('معاينة المنيو · Menu preview');
@@ -430,13 +445,15 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
                   ? t('طبق تجريبي حتى تختار طبقًا · Example until you link a dish')
                   : draft?.hidden
                     ? t('مخفي عن الزبائن · Hidden from customers')
-                    : draft
-                      ? t('معاينة التعديل · Draft preview')
-                      : note
-                        ? t('إعداد إداري · Admin setting')
-                        : ready === src
-                          ? title
-                          : t('تحميل المعاينة… · Loading preview…')}
+                    : draft?.collection && emptyCollection === draft.collection
+                      ? t('لا توجد أطباق مطابقة في المعاينة · No matching dishes in preview')
+                      : draft
+                        ? t('معاينة التعديل · Draft preview')
+                        : note
+                          ? t('إعداد إداري · Admin setting')
+                          : ready === src
+                            ? title
+                            : t('تحميل المعاينة… · Loading preview…')}
               </strong>
               {draft?.deliveryKm !== undefined ? (
                 <div>

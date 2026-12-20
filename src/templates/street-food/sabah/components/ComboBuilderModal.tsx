@@ -233,7 +233,7 @@ export function ComboBuilderModal({
                         </span>
                       ) : null}
                     </div>
-                    <span className="text-xs font-extrabold line-clamp-2 leading-snug">{name}</span>
+                    <span className="text-xs font-extrabold break-words leading-snug">{name}</span>
                     <span className="sf-price text-xs font-black tabular-nums mt-auto">
                       {formatAmount(item.price, currency)} {currencyUnit(currency, isAr)}
                     </span>

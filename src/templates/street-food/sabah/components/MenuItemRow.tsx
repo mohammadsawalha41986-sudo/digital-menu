@@ -91,7 +91,7 @@ export const MenuItemRow: React.FC<MenuItemRowProps> = ({
         </div>
 
         {(item.descriptionAr || item.descriptionEn) && (
-          <p className="text-xs text-stone-400 line-clamp-1">
+          <p className="sf-dish-description text-xs text-stone-400">
             {isAr ? item.descriptionAr : item.descriptionEn}
           </p>
         )}

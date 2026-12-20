@@ -4,6 +4,7 @@ import { AdminLabel } from '@/app/admin/locale';
 
 import { AdminText } from '@/app/admin/locale';
 
+import { PhotoShapes } from './photo-shapes';
 import { useState, useTransition } from 'react';
 import { ActionButton, ActionForm, SelectField, TextField } from '../../../components';
 import { duplicateCategoryAction } from '@/server/admin/structure-actions';
@@ -117,6 +118,7 @@ export function CategoryWorkspace({ businessId, categories, images, create, reor
                 {SECTION_DEVICES.map(device => <LayoutSelect key={device} name={device}
                   label={{mobile:'الجوال · Mobile',tablet:'التابلت · Tablet',desktop:'الكمبيوتر · Desktop'}[device]}
                   value={category.deviceStyles[device]} inherit />)}
+                <PhotoShapes selected={category.deviceStyles.photoShape} />
               </div>
             </ActionForm>
           </details>}

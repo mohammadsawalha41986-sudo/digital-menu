@@ -77,7 +77,7 @@ export const OffersStrip: React.FC<{ lang: Language; offers: MenuOffer[]; daily?
 
               <div className={daily ? "sf-daily-body" : "p-4 flex-1 flex flex-col gap-2"}>
                 <h3 className="text-lg font-black text-white leading-snug">{title}</h3>
-                {description ? <p className="text-sm text-stone-300 line-clamp-2">{description}</p> : null}
+                {description ? <p className="sf-dish-description text-sm text-stone-300">{description}</p> : null}
 
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
                   {offer.price !== undefined ? (

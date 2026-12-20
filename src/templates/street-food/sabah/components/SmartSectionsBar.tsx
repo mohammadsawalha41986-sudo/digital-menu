@@ -5,6 +5,8 @@ import { Award, Flame, Heart, Plus, Sparkles, Tag, Users, UtensilsCrossed } from
 import { currencyUnit, formatAmount } from '../money';
 import type { MenuCategory, MenuItem } from '../data/menuData';
 import type { StorefrontConfig } from '../storefront-config';
+import { SectionDishes } from './SectionDishes';
+import { resolveSectionLayout } from '../section-layout';
 import type { Language } from '../types';
 
 interface SmartShelf {
@@ -21,6 +23,7 @@ interface SmartShelf {
 const FAMILY_REGEX = /(عائلي|عائلية|عزائم|ولائم|بوكس|مشاركة|family|sharing|feast|box|platter)/i;
 
 export function SmartSectionsBar({
+  themed = true, recentCategory = false,
   items,
   categories,
   currency,
@@ -32,6 +35,8 @@ export function SmartSectionsBar({
   onJumpCategory,
   onOpenComboBuilder,
 }: {
+  themed?: boolean;
+  recentCategory?: boolean;
   items: MenuItem[];
   categories: MenuCategory[];
   currency: string;
@@ -76,7 +81,7 @@ export function SmartSectionsBar({
       }
     }
 
-    if (config.popularSection) {
+    if (themed && config.popularSection) {
       const popular = takeDistinct(
         available.filter((i) => i.isPopular),
         8,
@@ -94,15 +99,15 @@ export function SmartSectionsBar({
       }
     }
 
-    if (config.newItemsSection) {
+    if (config.newItemsSection && !recentCategory) {
       const newest = takeDistinct(
         available.filter((i) => i.isNew),
-        8,
+        8, !!config.collectionLayouts,
       );
       if (newest.length > 0) {
         out.push({
           id: 'smart-new-shelf',
-          titleAr: 'جديد عندنا',
+          titleAr: config.collectionLayouts ? 'جديدنا' : 'جديد عندنا',
           titleEn: 'New Arrivals',
           badgeAr: 'جديد',
           badgeEn: 'New',
@@ -115,9 +120,9 @@ export function SmartSectionsBar({
     if (config.chefsPickSection) {
       const picks = takeDistinct(
         available.filter((i) => Boolean(i.image) && (Boolean(i.descriptionAr) || Boolean(i.descriptionEn) || i.isPopular)),
-        6,
+        6, !!config.collectionLayouts,
       );
-      if (picks.length >= 2 && out.length < 3) {
+      if (config.collectionLayouts ? picks.length > 0 : picks.length >= 2 && out.length < 3) {
         out.push({
           id: 'smart-chefs-pick',
           titleAr: 'اختيارات الشيف',
@@ -130,7 +135,7 @@ export function SmartSectionsBar({
       }
     }
 
-    if (config.familyMealsSection) {
+    if (themed && config.familyMealsSection) {
       const familyCat = categories.find(
         (c) => FAMILY_REGEX.test(c.nameAr) || FAMILY_REGEX.test(c.nameEn),
       );
@@ -158,13 +163,13 @@ export function SmartSectionsBar({
     }
 
     return out;
-  }, [items, categories, config]);
+  }, [items, categories, config, themed, recentCategory]);
 
   if (shelves.length === 0 && !onOpenComboBuilder) return null;
 
   return (
     <div className="v5-smart-sections" data-v5-smart-sections="">
-      {config.comboBuilderEnabled && onOpenComboBuilder && items.length >= 3 ? (
+      {themed && config.comboBuilderEnabled && onOpenComboBuilder && items.length >= 3 ? (
         <div
           className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl border shadow-md"
           style={{
@@ -204,8 +209,13 @@ export function SmartSectionsBar({
         </div>
       ) : null}
 
-      {shelves.map((shelf) => (
-        <section key={shelf.id} aria-labelledby={`${shelf.id}-heading`} data-smart-shelf={shelf.id}>
+      {shelves.map((shelf) => {
+        const layouts = config.collectionLayouts;
+        const view = shelf.id === 'smart-offers' ? layouts?.savings
+          : shelf.id === 'smart-chefs-pick' ? layouts?.chef
+          : shelf.id === 'smart-new-shelf' ? layouts?.recent : undefined;
+        return (
+        <section key={shelf.id} aria-labelledby={`${shelf.id}-heading`} data-smart-shelf={shelf.id} data-dish-shape={view?.shape}>
           <div className="v5-smart-section__head">
             <h2 id={`${shelf.id}-heading`} className="v5-smart-section__title">
               {shelf.icon}
@@ -222,7 +232,10 @@ export function SmartSectionsBar({
             ) : null}
           </div>
 
-          <div className="v5-smart-carousel hide-scrollbar">
+          {view && view.layout !== 'auto' ? (
+            <SectionDishes layout={resolveSectionLayout(view.layout, 'grid', shelf.items.length)}
+              dishes={shelf.items} lang={lang} onSelect={onSelectItem}/>
+          ) : <div className="v5-smart-carousel hide-scrollbar">
             {shelf.items.map((item) => {
               const name = isAr ? item.nameAr : item.nameEn;
               const isFav = favorites.includes(item.id);
@@ -280,6 +293,9 @@ export function SmartSectionsBar({
                     >
                       {name}
                     </button>
+                    {(isAr ? item.descriptionAr : item.descriptionEn) && (
+                      <p className="sf-dish-description text-xs opacity-80">{isAr ? item.descriptionAr : item.descriptionEn}</p>
+                    )}
                     {item.calories ? (
                       <span className="text-[11px] opacity-70 tabular-nums">
                         {item.calories} {isAr ? 'سعرة' : 'kcal'}
@@ -309,9 +325,9 @@ export function SmartSectionsBar({
                 </article>
               );
             })}
-          </div>
+          </div>}
         </section>
-      ))}
+      );})}
     </div>
   );
 }

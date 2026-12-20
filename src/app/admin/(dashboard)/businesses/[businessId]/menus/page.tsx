@@ -1,11 +1,12 @@
 
+import { CollectionPanel } from '../sections/collection-panel';
 import { AdminLabel } from '@/app/admin/locale';
 
 import { AdminText } from '@/app/admin/locale';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
-import { TenantAccessError } from '@/server/tenancy/context';
+import { requireTenantContext, roleAtLeast, TenantAccessError } from '@/server/tenancy/context';
 import {
   createCategoryAction,
   createMenuAction,
@@ -39,6 +40,7 @@ export default async function MenusPage({
     throw error;
   });
 
+  const canManage = roleAtLeast((await requireTenantContext(user,businessId)).role, 'MANAGER');
   const menus = business.menus.map((menu) => ({
     id: menu.id,
     key: menu.key,
@@ -78,6 +80,7 @@ export default async function MenusPage({
           </p>
         </div>
       </header>
+      <CollectionPanel businessId={businessId} publicId={business.publicId} settings={business.brandTheme?.storefrontConfig} canManage={canManage} />
 
       <MenuEditor
         businessId={business.id}

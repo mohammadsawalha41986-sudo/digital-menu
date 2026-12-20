@@ -73,6 +73,30 @@ export default function DraftMenu(props: SabahAppProps) {
         welcome: '[data-welcome]',
         navigation: '[data-category-rail],[data-category-navigation],[data-v5-category-rail]',
       };
+      if (draft.collection) {
+        const selector = {
+          savings: '[data-smart-shelf="smart-offers"]',
+          chef: '[data-smart-shelf="smart-chefs-pick"]',
+          recent: '#smart-recent',
+          deals: '[data-deals-section]',
+        }[draft.collection];
+        const section =
+          document.querySelector(selector) ??
+          (draft.collection === 'recent'
+            ? document.querySelector('[data-smart-shelf="smart-new-shelf"]')
+            : null);
+        window.parent.postMessage(
+          { type: 'collection-result', id: draft.collection, visible: !!section },
+          location.origin,
+        );
+        if (section)
+          window.scrollBy(
+            0,
+            section.getBoundingClientRect().top -
+              (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sf-sticky')) || 150),
+          );
+        return;
+      }
       const target = draft.focus
         ? document.querySelector(selectors[draft.focus])
         : item
