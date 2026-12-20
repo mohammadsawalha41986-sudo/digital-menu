@@ -6,7 +6,7 @@ import { FOOD_BUSINESS_TYPES } from '@/server/admin/validation';
 
 export class LoyaltyError extends Error {}
 
-async function loyaltyBusiness(user: AuthenticatedUser, businessId: string) {
+export async function loyaltyBusiness(user: AuthenticatedUser, businessId: string) {
   const scope = await requireTenantContext(user, businessId, 'MANAGER');
   const business = await prisma.business.findFirst({
     where: { id: scope.businessId, type: { in: [...FOOD_BUSINESS_TYPES] } },
@@ -16,20 +16,20 @@ async function loyaltyBusiness(user: AuthenticatedUser, businessId: string) {
   return business;
 }
 
-export async function getLoyaltyWorkspace(user: AuthenticatedUser, businessId: string) {
+export async function getLoyaltyWorkspace(user: AuthenticatedUser, businessId: string, search = "") {
   const { id, currency } = await loyaltyBusiness(user, businessId);
   const [program, customers, entries] = await Promise.all([
     prisma.loyaltyProgram.findUnique({ where: { businessId: id } }),
     prisma.customer.findMany({
-      where: { businessId: id, loyaltyPoints: { gt: 0 } },
+      where: { businessId: id, ...(search ? { OR: [{ phone: { contains: search } }, { name: { contains: search, mode: "insensitive" } }] } : {}) },
       orderBy: [{ loyaltyPoints: 'desc' }, { id: 'asc' }],
-      select: { id: true, name: true, phone: true, loyaltyPoints: true },
+      select: { id: true, name: true, phone: true, loyaltyPoints: true, loyaltyLifetimePoints: true },
       take: 100,
     }),
     prisma.loyaltyEntry.findMany({
       where: { businessId: id }, take: 50,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      select: { id: true, pointsDelta: true, rewardName: true, createdAt: true, customer: { select: { name: true, phone: true } } },
+      select: { id: true, pointsDelta: true, rewardName: true, claimCode: true, claimedAt: true, note: true, createdAt: true, customer: { select: { name: true, phone: true } } },
     }),
   ]);
   return { currency, program, customers, entries };
@@ -71,10 +71,10 @@ export async function awardLoyaltyPoints(tx: Prisma.TransactionClient, order: {
   const program = await tx.loyaltyProgram.findUnique({ where: { businessId: order.businessId } });
   if (!program?.enabled || program.currency !== order.currency) return;
   const points = Math.floor(order.subtotalMinor / program.spendStepMinor) * program.pointsPerStep;
-  if (points < 1) return;
+  if (points < 1 || points > 2_147_483_647) return;
   const changed = await tx.customer.updateMany({
-    where: { id: order.customerId, businessId: order.businessId },
-    data: { loyaltyPoints: { increment: points } },
+    where: { id: order.customerId, businessId: order.businessId, loyaltyPoints: { lte: 2_147_483_647 - points } },
+    data: { loyaltyPoints: { increment: points }, loyaltyLifetimePoints: { increment: points } },
   });
   if (changed.count !== 1) return;
   await tx.loyaltyEntry.create({

@@ -13,7 +13,6 @@ import Link from 'next/link';
 import React, { useState, useMemo, useEffect, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { currencyUnit, formatAmount } from './money';
-import { formatMinorAsDecimal } from '@/lib/money';
 import { hoursLine } from './hours';
 import { cartStorageKey, getCart, getServerCart, setCart as writeCart, subscribeToCart } from './cart-store';
 import {
@@ -50,6 +49,7 @@ import { GoogleLocationSection } from './components/GoogleLocationSection';
 import { CaloriesTableModal } from './components/CaloriesTableModal';
 import { ItemCustomizeModal } from './components/ItemCustomizeModal';
 import { CartDrawer } from './components/CartDrawer';
+import { LoyaltyWallet } from './components/LoyaltyWallet';
 import { OffersSignup } from './components/OffersSignup';
 import { QrCodeModal } from './components/QrCodeModal';
 import { Footer } from './components/Footer';
@@ -990,12 +990,7 @@ export default function App({
             {sections[key] ?? null}
             {key === 'hero' && customNav && navConfig.position === 'after-hero' ? customCategoryRail : null}
             {key === 'hero' ? pageBanners['after-hero'] : null}
-            {key === 'hero' && loyalty ? <section className="noriva-loyalty-card" data-noriva-loyalty dir={isAr ? 'rtl' : 'ltr'}>
-              <div><strong>{isAr ? 'برنامج الولاء والمكافآت' : 'Loyalty & rewards'}</strong>
-                <p>{isAr ? 'اكسب' : 'Earn'} {loyalty.pointsPerStep} {isAr ? 'نقطة لكل' : 'points per'} {formatMinorAsDecimal(loyalty.spendStepMinor, loyalty.currency)} {currencyUnit(loyalty.currency, isAr)} {isAr ? 'من الطلب المكتمل المرتبط بجوالك.' : 'on completed orders linked to your phone.'}</p>
-                <p>{loyalty.rewardCost} {isAr ? 'نقطة = ' : 'points = '}{loyalty.rewardName}</p>
-              </div><span aria-hidden="true">★</span>
-            </section> : null}
+            {key === 'hero' && loyalty ? <LoyaltyWallet key={publicId} {...{ publicId, loyalty, isAr, preview }} /> : null}
             {key === 'menu' ? pageBanners['after-menu'] : null}
           </React.Fragment>
         ))}

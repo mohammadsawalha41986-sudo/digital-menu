@@ -264,7 +264,7 @@ export interface PublicProfile {
   menus: PublicMenu[];
   offers: PublicOffer[];
   /** Only public earning rules, never customer balances or activity. */
-  loyalty?: { spendStepMinor: number; pointsPerStep: number; rewardCost: number; rewardName: string; currency: string };
+  loyalty?: { spendStepMinor: number; pointsPerStep: number; rewardCost: number; rewardName: string; currency: string; rewards?: { id: string; nameAr: string; nameEn: string | null; points: number; minLifetimePoints: number }[]; tiers?: { nameAr: string; nameEn: string | null; threshold: number }[] };
   /** Pictures the restaurant chose for the hero, in its order; empty when none. */
   heroBanners: PublicHeroBanner[];
   /** Seconds each hero slide stays. */

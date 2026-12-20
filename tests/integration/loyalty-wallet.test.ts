@@ -1,0 +1,61 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { prisma } from '@/server/db/client';
+import { saveLoyaltyProgram, awardLoyaltyPoints } from '@/server/loyalty/service';
+import { adjustPoints, confirmClaim, getCatalog, issueWalletCode, readWallet, redeemFromWallet, saveCatalogItem } from '@/server/loyalty/wallet';
+import { resolveDatabase } from '../database';
+
+const reachable = await resolveDatabase(() => prisma.$queryRaw`SELECT 1`);
+describe.skipIf(!reachable)('Restaurant loyalty wallet', () => {
+  let owner: { id: string; role: 'SUPER_ADMIN' };
+  let businessId: string;
+  let otherId: string;
+  let customerId: string;
+  const publicId = 'W4LLET'.replace(/L/g, '1');
+  const otherPublicId = 'W411E2';
+  const slug = 'wallet-test-' + randomUUID();
+  beforeAll(async () => {
+    const user = await prisma.user.create({ data: { email: slug + '@test.example', name: 'Wallet test', role: 'SUPER_ADMIN' } });
+    owner = { id: user.id, role: 'SUPER_ADMIN' };
+    businessId = (await prisma.business.create({ data: { slug, publicId, type: 'RESTAURANT', status: 'ACTIVE', nameAr: 'اختبار المحفظة' } })).id;
+    otherId = (await prisma.business.create({ data: { slug: slug + '-other', publicId: otherPublicId, type: 'RESTAURANT', status: 'ACTIVE', nameAr: 'مطعم آخر' } })).id;
+    for (const id of [businessId, otherId]) await saveLoyaltyProgram(owner, id, { enabled: true, spendStep: '10', pointsPerStep: 2, rewardCost: 4, rewardName: 'مكافأة أساسية' });
+    customerId = (await prisma.customer.create({ data: { businessId, phone: '966500000111' } })).id;
+    await prisma.$transaction(tx => awardLoyaltyPoints(tx, { id: 'wallet-test-order', businessId, customerId, subtotalMinor: 10000, currency: 'SAR' }));
+  });
+  afterAll(async () => {
+    await prisma.business.deleteMany({ where: { slug: { in: [slug, slug + '-other'] } } });
+    if (owner) await prisma.user.delete({ where: { id: owner.id } });
+    await prisma.$disconnect();
+  });
+  it('isolates catalogs and credentials, supports tiers and atomically redeems once', async () => {
+    await saveCatalogItem(owner, businessId, { kind: 'reward', nameAr: 'وجبة', nameEn: 'Meal', points: 8, minimum: 15, enabled: true });
+    await saveCatalogItem(owner, businessId, { kind: 'reward', nameAr: 'مكافأة حصرية', nameEn: '', points: 1, minimum: 100, enabled: true });
+    await saveCatalogItem(owner, businessId, { kind: 'tier', nameAr: 'ذهبي', nameEn: 'Gold', points: 15, minimum: 0, enabled: true });
+    expect(await getCatalog(otherId)).toEqual({ rewards: [], tiers: [] });
+    const code = (await issueWalletCode(owner, businessId, customerId))!;
+    await expect(readWallet(otherPublicId, code)).rejects.toThrow('Wallet unavailable');
+    const wallet = await readWallet(publicId, code);
+    expect(wallet).toMatchObject({ balance: 20, lifetime: '20', tiers: [{ nameAr: 'ذهبي', reached: true }] });
+    const reward = wallet.rewards.find(r => r.nameEn === 'Meal')!;
+    const locked = wallet.rewards.find(r => r.nameAr === 'مكافأة حصرية')!;
+    await expect(redeemFromWallet(publicId, code, locked.id, randomUUID())).rejects.toThrow('Insufficient');
+    const request = randomUUID();
+    const claims = await Promise.all([redeemFromWallet(publicId, code, reward.id, request), redeemFromWallet(publicId, code, reward.id, request)]);
+    expect(claims[0]).toBe(claims[1]);
+    expect((await readWallet(publicId, code)).balance).toBe(12);
+    await expect(confirmClaim(owner, otherId, claims[0])).rejects.toThrow('Invalid');
+    await expect(confirmClaim(owner, businessId, claims[0])).resolves.toBe('وجبة');
+    await expect(confirmClaim(owner, businessId, claims[0])).rejects.toThrow('already used');
+    const concurrent = await Promise.allSettled([redeemFromWallet(publicId, code, reward.id, randomUUID()), redeemFromWallet(publicId, code, reward.id, randomUUID())]);
+    expect(concurrent.filter(x => x.status === 'fulfilled')).toHaveLength(1);
+    expect((await readWallet(publicId, code)).balance).toBe(4);
+    await adjustPoints(owner, businessId, customerId, -2, 'Correction', randomUUID());
+    expect(await readWallet(publicId, code)).toMatchObject({ balance: 2, lifetime: '20' });
+    const rotated = (await issueWalletCode(owner, businessId, customerId))!;
+    await expect(readWallet(publicId, code)).rejects.toThrow('Wallet unavailable');
+    expect((await readWallet(publicId, rotated)).balance).toBe(2);
+    await issueWalletCode(owner, businessId, customerId, true);
+    await expect(readWallet(publicId, rotated)).rejects.toThrow('Wallet unavailable');
+  });
+});

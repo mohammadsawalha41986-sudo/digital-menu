@@ -324,6 +324,35 @@ test.describe('Asad storefront', () => {
     await page.getByRole('button', { name: 'Redeem reward' }).click();
     await expect(page.getByRole('status')).toContainText('Reward redeemed');
     await expect(page.getByRole('table').getByRole('row').filter({ hasText: 'Test loyalty reward' })).toContainText('-4');
+    // The same points are visible privately in the menu and redeemable only once.
+    await page.goto(`/admin/businesses/${slug}/loyalty`);
+    const walletAccount = page.getByRole('combobox', { name: /Wallet account/ }).first();
+    await walletAccount.selectOption({ label: 'Loyalty browser tester · 10 نقطة' });
+    await page.getByRole('button', { name: 'إصدار رمز خاص' }).click();
+    const codeMessage = page.getByRole('status').filter({ hasText: 'رمز العميل الخاص' });
+    await expect(codeMessage).toBeVisible();
+    const code = (await codeMessage.innerText()).match(/[A-Za-z0-9_-]{32}$/)?.[0];
+    expect(code).toBeTruthy();
+    await page.goto(`/m/${publicId}?lang=en`);
+    const wallet = page.locator('[data-noriva-loyalty]');
+    await wallet.getByRole('button', { name: 'My wallet & rewards' }).click();
+    await wallet.getByLabel('Private access code from restaurant').fill(code!);
+    await wallet.getByRole('button', { name: 'View my balance' }).click();
+    await expect(wallet.locator('.loyalty-balance strong')).toHaveText('10');
+    await page.screenshot({ path: testInfo.outputPath('loyalty-wallet-390.png'), animations: 'disabled' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({ path: testInfo.outputPath('loyalty-wallet-1440.png'), animations: 'disabled' });
+    page.once('dialog', dialog => dialog.accept());
+    await wallet.getByRole('button', { name: 'Redeem', exact: true }).click();
+    await expect(wallet.locator('.loyalty-balance strong')).toHaveText('6');
+    await expect(wallet.locator('.loyalty-entry code')).toHaveCount(1);
+    const claim = await wallet.locator('.loyalty-entry code').innerText();
+    await page.goto(`/admin/businesses/${slug}/loyalty`);
+    await page.getByLabel('رمز الاستبدال من العميل').fill(claim);
+    await page.getByRole('button', { name: 'تأكيد التسليم' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Test loyalty reward' })).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+
 
 
     await page.goto(`/admin/businesses/${slug}/design`);
