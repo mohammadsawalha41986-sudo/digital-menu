@@ -133,8 +133,9 @@
 .menu-workspace:not([data-open='true']) form.mg__sheet-card {
   max-block-size: calc(100dvh - 5rem);
 }
-.menu-workspace:has(.mg__sheet) .menu-phone {
-  z-index: 65;
+/* Confirmation dialogs must cover the preview, including on narrow screens. */
+.menu-workspace:has(.mg__sheet:not(:has(form))) .menu-phone {
+  visibility: hidden;
 }
 @media (max-width: 72rem) {
   .menu-workspace[data-open='true'] .menu-phone {
@@ -162,7 +163,12 @@
   z-index: 1;
 }
 @media (min-width: 72.01rem) {
-  .menu-workspace[data-open='true'] .mg__sheet {
+  .menu-workspace[data-open='true']:has(.mg__sheet form) .menu-phone {
+    position: fixed;
+    left: 1rem;
+    z-index: 65;
+  }
+  .menu-workspace[data-open='true'] .mg__sheet:has(form) {
     padding-left: 390px;
   }
 }
