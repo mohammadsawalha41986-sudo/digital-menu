@@ -1,3 +1,4 @@
+import DraftMenu from './DraftMenu';
 import SabahApp from './sabah/SabahApp';
 import { resolveStorefrontPreset } from './sabah/storefront-presets';
 import { readStorefrontConfig } from './sabah/storefront-config';
@@ -40,9 +41,10 @@ async function StreetFoodWithQr({ profile, locale, preview }: { profile: PublicP
     .catch(() => null);
 
   const storefrontConfig = readStorefrontConfig(profile.brand.storefrontConfig);
+  const Menu = preview ? DraftMenu : SabahApp;
   const preset = resolveStorefrontPreset(storefrontConfig.preset);
   return (
-    <SabahApp
+    <Menu
       restaurantInfo={restaurantInfo}
       menuCategories={menuCategories}
       menuItems={menuItems}

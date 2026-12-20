@@ -71,7 +71,7 @@ export function BrandStep({
           <AdminAttributes><div className="build__thumbs" role="radiogroup" aria-label="Choose a logo">
             {images.map((image) => (
               <label key={image.id} className="build__thumb">
-                <input type="radio" name="mediaId" value={image.id} />
+                <input data-image={image.url} type="radio" name="mediaId" value={image.id} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={image.url} alt={image.alt} loading="lazy" />
               </label>

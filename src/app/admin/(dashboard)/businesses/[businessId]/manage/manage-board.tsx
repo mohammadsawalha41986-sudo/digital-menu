@@ -857,7 +857,7 @@ export function ManageBoard({ businessId, view, picker }: Props) {
               <span className="admin__label"><AdminText ar={"القسم"} en={"Section"} both={"القسم · Section"} /></span>
               <select name="section" className="admin__select" value={dishSection || NEW_SECTION} onChange={(event) => setDishSection(event.target.value)}>
                 {allSections.map((section) => (
-                  <option key={section.id} value={section.id}>{section.nameAr}{section.nameEn ? ` · ${section.nameEn}` : ''}</option>
+                  <option key={section.id} data-section={section.key} data-preview-menu={menus.find(m => m.sections.includes(section))?.key} value={section.id}>{section.nameAr}{section.nameEn ? ` · ${section.nameEn}` : ''}</option>
                 ))}
                 <option value={NEW_SECTION}><AdminText ar={"＋ قسم جديد…"} en={"New section…"} both={"＋ قسم جديد… · New section…"} /></option>
               </select>
@@ -993,7 +993,7 @@ function PriceField({
   return (
     <span className="mg__price">
       <AdminAttributes><input
-        className="admin__input mg__price-input"
+        name="price" className="admin__input mg__price-input"
         inputMode="decimal"
         aria-label="Price"
         value={text}

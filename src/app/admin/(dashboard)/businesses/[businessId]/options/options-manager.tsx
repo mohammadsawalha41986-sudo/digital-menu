@@ -4,6 +4,7 @@ import { AdminLabel, AdminAttributes } from '@/app/admin/locale';
 
 import { AdminText } from '@/app/admin/locale';
 
+import { createPortal } from 'react-dom';
 import { startTransition, useActionState, useEffect, useState } from 'react';
 import type { ActionState } from '@/server/admin/actions';
 
@@ -277,6 +278,15 @@ function Editor({
   onClose: () => void;
 }) {
   const [group, setGroup] = useState<Group>(initial);
+  const [outlet,setOutlet] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const find = () => setOutlet(document.getElementById('menu-options-preview'));
+    const observer = new MutationObserver(find);
+    const phone = document.querySelector('.menu-phone');
+    if (phone) observer.observe(phone,{childList:true});
+    find();
+    return () => observer.disconnect();
+  },[]);
   const [state, submit, isPending] = useActionState<ActionState, FormData>(action, {});
   const single = group.max === 1;
   // A new group, once saved, appears in the list below; closing the draft
@@ -302,6 +312,12 @@ function Editor({
 
   return (
     <AdminAttributes><section className="admin__panel options__editor" aria-label="Group editor">
+      {outlet && createPortal(<div className="menu-sample" dir="rtl">
+        <strong>{group.nameAr || group.nameEn}</strong>
+        <p>{group.descriptionAr || group.descriptionEn}</p>
+        {group.options.filter(option => option.isActive !== false).map((option,index) =>
+          <p key={index}>{option.isDefault ? '✓' : single ? '○' : '□'} {option.nameAr || option.nameEn} {option.price && <bdi>{option.price} {currency}</bdi>}</p>)}
+      </div>,outlet)}
       <form
         onSubmit={(event) => {
           event.preventDefault();

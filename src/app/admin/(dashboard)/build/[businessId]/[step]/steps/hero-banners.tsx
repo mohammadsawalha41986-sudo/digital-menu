@@ -289,7 +289,7 @@ function BannerEditor({
       </div>
 
       <form className="hero-banners__form" onSubmit={submit(submitSave)}>
-        <input type="hidden" name="id" value={banner.id} />
+        <input data-image={banner.url} type="hidden" name="id" value={banner.id} />
         <input type="hidden" name="focalX" value={wide.x} />
         <input type="hidden" name="focalY" value={wide.y} />
         <input type="hidden" name="mobileFocalX" value={phone.x} />

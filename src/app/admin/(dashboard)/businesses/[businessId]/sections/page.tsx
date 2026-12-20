@@ -41,6 +41,7 @@ export default async function SectionsPage({ params }: { params: Promise<{ busin
   const sections = business.menus.flatMap((menu) =>
     menu.categories.map((category) => ({
       id: category.id,
+      previewKey: category.key, previewMenu: menu.key,
       name: category.nameAr,
       nameEn: category.nameEn,
       dishes: category.items.filter((item) => item.availability !== 'HIDDEN').length,
@@ -73,7 +74,7 @@ export default async function SectionsPage({ params }: { params: Promise<{ busin
         <CategoryNavigationFields live config={readStorefrontConfig(business.brandTheme?.storefrontConfig).categoryNavigation} />
       </ActionForm> : null}
       {business.menus.map((menu) => (
-        <section key={menu.id} aria-label={menu.titleAr}>
+        <section key={menu.id} data-preview-menu={menu.key} aria-label={menu.titleAr}>
           <h2>{menu.titleAr}{menu.titleEn ? ` · ${menu.titleEn}` : ''}</h2>
           <CategoryWorkspace businessId={businessId} categories={menu.categories.map((category) => ({
             ...category,

@@ -50,7 +50,11 @@ export function CategoryWorkspace({ businessId, categories, images, create, reor
     const ids = categories.map((category) => category.id);
     ids.splice(ids.indexOf(id), 1);
     ids.splice(index, 0, id);
-    startTransition(async () => setResult(await reorder(ids)));
+    startTransition(async () => {
+      const response = await reorder(ids);
+      setResult(response);
+      if (response.ok) window.dispatchEvent(new Event('menu-saved'));
+    });
   }
 
   return <section className="admin__panel">
@@ -76,7 +80,7 @@ export function CategoryWorkspace({ businessId, categories, images, create, reor
         const index = categories.indexOf(category);
         const children = categories.some((entry) => entry.parentId === category.id);
         const parent = categories.find((entry) => entry.id === category.parentId);
-        return <li key={category.id} className="admin__card" onDragOver={(event) => { if (dragged) event.preventDefault(); }}
+        return <li key={category.id} data-preview-category={category.key} className="admin__card" onDragOver={(event) => { if (dragged) event.preventDefault(); }}
           onDrop={(event) => { event.preventDefault(); if (dragged && dragged !== category.id && !pending) place(dragged, index); setDragged(undefined); }}>
           <div className="admin__actions">
             {canEdit && <button type="button" className="admin__button admin__button--secondary"
@@ -164,7 +168,7 @@ function CategoryFields({ category, images, parents }: { category?: Category; im
       ]} />
       <label className="admin__field"><AdminLabel value={"صورة الغلاف · Cover image"} /><select className="admin__select" name="imageMediaId" value={coverId} onChange={(event) => setCoverId(event.target.value)}>
           <option value=""><AdminText ar={"صورة صنف تلقائيًا"} en={"Automatic dish photo"} both={"صورة صنف تلقائيًا · Automatic dish photo"} /></option>
-          {images.map((image) => <option key={image.id} value={image.id}>{image.label}</option>)}
+          {images.map((image) => <option key={image.id} data-image={image.url} value={image.id}>{image.label}</option>)}
         </select>
       </label>
     </div>
@@ -199,7 +203,7 @@ function SectionBannerEditor({ category, images }: { category: Category; images:
       <label className="admin__field"><AdminText ar="اختيار صورة من المعرض" en="Choose image from library" />
         <select className="admin__select" name="mediaId" value={mediaId} onChange={event => setSelection({ saved: savedId, selected: event.target.value })}>
           <option value="">بدون بانر · No banner</option>
-          {images.map(image => <option key={image.id} value={image.id}>{image.label}</option>)}
+          {images.map(image => <option key={image.id} data-image={image.url} value={image.id}>{image.label}</option>)}
         </select>
       </label>
       <label className="admin__field"><AdminText ar="موضع البانر" en="Banner placement" />

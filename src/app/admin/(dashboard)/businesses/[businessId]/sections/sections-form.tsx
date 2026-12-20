@@ -4,7 +4,7 @@ import { AdminLabel } from '@/app/admin/locale';
 
 import { AdminText } from '@/app/admin/locale';
 
-import { startTransition, useActionState, useState } from 'react';
+import { startTransition, useActionState, useEffect, useState } from 'react';
 import type { ActionState } from '@/server/admin/actions';
 import { SECTION_STYLES, resolveSectionLayout, type SectionStyle } from '@/templates/street-food/sabah/section-layout';
 
@@ -18,6 +18,7 @@ const LABELS: Record<SectionStyle, { ar: string; en: string; hint: string }> = {
 };
 
 interface Section {
+  previewKey: string; previewMenu: string;
   id: string;
   name: string;
   nameEn: string | null;
@@ -48,6 +49,9 @@ export function SectionsForm({
   action: (previous: ActionState, formData: FormData) => Promise<ActionState>;
 }) {
   const [state, submit, isPending] = useActionState<ActionState, FormData>(action, {});
+  useEffect(() => {
+    if (state.ok) window.dispatchEvent(new Event('menu-saved'));
+  }, [state]);
   const [styles, setStyles] = useState<Record<string, SectionStyle>>(() =>
     Object.fromEntries(sections.map((section) => [section.id, section.style])),
   );
@@ -67,7 +71,7 @@ export function SectionsForm({
         {sections.map((section) => {
           const style = styles[section.id] ?? 'auto';
           return (
-            <li key={section.id} className="sections__row" data-section-row={section.id}>
+            <li key={section.id} className="sections__row" data-section-row={section.id} data-preview-category={section.previewKey} data-preview-menu={section.previewMenu}>
               <div className="sections__name">
                 <strong>{section.name}</strong>
                 <span className="admin__hint">

@@ -5,6 +5,7 @@ import { getBusinessNav } from '@/server/admin/restaurant-nav';
 import { TenantAccessError } from '@/server/tenancy/context';
 import { isFoodBusinessType } from '@/server/admin/validation';
 import { RestaurantNav } from '../../restaurant-nav';
+import { MenuWorkspace } from "./menu-workspace";
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,7 @@ export default async function RestaurantLayout({
         live={business.status === 'ACTIVE'}
         asad={isFoodBusinessType(business.type)}
       />
-      {children}
+      <MenuWorkspace businessId={business.id}>{children}</MenuWorkspace>
     </>
   );
 }

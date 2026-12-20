@@ -190,7 +190,7 @@ export function OfferManager({
           <div className="noriva-studio__promotions" dir="rtl">
             <label className="admin__field"><AdminLabel value={"صورة العرض من مكتبة المطعم"} /><select className="admin__select" name="imageMediaId" value={imageChoice} onChange={e=>setImageChoice(e.target.value)}>
                 <option value="keep"><AdminLabel value={"الإبقاء على الصورة الحالية"} /></option><option value="remove"><AdminLabel value={"بدون صورة"} /></option>
-                {media.map(image=><option key={image.id} value={image.id}>{image.label}</option>)}
+                {media.map(image=><option key={image.id} data-image={image.url} value={image.id}>{image.label}</option>)}
               </select>
             </label>
             <label className="admin__field">{tr('رفع صورة من جهازك','Upload an image from your device')}<input type="file" name="offerImage" accept="image/jpeg,image/png,image/webp" className="admin__input" onChange={e => { const file = e.target.files?.[0]; setFileName(file?.name ?? ''); setLocalImage(file ? URL.createObjectURL(file) : null); }} /></label>

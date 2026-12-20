@@ -155,7 +155,7 @@ export function DishDrawer({
     : null;
 
   return (
-    <aside className="mg__drawer" role="dialog" aria-modal="false" aria-label={`Edit ${dish.nameEn ?? dish.nameAr}`} onKeyDown={(event) => { if (event.key === 'Escape') void close(); }}>
+    <aside data-dish-row={dish.itemCode} className="mg__drawer" role="dialog" aria-modal="false" aria-label={`Edit ${dish.nameEn ?? dish.nameAr}`} onKeyDown={(event) => { if (event.key === 'Escape') void close(); }}>
       <header className="mg__drawer-head">
         <div>
           <p className="admin__hint">{dish.itemCode}</p>
@@ -197,25 +197,25 @@ export function DishDrawer({
         <fieldset key={revision} className="mg__fields" disabled={!canEdit}>
           <label className="admin__field">
             <span className="admin__label"><AdminText ar={"الاسم بالعربي"} en={"Name (Arabic)"} both={"الاسم بالعربي · Name (Arabic)"} /></span>
-            <input ref={firstField} className="admin__input" dir="rtl" defaultValue={dish.nameAr} maxLength={120} onChange={(event) => field('nameAr', event.target.value)} onBlur={() => saves.retry(dish.id)} />
+            <input name="nameAr" ref={firstField} className="admin__input" dir="rtl" defaultValue={dish.nameAr} maxLength={120} onChange={(event) => field('nameAr', event.target.value)} onBlur={() => saves.retry(dish.id)} />
           </label>
           <label className="admin__field">
             <span className="admin__label"><AdminText ar={"الاسم بالإنجليزي"} en={"Name (English)"} both={"الاسم بالإنجليزي · Name (English)"} /></span>
-            <input className="admin__input" defaultValue={dish.nameEn ?? ''} maxLength={120} onChange={(event) => field('nameEn', event.target.value)} onBlur={() => saves.retry(dish.id)} />
+            <input name="nameEn" className="admin__input" defaultValue={dish.nameEn ?? ''} maxLength={120} onChange={(event) => field('nameEn', event.target.value)} onBlur={() => saves.retry(dish.id)} />
           </label>
           <label className="admin__field">
             <span className="admin__label"><AdminText ar={"الوصف بالعربي"} en={"Description (Arabic)"} both={"الوصف بالعربي · Description (Arabic)"} /></span>
-            <textarea className="admin__input" dir="rtl" rows={3} defaultValue={dish.descriptionAr ?? ''} maxLength={500} onChange={(event) => field('descriptionAr', event.target.value)} onBlur={() => saves.retry(dish.id)} />
+            <textarea name="descriptionAr" className="admin__input" dir="rtl" rows={3} defaultValue={dish.descriptionAr ?? ''} maxLength={500} onChange={(event) => field('descriptionAr', event.target.value)} onBlur={() => saves.retry(dish.id)} />
           </label>
           <label className="admin__field">
             <span className="admin__label"><AdminText ar={"الوصف بالإنجليزي"} en={"Description (English)"} both={"الوصف بالإنجليزي · Description (English)"} /></span>
-            <textarea className="admin__input" rows={3} defaultValue={dish.descriptionEn ?? ''} maxLength={500} onChange={(event) => field('descriptionEn', event.target.value)} onBlur={() => saves.retry(dish.id)} />
+            <textarea name="descriptionEn" className="admin__input" rows={3} defaultValue={dish.descriptionEn ?? ''} maxLength={500} onChange={(event) => field('descriptionEn', event.target.value)} onBlur={() => saves.retry(dish.id)} />
           </label>
           <div className="mg__two">
             <PriceInput dish={dish} currency={currency} saves={saves} />
             <label className="admin__field">
               <span className="admin__label"><AdminText ar={"التوفر"} en={"Availability"} both={"التوفر · Availability"} /></span>
-              <select className="admin__select" value={dish.availability} onChange={(event) => saves.queue(dish.id, { availability: event.target.value as 'AVAILABLE' })}>
+              <select name="availability" className="admin__select" value={dish.availability} onChange={(event) => saves.queue(dish.id, { availability: event.target.value as 'AVAILABLE' })}>
                 <option value="AVAILABLE"><AdminText ar={"متوفر"} en={"Available"} both={"متوفر · Available"} /></option>
                 <option value="UNAVAILABLE"><AdminText ar={"غير متوفر الآن"} en={"Out right now"} both={"غير متوفر الآن · Out right now"} /></option>
                 <option value="HIDDEN"><AdminText ar={"مخفي من المنيو"} en={"Hidden from menu"} both={"مخفي من المنيو · Hidden from menu"} /></option>
@@ -276,7 +276,7 @@ function PriceInput({ dish, currency, saves }: { dish: DishRowView; currency: st
   return (
     <label className="admin__field">
       <span className="admin__label"><AdminLabel value={"السعر · Price ("} />{currency})</span>
-      <input
+      <input name="price"
         className="admin__input"
         inputMode="decimal"
         value={text}
