@@ -71,6 +71,7 @@ for (const lang of ['ar', 'en'] as const) {
         await page.goto(`${MENU}?lang=${lang}`);
         await expect(page.locator('#menu-items-container section[data-category]').first()).toBeVisible();
 
+        await page.evaluate(() => document.fonts.ready.then(() => true));
         const { overflow, sections } = await page.evaluate(() => {
           const box = (el: Element | null) => {
             if (!el) return null;
@@ -156,8 +157,23 @@ for (const lang of ['ar', 'en'] as const) {
             if (card.id === 'GL-5-2') {
               const description = page.locator('[data-item="GL-5-2"] .sf-card__desc').first();
               await expect(description).toContainText(lang === 'ar' ? 'وسلطة خضراء منعشة.' : 'a crisp, refreshing green salad.');
-              expect(await description.evaluate(el => el.scrollHeight <= el.clientHeight + 1 &&
-                el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).webkitLineClamp === 'none')).toBe(true);
+              // Measure the text lines against their clipping ancestor. The paragraph's
+              // scrollWidth can include overhanging glyphs even with overflow visible.
+              const visible = await description.evaluate(el => {
+                const style = getComputedStyle(el);
+                const bounds = el.closest('[data-item]')!.getBoundingClientRect();
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                const lines = Array.from(range.getClientRects());
+                return {
+                  clamp: style.webkitLineClamp,
+                  overflow: style.overflow,
+                  multiline: lines.length > 1,
+                  outside: lines.filter(r => r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1 ||
+                    r.left < bounds.left - 1 || r.right > bounds.right + 1).length,
+                };
+              });
+              expect(visible).toEqual({clamp: 'none', overflow: 'visible', multiline: true, outside: 0});
             }
             if (rowCards.has(card.id)) {
               expect(card.box.height, `${label}: ${card.id} row card is compact`).toBeLessThanOrEqual(
