@@ -87,7 +87,7 @@ export function CollectionPanel({
       {canManage ? (
         <ActionForm
           action={saveCollectionsAction.bind(null, businessId)}
-          submitLabel="حفظ ونشر الأقسام التلقائية · Publish automatic sections"
+          submitLabel="حفظ ونشر الأقسام التلقائية · Apply automatic sections to live menus"
           keepValues
         >
           <input type="hidden" name="collectionSettings" value="1" />
