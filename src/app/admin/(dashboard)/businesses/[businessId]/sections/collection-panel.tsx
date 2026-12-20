@@ -101,7 +101,7 @@ export function CollectionPanel({
       {canManage ? (
         <ActionForm
           action={saveCollectionsAction.bind(null, businessId)}
-          submitLabel="حفظ ونشر ترتيب الأقسام والأطباق · Publish sections and dishes"
+          submitLabel="حفظ ونشر ترتيب الأقسام والأطباق · Apply sections and dishes to live menus"
           keepValues
         >
           <input type="hidden" name="collectionSettings" value="1" />
