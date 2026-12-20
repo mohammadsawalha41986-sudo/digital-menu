@@ -731,7 +731,7 @@ export default function App({
           ) : null}
 
           {!categoryPage && selectedCategory === 'all' && activeFilter === 'all' && !searchQuery.trim() && dailyOffers.length > 0 ? (
-            <div className="max-w-[1400px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-4"><OffersStrip lang={lang} offers={dailyOffers} daily /></div>
+            <div className="max-w-[1400px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-4"><OffersStrip lang={lang} offers={dailyOffers} daily layout={storefrontConfig.dailyOfferLayout} /></div>
           ) : null}
           {isAsad && !categoryPage && offersInsideMenu && stripOffers.length > 0 ? (
             <div id="asad-offers" className="asad-offer-wrap sf-scroll-target"><OffersStrip lang={lang} offers={stripOffers} /></div>
