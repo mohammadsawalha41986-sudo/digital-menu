@@ -240,7 +240,7 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
                 </div>
               )}
             </div>
-            <div className="menu-caption" role="status">
+            <div className="menu-caption" aria-live="polite">
               <strong>
                 {draft?.hidden
                   ? t('مخفي عن الزبائن · Hidden from customers')

@@ -106,13 +106,32 @@
   margin: 4px 0 0;
   font-size: 13px;
 }
+.menu-workspace:not([data-open='true']) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+}
 .menu-workspace:not([data-open='true']) .menu-phone {
+  position: static;
+  order: -1;
+  width: fit-content;
+}
+.menu-workspace:not([data-open='true']) .menu-editor {
+  flex: auto;
+}
+/* The new-dish and new-section sheets cover the normal toolbar. Reserve
+   space for the preview toggle above the dialog while either is open. */
+.menu-workspace:not([data-open='true']):has(.mg__sheet form) .menu-phone {
   position: fixed;
-  bottom: 1rem;
-  inset-inline-end: 1rem;
-  top: auto;
-  width: auto;
+  top: 0.5rem;
+  left: 1rem;
   z-index: 65;
+}
+.menu-workspace:not([data-open='true']) .mg__sheet:has(form) {
+  padding-top: 3.5rem;
+}
+.menu-workspace:not([data-open='true']) form.mg__sheet-card {
+  max-block-size: calc(100dvh - 5rem);
 }
 .menu-workspace:has(.mg__sheet) .menu-phone {
   z-index: 65;
