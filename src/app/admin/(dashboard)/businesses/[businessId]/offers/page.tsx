@@ -8,11 +8,12 @@ import { requireUser } from '@/server/auth/current-user';
 import { getBusinessForAdmin } from '@/server/admin/business-service';
 import { listOffersForAdmin } from '@/server/offers/service';
 import { TenantAccessError } from '@/server/tenancy/context';
-import { deleteOfferAction, upsertOfferAction } from '@/server/admin/offer-actions';
+import { deleteOfferAction, upsertOfferAction, saveDailyOfferLayoutAction } from '@/server/admin/offer-actions';
 import { formatMinorAsDecimal } from '@/lib/money';
 import { listMedia } from '@/server/media/service';
 import { formatLocalDateTime } from '@/server/offers/datetime';
 import { OfferManager } from './offer-manager';
+import { readStorefrontConfig } from '@/templates/street-food/sabah/storefront-config';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,6 +69,8 @@ export default async function OffersPage({
               ? null
               : formatMinorAsDecimal(offer.offerPriceMinor, business.currency),
         }))}
+        layout={readStorefrontConfig(business.brandTheme?.storefrontConfig).dailyOfferLayout}
+        saveLayout={saveDailyOfferLayoutAction.bind(null,business.id)}
         upsertOffer={upsertOfferAction.bind(null, business.id, business.publicId)}
         deleteOffer={deleteOfferAction}
       />

@@ -1016,9 +1016,9 @@
 @media (min-width: 640px) { .sf-root .sf-section-artwork img { max-height: min(400px, 58svh); } }
 @media (min-width: 1024px) { .sf-root .sf-section-artwork img { max-height: min(440px, 58svh); } }
 /* Daily meal cards are deliberately independent of wide advertising banners. */
-.sf-root .sf-daily-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
-@media (min-width: 640px) { .sf-root .sf-daily-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1024px) { .sf-root .sf-daily-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.sf-root .sf-daily-grid { --daily-cols: var(--daily-mobile-cols, 2); display: grid; grid-template-columns: repeat(var(--daily-cols), minmax(0, 1fr)); gap: .8rem; }
+@media (min-width: 640px) { .sf-root .sf-daily-grid { --daily-cols: var(--daily-tablet-cols, 3); } }
+@media (min-width: 1024px) { .sf-root .sf-daily-grid { --daily-cols: var(--daily-desktop-cols, 4); } }
 .sf-root .sf-daily-card { min-width: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 1rem; border: 1px solid color-mix(in srgb, var(--brand-color-accent, #d4aa50) 35%, transparent); }
 .sf-root .sf-daily-media { position: relative; aspect-ratio: 1; overflow: hidden; background: #f5f1e9; }
 .sf-root .sf-daily-media img { object-fit: contain; }
@@ -1026,3 +1026,38 @@
 .sf-root .sf-daily-body h3 { font-size: 1rem; }
 .sf-root .sf-daily-body a { white-space: normal; max-width: 100%; }
 .sf-root #daily-offers { scroll-margin-top: 140px; }
+
+/* Independent responsive display of manually curated daily offers. */
+.sf-root [data-daily-shape="landscape"] .sf-daily-media { aspect-ratio: 4 / 3; }
+.sf-root [data-daily-shape="portrait"] .sf-daily-media { aspect-ratio: 3 / 4; }
+.sf-root [data-daily-fit="cover"] .sf-daily-media img { object-fit: cover; }
+
+@media (max-width: 639px) {
+  .sf-root [data-daily-mobile="large"] .sf-daily-grid { grid-template-columns: repeat(1, minmax(0,1fr)); }
+  .sf-root [data-daily-mobile="carousel"] .sf-daily-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(220px, 72%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .5rem; }
+  .sf-root [data-daily-mobile="carousel"] .sf-daily-card { scroll-snap-align: start; }
+  .sf-root [data-daily-mobile="list"] .sf-daily-grid { grid-template-columns: minmax(0,1fr); }
+  .sf-root [data-daily-mobile="list"] .sf-daily-card { flex-direction: row; }
+  .sf-root [data-daily-mobile="list"] .sf-daily-media { width: 34%; max-width: 240px; flex-shrink: 0; align-self: flex-start; }
+  .sf-root [data-daily-mobile="list"] .sf-daily-body { min-width: 0; overflow-wrap: anywhere; }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .sf-root [data-daily-tablet="large"] .sf-daily-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .sf-root [data-daily-tablet="carousel"] .sf-daily-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(220px, 72%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .5rem; }
+  .sf-root [data-daily-tablet="carousel"] .sf-daily-card { scroll-snap-align: start; }
+  .sf-root [data-daily-tablet="list"] .sf-daily-grid { grid-template-columns: minmax(0,1fr); }
+  .sf-root [data-daily-tablet="list"] .sf-daily-card { flex-direction: row; }
+  .sf-root [data-daily-tablet="list"] .sf-daily-media { width: 34%; max-width: 240px; flex-shrink: 0; align-self: flex-start; }
+  .sf-root [data-daily-tablet="list"] .sf-daily-body { min-width: 0; overflow-wrap: anywhere; }
+}
+
+@media (min-width: 1024px) {
+  .sf-root [data-daily-desktop="large"] .sf-daily-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .sf-root [data-daily-desktop="carousel"] .sf-daily-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(220px, 72%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .5rem; }
+  .sf-root [data-daily-desktop="carousel"] .sf-daily-card { scroll-snap-align: start; }
+  .sf-root [data-daily-desktop="list"] .sf-daily-grid { grid-template-columns: minmax(0,1fr); }
+  .sf-root [data-daily-desktop="list"] .sf-daily-card { flex-direction: row; }
+  .sf-root [data-daily-desktop="list"] .sf-daily-media { width: 34%; max-width: 240px; flex-shrink: 0; align-self: flex-start; }
+  .sf-root [data-daily-desktop="list"] .sf-daily-body { min-width: 0; overflow-wrap: anywhere; }
+}

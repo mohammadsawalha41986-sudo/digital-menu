@@ -14,6 +14,8 @@ import { OfferWindowError } from '@/server/offers/scheduling';
 import { parseLocalDateTime } from '@/server/offers/datetime';
 import { formDataToObject, keySchema } from './validation';
 import type { ActionState } from './actions';
+import { dailyOfferLayoutFromForm } from '@/templates/street-food/sabah/daily-offer-layout';
+import { saveStorefrontConfig } from './storefront';
 
 /**
  * Offer actions.
@@ -110,6 +112,22 @@ export async function deleteOfferAction(
     return { ok: true, message: 'Offer removed' };
   } catch (error) {
     if (error instanceof TenantAccessError) return { error: 'Not found or access denied' };
+    throw error;
+  }
+}
+
+/** Presentation only: tenant-scoped, no changes to offers, prices or dishes. */
+export async function saveDailyOfferLayoutAction(businessId: string, _previous: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await requireUser();
+  try {
+    const business = await saveStorefrontConfig(user,businessId,{dailyOfferLayout:dailyOfferLayoutFromForm(formData)});
+    invalidateProfile(business.publicId);
+    revalidatePath(`/m/${business.publicId}`, 'layout');
+    revalidatePath(`/admin/businesses/${business.id}/offers`);
+    revalidatePath(`/admin/preview/${business.id}`);
+    return {ok:true,message:'تم نشر شكل عروض اليوم · Daily offer layout published'};
+  } catch (error) {
+    if (error instanceof TenantAccessError) return {error:'Not found or access denied'};
     throw error;
   }
 }

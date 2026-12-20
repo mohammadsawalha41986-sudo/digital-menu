@@ -34,4 +34,36 @@ test('daily offers can copy a menu item, upload a custom image, set prices and p
   await expect(page.locator(`#daily-offers [data-offer="${key}"]`)).toBeVisible();
   await page.goto('/m/DEM001');
   await expect(page.locator(`[data-offer="${key}"]`)).toHaveCount(0);
+
+  await page.goto(`${href}/offers?ui=en`);
+  const display = page.locator('section.admin__panel').filter({has:page.getByRole('heading',{name:'Daily offer display',exact:true})});
+  const mobile = display.locator('select[name="mobile"]');
+  const desktop = display.locator('select[name="desktop"]');
+  const oldMobile = await mobile.inputValue();
+  const oldDesktop = await desktop.inputValue();
+  try {
+    await mobile.selectOption('list');
+    await desktop.selectOption('carousel');
+    await display.getByRole('button',{name:'Publish daily offer layout'}).click();
+    await expect(display.getByRole('status')).toContainText('Daily offer layout published');
+    await page.reload();
+    await expect(mobile).toHaveValue('list');
+    await expect(desktop).toHaveValue('carousel');
+    const layoutPreview = new URL(previewHref!, 'http://localhost');
+    layoutPreview.searchParams.delete('draft');
+    await page.goto(layoutPreview.pathname + layoutPreview.search);
+    const daily = page.locator('#daily-offers');
+    await expect(daily).toHaveAttribute('data-daily-mobile','list');
+    await expect(daily).toHaveAttribute('data-daily-desktop','carousel');
+    await expect(daily.locator(`[data-offer="${key}"]`)).toBeVisible();
+    await expect(daily.locator('.sf-daily-card').first()).toHaveCSS('flex-direction','row');
+    await page.setViewportSize({width:1440,height:900});
+    await expect(daily.locator('.sf-daily-grid')).toHaveCSS('grid-auto-flow','column');
+  } finally {
+    await page.goto(`${href}/offers?ui=en`);
+    await mobile.selectOption(oldMobile);
+    await desktop.selectOption(oldDesktop);
+    await display.getByRole('button',{name:'Publish daily offer layout'}).click();
+    await expect(display.getByRole('status')).toContainText('Daily offer layout published');
+  }
 });

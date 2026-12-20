@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 
 import { ActionButton, ActionForm, CheckboxField, SelectField, TextArea, TextField } from '../../../components';
 import type { ActionState } from '@/server/admin/actions';
+import { DAILY_OFFER_MODES, type DailyOfferLayout } from '@/templates/street-food/sabah/daily-offer-layout';
 
 interface OfferRow {
   id: string;
@@ -37,6 +38,7 @@ export function OfferManager({
   publicId,
   currency,
   offers, media, dishes,
+  layout, saveLayout,
   upsertOffer,
   deleteOffer,
 }: {
@@ -45,6 +47,8 @@ export function OfferManager({
   publicId: string;
   currency: string;
   offers: OfferRow[];
+  layout: DailyOfferLayout;
+  saveLayout: (previous:ActionState, formData:FormData)=>Promise<ActionState>;
   dishes: { id: string; nameAr: string; nameEn: string | null; descriptionAr: string | null; descriptionEn: string | null; price: string | null; imageMediaId: string | null; categoryAr: string; categoryEn: string | null }[];
   media: { id: string; label: string; url: string }[];
   upsertOffer: (previous: ActionState, formData: FormData) => Promise<ActionState>;
@@ -78,6 +82,26 @@ export function OfferManager({
         <button type="button" className={'admin__button' + (tab === 'campaigns' ? '' : ' admin__button--secondary')} aria-pressed={tab === 'campaigns'} onClick={() => startNew('campaigns')}>{tr('البانرات والحملات', 'Banners & campaigns')} ({campaigns.length})</button>
         <p className="admin__hint">{tr('عروض اليوم وجبات مستقلة بسعر خاص وصورة موحدة. البانرات تبقى في مواضعها الإعلانية.', 'Daily offers are independent meal cards. Banners remain in their advertising placements.')}</p>
       </div>
+      {tab === 'daily' && <section className="admin__panel">
+        <h2 className="admin__panel-title">{tr('تصميم عرض عروض اليوم','Daily offer display')}</h2>
+        <ActionForm action={saveLayout} submitLabel={tr('حفظ ونشر شكل عروض اليوم','Publish daily offer layout')} keepValues>
+          <div className="admin__grid">
+            {(['mobile','tablet','desktop'] as const).map(device => <label key={device} className="admin__field">{({mobile:tr('الجوال','Mobile'),tablet:tr('اللوحي','Tablet'),desktop:tr('الكمبيوتر','Desktop')})[device]}
+              <select className="admin__select" name={device} defaultValue={layout[device]}>
+                {DAILY_OFFER_MODES.map(mode=><option key={mode} value={mode}>{({grid:tr('شبكة','Grid'),carousel:tr('سلايدر أفقي','Carousel'),list:tr('قائمة أفقية','List'),large:tr('بطاقات كبيرة','Large cards')})[mode]}</option>)}
+              </select>
+            </label>)}
+            {(['mobile','tablet','desktop'] as const).map(device => <label className="admin__field" key={device+'Columns'}>{({mobile:tr('أعمدة الجوال','Mobile columns'),tablet:tr('أعمدة اللوحي','Tablet columns'),desktop:tr('أعمدة الكمبيوتر','Desktop columns')})[device]}
+              <input className="admin__input" type="number" min={1} max={device==='mobile'?3:device==='tablet'?4:6} name={device+'Columns'} defaultValue={layout[`${device}Columns`]} required />
+            </label>)}
+            <SelectField name="shape" label={tr('شكل الصورة','Photo shape')} defaultValue={layout.shape} options={[{value:'square',label:tr('مربع','Square')},{value:'landscape',label:tr('عرضي','Landscape')},{value:'portrait',label:tr('طولي','Portrait')}]} />
+            <SelectField name="fit" label={tr('ملاءمة الصورة','Photo fit')} defaultValue={layout.fit} options={[{value:'contain',label:tr('إظهار الصورة كاملة','Full image')},{value:'cover',label:tr('ملء البطاقة','Fill card')}]} />
+            <SelectField name="order" label={tr('ترتيب العروض','Offer ordering')} defaultValue={layout.order} options={[{value:'manual',label:tr('يدوي حسب رقم الترتيب','Manual by sort number')},{value:'price-up',label:tr('السعر من الأقل','Lowest price')},{value:'price-down',label:tr('السعر من الأعلى','Highest price')},{value:'discount',label:tr('أكبر نسبة خصم','Biggest saving')}]} />
+            <CheckboxField name="visible" label={tr('إظهار عروض اليوم','Show daily offers')} defaultChecked={layout.visible} />
+          </div>
+          <a className="admin__button admin__button--secondary" href={`/admin/preview/${businessId}`} target="_blank" rel="noopener noreferrer">{tr('معاينة المنشور','Preview published menu')}</a>
+        </ActionForm>
+      </section>}
       <section className="admin__panel">
         <header className="admin__panel-head"><h2 className="admin__panel-title">{tab === 'daily' ? tr('إدارة عروض اليوم', 'Manage daily offers') : tr('إدارة البانرات والحملات', 'Manage banners & campaigns')}</h2>
           <button type="button" className="admin__button" onClick={() => { startNew(tab); document.getElementById('offer-editor')?.scrollIntoView(); }}><AdminLabel value={"إضافة عرض"} /></button>
@@ -188,7 +212,7 @@ export function OfferManager({
             <TextField name="startsAt" label="Starts" type="datetime-local" defaultValue={current?.startsLocal ?? ""} />
             <TextField name="endsAt" label="Ends" type="datetime-local" defaultValue={current?.endsLocal ?? ""} />
             <TextField name="timezone" label="Timezone" defaultValue={current?.timezone ?? "Asia/Riyadh"} />
-            <TextField name="sortOrder" label="Sort order" defaultValue={String(current?.sortOrder ?? 0)} />
+            <TextField name="sortOrder" label={tr("الترتيب اليدوي (الأقل يظهر أولاً)","Manual order (lowest first)")} defaultValue={String(current?.sortOrder ?? 0)} />
           </div>
 
           <p className="admin__hint">{tr("هذه الأسعار للحملة فقط، ولا تعدّل سعر الصنف الأصلي. للخصم داخل السلة استخدم خصومات الأصناف.","These campaign prices do not change the menu item price. Use dish discounts for checkout discounts.")}</p>
