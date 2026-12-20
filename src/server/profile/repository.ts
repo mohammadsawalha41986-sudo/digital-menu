@@ -149,7 +149,7 @@ async function loadProfile(
       deliveryLng: true,
       deliveryZones: { orderBy: { maxMeters: 'asc' }, select: { maxMeters: true, feeMinor: true, nameAr: true, nameEn: true } },
       offersSignupEnabled: true,
-      loyaltyProgram: { select: { enabled: true, spendStepMinor: true, pointsPerStep: true, rewardCost: true, rewardName: true, currency: true } },
+      loyaltyProgram: { select: { enabled: true, spendStepMinor: true, pointsPerStep: true, rewardCost: true, rewardName: true, currency: true, rewards: { where: { enabled: true }, orderBy: { points: "asc" }, select: { id: true, nameAr: true, nameEn: true, points: true, minLifetimePoints: true } }, tiers: { orderBy: { threshold: "asc" }, select: { nameAr: true, nameEn: true, threshold: true } } } },
       offersSort: true,
       autoUpsell: true,
       discountIncludesOptions: true,
@@ -472,7 +472,7 @@ async function loadProfile(
     brand: business.brandTheme ?? DEFAULT_BRAND,
     ...(business.loyaltyProgram?.enabled ? { loyalty: {
       spendStepMinor: business.loyaltyProgram.spendStepMinor, pointsPerStep: business.loyaltyProgram.pointsPerStep,
-      rewardCost: business.loyaltyProgram.rewardCost, rewardName: business.loyaltyProgram.rewardName, currency: business.loyaltyProgram.currency,
+      rewardCost: business.loyaltyProgram.rewardCost, rewardName: business.loyaltyProgram.rewardName, currency: business.loyaltyProgram.currency, rewards: business.loyaltyProgram.rewards, tiers: business.loyaltyProgram.tiers,
     } } : {}),
     showPlatformFooter: business.showPlatformFooter,
     contact: {

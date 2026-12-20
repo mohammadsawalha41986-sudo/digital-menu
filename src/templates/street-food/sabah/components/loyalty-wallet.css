@@ -1,0 +1,11 @@
+.noriva-loyalty-wallet{width:min(94%,72rem);margin:1rem auto;border:1px solid var(--brand-color-accent,#d9a438);border-radius:1.1rem;background:var(--brand-menu-card,var(--brand-color-surface,#fff));color:var(--brand-color-text,#172030);overflow:hidden;text-align:start}
+.loyalty-head{display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:1rem 1.25rem}
+.loyalty-eyebrow{font-size:.82rem;font-weight:700;color:inherit;opacity:.8}
+.loyalty-head h2{font-size:1.25rem;font-weight:800;margin:.32rem 0}.loyalty-head p{font-size:.9rem;margin:0}
+.noriva-loyalty-wallet button{background:var(--brand-color-primary,#14273f);color:var(--brand-color-on-primary,#fff);min-height:44px;border-radius:.65rem;padding:.65rem .9rem;font:inherit;font-weight:700;border:1px solid transparent;cursor:pointer}
+.noriva-loyalty-wallet button:disabled{opacity:.55;cursor:not-allowed}
+.loyalty-body{padding:1rem;display:grid;gap:1rem;border-top:1px solid #8884}
+.loyalty-body h3{font-size:1.04rem;font-weight:800;margin:0 0 .5rem}.loyalty-body form{display:grid;gap:.6rem;max-width:32rem}.loyalty-body label{display:grid;gap:.4rem}
+.loyalty-body input{width:100%;padding:.75rem;border:1px solid #888;border-radius:.6rem;color:inherit;background:transparent}
+.loyalty-body p{font-size:.9rem}.loyalty-balance{display:grid;gap:.4rem;border-radius:.8rem;padding:1rem;background:var(--brand-color-primary,#14273f);color:var(--brand-color-on-primary,#fff)}.loyalty-balance strong{font-size:2.6rem;line-height:1.1}.loyalty-balance progress{width:100%;accent-color:#d9a438}.loyalty-balance button{border:1px solid #fff7}
+.loyalty-rewards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.75rem}.loyalty-rewards article,.loyalty-entry{display:grid;gap:.5rem;border:1px solid #8885;border-radius:.75rem;padding:.85rem;min-width:0}.loyalty-rewards article span{font-weight:700}.loyalty-entry{margin:.4rem 0}.loyalty-entry code{overflow-wrap:anywhere;user-select:all;direction:ltr;font-size:.8rem}.loyalty-body [role=alert]{color:#b42318;font-weight:700}

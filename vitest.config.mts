@@ -18,6 +18,10 @@ export default defineConfig({
     // Prisma CLI does.
     setupFiles: ['dotenv/config'],
     restoreMocks: true,
+    // Integration fixtures share PostgreSQL, including global staff-role
+    // invariants. Run files sequentially so one suite cannot create a super
+    // admin while another verifies last-admin lockout protection.
+    fileParallelism: false,
   },
   resolve: {
     alias: { '@': path.resolve(root, 'src') },

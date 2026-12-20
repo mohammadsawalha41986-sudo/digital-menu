@@ -1707,6 +1707,8 @@ model Customer {
   /// BIGINT: a running total, so it never overflows however long it runs.
   totalSpentMinor BigInt    @default(0)
   loyaltyPoints Int @default(0)
+  loyaltyLifetimePoints BigInt @default(0)
+  loyaltyAccessHash String? @unique
   lastOrderAt     DateTime?
 
   createdAt DateTime @default(now())
@@ -1792,6 +1794,9 @@ model LoyaltyProgram {
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
+  rewards LoyaltyReward[]
+  tiers LoyaltyTier[]
+
   @@map("loyalty_programs")
 }
 
@@ -1802,6 +1807,9 @@ model LoyaltyEntry {
   reference   String
   pointsDelta Int
   rewardName  String?
+  claimCode String? @unique
+  claimedAt DateTime?
+  note String?
   createdAt   DateTime @default(now())
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
@@ -1981,3 +1989,27 @@ model MarketingAdSpend {
   @@map("marketing_ad_spends")
 }
 
+
+model LoyaltyReward {
+  id String @id @default(cuid())
+  businessId String
+  nameAr String
+  nameEn String?
+  points Int
+  minLifetimePoints Int @default(0)
+  enabled Boolean @default(true)
+  program LoyaltyProgram @relation(fields: [businessId], references: [businessId], onDelete: Cascade)
+  @@index([businessId, enabled])
+  @@map("loyalty_rewards")
+}
+
+model LoyaltyTier {
+  id String @id @default(cuid())
+  businessId String
+  nameAr String
+  nameEn String?
+  threshold Int
+  program LoyaltyProgram @relation(fields: [businessId], references: [businessId], onDelete: Cascade)
+  @@unique([businessId, threshold])
+  @@map("loyalty_tiers")
+}
