@@ -53,6 +53,6 @@ export function dailyOfferLayoutFromForm(data: FormData): DailyOfferLayout {
   return readDailyOfferLayout({
     mobile:data.get('mobile'),tablet:data.get('tablet'),desktop:data.get('desktop'),
     mobileColumns:Number(data.get('mobileColumns')),tabletColumns:Number(data.get('tabletColumns')),desktopColumns:Number(data.get('desktopColumns')),
-    shape:data.get('shape'),fit:data.get('fit'),order:data.get('order'),visible:data.get('visible')==='on',
+    shape:data.get('shape'),fit:data.get('fit'),order:data.get('order'),visible:data.getAll('visible').some(value => value === 'true' || value === 'on'),
   });
 }

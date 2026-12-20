@@ -39,14 +39,18 @@ test('daily offers can copy a menu item, upload a custom image, set prices and p
   const display = page.locator('section.admin__panel').filter({has:page.getByRole('heading',{name:'Daily offer display',exact:true})});
   const mobile = display.locator('select[name="mobile"]');
   const desktop = display.locator('select[name="desktop"]');
+  const visible = display.locator('input[type=checkbox][name=visible]');
+  const oldVisible = await visible.isChecked();
   const oldMobile = await mobile.inputValue();
   const oldDesktop = await desktop.inputValue();
   try {
+    await visible.check();
     await mobile.selectOption('list');
     await desktop.selectOption('carousel');
     await display.getByRole('button',{name:'Publish daily offer layout'}).click();
     await expect(display.getByRole('status')).toContainText('Daily offer layout published');
     await page.reload();
+    await expect(visible).toBeChecked();
     await expect(mobile).toHaveValue('list');
     await expect(desktop).toHaveValue('carousel');
     const layoutPreview = new URL(previewHref!, 'http://localhost');
@@ -61,6 +65,7 @@ test('daily offers can copy a menu item, upload a custom image, set prices and p
     await expect(daily.locator('.sf-daily-grid')).toHaveCSS('grid-auto-flow','column');
   } finally {
     await page.goto(`${href}/offers?ui=en`);
+    await visible.setChecked(oldVisible);
     await mobile.selectOption(oldMobile);
     await desktop.selectOption(oldDesktop);
     await display.getByRole('button',{name:'Publish daily offer layout'}).click();
