@@ -1106,9 +1106,14 @@
   }
   .sf-root .sf-list-actions:has(> span:only-child:empty) { display: none; }
 
+  .sf-root header[data-sticky-bar] [data-logo-frame]:has(img) {
+    border-width: 0;
+    height: auto;
+  }
   .sf-root header[data-sticky-bar] [data-logo-frame] img {
     max-width: 3rem !important;
-    object-fit: contain;
+    max-height: 2.25rem;
+    height: auto !important;
   }
   .sf-root header[data-sticky-bar] > div {
     gap: .5rem;
@@ -1121,4 +1126,11 @@
 @media (max-width: 375px) {
   .sf-root header[data-sticky-bar] [data-language-switch] svg { display: none; }
   .sf-root header[data-sticky-bar] [data-language-switch] { padding-inline: .5rem; }
+}
+
+@container sfrow (max-width: 20rem) {
+  .sf-root .sf-card__body {
+    padding: .375rem .625rem;
+    gap: .25rem;
+  }
 }
