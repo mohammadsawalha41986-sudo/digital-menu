@@ -1,3 +1,4 @@
+import { planFromForm } from '@/templates/street-food/sabah/section-plan';
 import { collectionsFromForm, COLLECTIONS } from '@/templates/street-food/sabah/collections';
 import { parseLocalDateTime } from '@/server/offers/datetime';
 import { parseMenuText } from '@/lib/menu-text';
@@ -38,7 +39,9 @@ export function readDraft(field: Field, page: string, upload?: string): MenuDraf
   const data = form ? new FormData(form) : new FormData();
   if (data.has('collectionSettings')) {
     const collection = COLLECTIONS.find((c) => field.name.startsWith(c.id + ':'))?.id;
-    return { config: collectionsFromForm(data), collection, hidden: !data.has(collection + ':visible') };
+    return { config: {...collectionsFromForm(data), sectionPlan:planFromForm(data)}, collection,
+      planFocus: field.dataset.planFocus ?? (collection ? 'auto:'+collection : undefined),
+      hidden: !!collection && !data.has(collection + ':visible') };
   }
   if (!form && row) {
     row.querySelectorAll<Field>('[name]').forEach((input) => data.set(input.name, input.value));

@@ -73,6 +73,11 @@ export default function DraftMenu(props: SabahAppProps) {
         welcome: '[data-welcome]',
         navigation: '[data-category-rail],[data-category-navigation],[data-v5-category-rail]',
       };
+      const planned = draft.planFocus && document.querySelector('[data-plan-id="'+CSS.escape(draft.planFocus)+'"]');
+      if (planned && !draft.collection) {
+        planned.scrollIntoView({block:'start'});
+        return;
+      }
       if (draft.collection) {
         const selector = {
           savings: '[data-smart-shelf="smart-offers"]',
@@ -81,7 +86,7 @@ export default function DraftMenu(props: SabahAppProps) {
           deals: '[data-deals-section]',
         }[draft.collection];
         const section =
-          document.querySelector(selector) ??
+          (planned || document.querySelector(selector)) ??
           (draft.collection === 'recent'
             ? document.querySelector('[data-smart-shelf="smart-new-shelf"]')
             : null);

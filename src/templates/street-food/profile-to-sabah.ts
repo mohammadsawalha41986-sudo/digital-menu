@@ -1,3 +1,4 @@
+import { categoryKey } from './sabah/section-plan';
 import type { OfferSort } from '@/lib/discount';
 import { effectiveRole, suggestionsFor } from '@/lib/upsell';
 import { minorUnitDigits } from '@/lib/money';
@@ -26,7 +27,7 @@ import { isSectionStyle, readDeviceSectionStyles, readSectionBannerPosition } fr
  * rating, service options text, opening hours string) use thin, honest
  * fallbacks derived from what IS modelled, labelled as such.
  */
-export function profileToSabah(profile: PublicProfile): {
+export function profileToSabah(profile: PublicProfile, includeEmpty = false): {
   restaurantInfo: RestaurantInfo;
   menuCategories: MenuCategory[];
   menuItems: MenuItem[];
@@ -45,6 +46,7 @@ export function profileToSabah(profile: PublicProfile): {
   const categoriesAll = profile.menus.flatMap((menu) =>
     menu.categories.map((category) => ({
       id: category.key,
+      planKey: categoryKey(menu.key,category.key),
       nameAr: category.nameAr,
       nameEn: category.nameEn ?? category.nameAr,
       icon: 'Utensils',
@@ -79,6 +81,7 @@ export function profileToSabah(profile: PublicProfile): {
           nameAr: item.nameAr,
           nameEn: item.nameEn ?? item.nameAr,
           categoryId: category.key,
+          planKey: categoryKey(menu.key,category.key),
           price: toAmount(item.priceMinor),
           calories: item.calories ?? undefined,
           descriptionAr: item.descriptionAr ?? undefined,
@@ -164,7 +167,7 @@ export function profileToSabah(profile: PublicProfile): {
   // sections anyway, but a chip rail chip pointing at no items reads broken.
   const nonEmptyCategoryKeys = new Set(itemsAll.map((item) => item.categoryId));
   const menuCategories = categoriesAll.filter((category) =>
-    nonEmptyCategoryKeys.has(category.id),
+    includeEmpty || nonEmptyCategoryKeys.has(category.id),
   );
 
   const whatsapp = profile.contact.whatsapp?.replace(/[^0-9]/g, '') ?? '';

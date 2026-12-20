@@ -1,3 +1,5 @@
+import { readStorefrontConfig } from '@/templates/street-food/sabah/storefront-config';
+import { categoryKey } from '@/templates/street-food/sabah/section-plan';
 import { readDirectOrderPolicy } from '@/lib/direct-order';
 import { readBranchDiscount } from './branch-discount';
 import { readDeliveryOverride } from '@/server/delivery/branch-config';
@@ -443,6 +445,8 @@ async function loadProfile(
    * `activeMenuKey` against an empty `menus`.
    */
   const activeMenuKey = options.menuKey ?? null;
+  const plan = readStorefrontConfig(business.brandTheme?.storefrontConfig).sectionPlan;
+  const planned = internal.includeUnpublished ? true : new Map(plan?.map(r=>[r.id,r.dishes]));
 
   // A menu without its own timezone is scheduled in the business's, which is
   // the one its opening hours already use.
@@ -528,7 +532,7 @@ async function loadProfile(
       // Narrowed *after* the scheduling filter, so a menu outside its window
       // is not reachable by naming it in the URL either.
       .filter((menu) => !activeMenuKey || menu.key === activeMenuKey)
-      .map((menu): PublicMenu => toMenu(menu, overrides, business.currency, sale, internal.studioLayers)),
+      .map((menu): PublicMenu => toMenu(menu, overrides, business.currency, sale, internal.studioLayers, planned)),
     heroIntervalSec: business.heroIntervalSec,
     delivery: {
       ...(readDeliveryOverride(activeBranch?.deliveryOverride) ?? {
@@ -900,11 +904,17 @@ function toMenu(
   businessCurrency: string,
   sale: SaleContext,
   studioLayers = false,
+  planned?: Map<string,string[] | null> | true,
 ): PublicMenu {
   // A menu with no design row renders in the default theme rather than
   // unstyled — see src/menu-studio/resolve.ts.
   const design = resolveDesign(menu.design);
 
+  const content = menu.categories.map((category): PublicCategory => {
+    const row = toCategory(category, overrides, sale);
+    return studioLayers ? row : withPresentation(row, design);
+  });
+  const visible = new Set(content.flatMap(category=>category.items.map(item=>item.code)));
   return {
     key: menu.key,
     titleAr: menu.titleAr,
@@ -919,14 +929,9 @@ function toMenu(
     publishedAt: menu.currentVersion?.publishedAt ?? null,
     design,
     designOverrides: menu.design ?? UNSTYLED,
-    categories: menu.categories
-      .map((category): PublicCategory => {
-        const content = toCategory(category, overrides, sale);
-        return studioLayers ? content : withPresentation(content, design);
-      })
-      // A category whose every item is hidden would render as an empty heading;
-      // drop it rather than show a broken section (§120).
-      .filter((category) => category.items.length > 0),
+    // Staff can fill an empty section in preview. Public sections need at least one visible dish.
+    categories: content.filter(category => category.items.length > 0 || planned === true ||
+      planned?.get(categoryKey(menu.key,category.key))?.some(code=>visible.has(code))),
   };
 }
 

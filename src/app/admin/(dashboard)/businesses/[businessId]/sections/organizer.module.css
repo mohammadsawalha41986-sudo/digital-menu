@@ -1,0 +1,119 @@
+.wrap {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1.2rem 0;
+  min-width: 0;
+  color: #132947;
+}
+.wrap button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  min-width: 32px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 0.8rem;
+  background: white;
+  border-radius: 9px;
+  border: 1px solid #cddaea;
+  color: #193a5e;
+  cursor: pointer;
+}
+.wrap button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.wrap button[aria-expanded='true'],
+.wrap button[aria-pressed='true'] {
+  background: #142d4b;
+  color: white;
+}
+.wrap button:hover:enabled {
+  border-color: #cd971d;
+}
+.wrap .grip {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  border: 0;
+  background: transparent;
+}
+.rows,
+.choices {
+  overflow: auto;
+  max-height: 65vh;
+  overscroll-behavior: contain;
+}
+.rows {
+  display: grid;
+  gap: 6px;
+  grid-auto-rows: max-content;
+  padding: 3px;
+}
+.header,
+.line,
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.header {
+  justify-content: space-between;
+}
+.row {
+  border-radius: 13px;
+  border: 1px solid #d9e2ee;
+  background: white;
+}
+.line {
+  padding: 8px;
+}
+.name {
+  flex: 1;
+  min-width: 6rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.wrap small {
+  display: block;
+  color: #53687f;
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+.row[data-drag='true'] {
+  background: #f2f6fa;
+}
+.row[data-target='true'] {
+  outline: 2px solid #ddaa32;
+  background: #fff9e9;
+}
+.edit {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: #f7f9fc;
+}
+.choices {
+  max-height: 24vh;
+}
+.choices label {
+  cursor: pointer;
+  padding: 9px;
+  border-bottom: 1px solid #d9e2ee;
+  font-size: 0.88rem;
+}
+.choices small {
+  margin-inline-start: auto;
+}
+.choices input {
+  accent-color: #153452;
+  width: 17px;
+  height: 17px;
+}
+.choices label:has(:checked) {
+  background: #e4f4ef;
+}

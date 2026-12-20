@@ -80,7 +80,7 @@ export default async function MenusPage({
           </p>
         </div>
       </header>
-      <CollectionPanel businessId={businessId} publicId={business.publicId} settings={business.brandTheme?.storefrontConfig} canManage={canManage} />
+      <CollectionPanel menus={business.menus} businessId={businessId} publicId={business.publicId} settings={business.brandTheme?.storefrontConfig} canManage={canManage} />
 
       <MenuEditor
         businessId={business.id}

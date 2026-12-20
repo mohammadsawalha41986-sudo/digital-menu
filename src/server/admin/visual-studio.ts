@@ -330,7 +330,7 @@ export async function publishVisualStudioDraft(
     : live;
   // Daily offers have their own live editor. A stale visual design draft
   // must not undo presentation settings published from that editor.
-  toPublish.storefrontConfig = {...toPublish.storefrontConfig,dailyOfferLayout:live.storefrontConfig.dailyOfferLayout, collectionLayouts:live.storefrontConfig.collectionLayouts, dealsSection:live.storefrontConfig.dealsSection};
+  toPublish.storefrontConfig = {...toPublish.storefrontConfig,dailyOfferLayout:live.storefrontConfig.dailyOfferLayout, sectionPlan:live.storefrontConfig.sectionPlan, collectionLayouts:live.storefrontConfig.collectionLayouts, dealsSection:live.storefrontConfig.dealsSection};
 
   const result = await prisma.$transaction(async (tx) => {
     const latest = await tx.brandThemeVersion.findFirst({
@@ -469,7 +469,7 @@ export async function restoreBrandThemeVersion(
 
   const live = snapshotFromBusiness(business);
   const restored = parseVisualStudioSnapshot(target.snapshot, live);
-  restored.storefrontConfig = {...restored.storefrontConfig,dailyOfferLayout:live.storefrontConfig.dailyOfferLayout, collectionLayouts:live.storefrontConfig.collectionLayouts, dealsSection:live.storefrontConfig.dealsSection};
+  restored.storefrontConfig = {...restored.storefrontConfig,dailyOfferLayout:live.storefrontConfig.dailyOfferLayout, sectionPlan:live.storefrontConfig.sectionPlan, collectionLayouts:live.storefrontConfig.collectionLayouts, dealsSection:live.storefrontConfig.dealsSection};
 
   const nextVersion = await prisma.$transaction(async (tx) => {
     const latest = await tx.brandThemeVersion.findFirst({

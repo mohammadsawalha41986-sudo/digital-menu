@@ -1,3 +1,4 @@
+import { readSectionPlan, type SectionPlan } from './section-plan';
 import { readCollections, type CollectionLayouts } from './collections';
 import { readDailyOfferLayout, type DailyOfferLayout } from './daily-offer-layout';
 import { readHeroBannerLayout, type HeroBannerLayout } from './hero-banner-layout';
@@ -43,6 +44,7 @@ export interface StorefrontConfig extends Record<StorefrontBooleanKey, boolean> 
   categoryNavigation: CategoryNavigation;
   heroBannerLayout: HeroBannerLayout;
   dailyOfferLayout: DailyOfferLayout;
+  sectionPlan: SectionPlan | null;
   collectionLayouts: CollectionLayouts | null;
   dealsSection: boolean;
   /** Visual styling of dish cards. */
@@ -154,6 +156,7 @@ export function readStorefrontConfig(value: unknown): StorefrontConfig {
     categoryNavigation: readCategoryNavigation(fields.categoryNavigation),
     heroBannerLayout: readHeroBannerLayout(fields.heroBannerLayout),
     dailyOfferLayout: readDailyOfferLayout(fields.dailyOfferLayout),
+    sectionPlan: readSectionPlan(fields.sectionPlan),
     collectionLayouts: readCollections(fields.collectionLayouts),
     dealsSection: fields.dealsSection !== false,
     cardStyle,

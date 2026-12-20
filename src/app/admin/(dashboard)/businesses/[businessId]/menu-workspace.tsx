@@ -223,7 +223,7 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
       ['q', 'query', 'search'].includes(field.name)
     )
       return;
-    if (!field.isConnected) return;
+    if (!field.isConnected || (field.closest('[data-organizer]') && field.name !== 'sectionPlan')) return;
     if (field.closest('.options__editor')) {
       if (field.closest('.options__names')) setLang(field.dir === 'ltr' ? 'en' : 'ar');
       else if (field.getAttribute('aria-label')?.includes('English')) setLang('en');
@@ -272,7 +272,7 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
     activeBranch.current = branchKey;
     setBranch(branchKey);
     layers.current.delete(scope);
-    layers.current.set(scope, { draft: next, file: photo, url, menu: selected, branch: branchKey });
+    layers.current.set(scope, { draft: next, file: photo, url, menu: next?.config?.sectionPlan ? "" : selected, branch: branchKey });
     const changes = visibleDrafts(layers.current, activeMenu.current, activeBranch.current);
     setDrafts(changes);
     if (field.closest('.design__preview') && ['ar', 'en'].includes(field.value)) setLang(field.value);
@@ -302,7 +302,7 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
     const localValue = privateField ? '•••' : value?.trim().slice(0, 250);
     const heading = field.closest('[data-collection]')?.querySelector('strong')?.textContent;
     setNote(
-      heading ||
+      (field.name === 'sectionPlan' && t('ترتيب الأقسام والأطباق · Sections and dishes')) || heading ||
         (field.name === 'photoShape' ? field.labels?.[0]?.textContent : '') ||
         [name, localValue].filter(Boolean).join(' · '),
     );
@@ -377,6 +377,10 @@ function Editor({ businessId, page, children }: { businessId: string; page: stri
               if (order) change(order, true);
             }
           });
+        }}
+        onInputCapture={(event) => {
+          const field = event.target;
+          if (field instanceof HTMLInputElement && field.name === 'sectionPlan') change(field,true);
         }}
         onDragEndCapture={(event) => {
           const order = (event.target as Element)

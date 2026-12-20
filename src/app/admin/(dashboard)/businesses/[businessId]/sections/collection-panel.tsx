@@ -1,3 +1,5 @@
+import { Organizer, type Group } from './organizer';
+import { categoryKey } from '@/templates/street-food/sabah/section-plan';
 import { Award, BadgePercent, Sparkles, Tags } from 'lucide-react';
 import { AdminLabel, AdminText } from '@/app/admin/locale';
 import { saveCollectionsAction } from '@/server/admin/section-presentation-actions';
@@ -21,11 +23,23 @@ const layouts: Record<SectionStyle, string> = {
 
 export function CollectionPanel({
   businessId,
+  menus,
   publicId,
   settings,
   canManage,
 }: {
   businessId: string;
+  menus: {
+    key: string;
+    titleAr: string;
+    categories: {
+      key: string;
+      isActive: boolean;
+      nameAr: string;
+      nameEn: string | null;
+      items: (Group['items'][number] & { availability: string })[];
+    }[];
+  }[];
   publicId: string;
   settings: unknown;
   canManage: boolean;
@@ -87,11 +101,28 @@ export function CollectionPanel({
       {canManage ? (
         <ActionForm
           action={saveCollectionsAction.bind(null, businessId)}
-          submitLabel="حفظ ونشر الأقسام التلقائية · Apply automatic sections to live menus"
+          submitLabel="حفظ ونشر ترتيب الأقسام والأطباق · Publish sections and dishes"
           keepValues
         >
           <input type="hidden" name="collectionSettings" value="1" />
           {cards}
+          <Organizer
+            initial={config.sectionPlan}
+            groups={menus.flatMap((menu) =>
+              menu.categories
+                .filter((c) => c.isActive)
+                .map((c) => ({
+                  id: categoryKey(menu.key, c.key),
+                  menu: menu.key,
+                  title: menu.titleAr,
+                  nameAr: c.nameAr,
+                  nameEn: c.nameEn,
+                  items: c.items
+                    .filter((item) => item.availability !== 'HIDDEN')
+                    .map(({ itemCode, nameAr, nameEn }) => ({ itemCode, nameAr, nameEn })),
+                })),
+            )}
+          />
         </ActionForm>
       ) : (
         cards

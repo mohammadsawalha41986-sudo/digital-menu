@@ -30,8 +30,9 @@ export function StreetFoodTemplate({ profile, locale, preview }: TemplateRenderP
 }
 
 async function StreetFoodWithQr({ profile, locale, preview }: { profile: PublicProfile; locale: Locale; preview?: boolean }) {
+  const storefrontConfig = readStorefrontConfig(profile.brand.storefrontConfig);
   const { restaurantInfo, menuCategories, menuItems, logoUrl, welcome, slides, offers, heroIntervalMs, offersSort, offersRefreshAt } =
-    profileToSabah(profile);
+    profileToSabah(profile, !!preview || !!storefrontConfig.sectionPlan);
 
   // The QR encodes the permanent `/m/{publicId}` destination — the same one
   // printed on the restaurant's tables. A failure here must not take the menu
@@ -40,7 +41,13 @@ async function StreetFoodWithQr({ profile, locale, preview }: { profile: PublicP
     .then((qr) => `data:image/svg+xml;utf8,${encodeURIComponent(qr.svg)}`)
     .catch(() => null);
 
-  const storefrontConfig = readStorefrontConfig(profile.brand.storefrontConfig);
+  if (storefrontConfig.sectionPlan) {
+    const codes = new Set(menuItems.map(item=>item.id));
+    const groups = new Set(menuCategories.map(cat=>cat.planKey));
+    storefrontConfig.sectionPlan = storefrontConfig.sectionPlan
+      .filter(row=>row.id.startsWith('auto:') || groups.has(row.id))
+      .map(row=>({...row,dishes:row.dishes?.filter(code=>codes.has(code)) ?? null}));
+  }
   const Menu = preview ? DraftMenu : SabahApp;
   const preset = resolveStorefrontPreset(storefrontConfig.preset);
   return (

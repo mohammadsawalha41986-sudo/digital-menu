@@ -4,6 +4,7 @@ import type { SectionStyle, DeviceSectionStyles, SectionBannerPosition } from '.
 import type { WorkingHours } from '@/server/business/hours';
 import type { SectionRole } from '@/lib/upsell';
 export interface MenuItem {
+  planKey?: string;
   id: string;
   nameAr: string;
   nameEn: string;
@@ -66,6 +67,7 @@ export interface MenuItem {
 }
 
 export interface MenuCategory {
+  planKey?: string;
   id: string;
   nameAr: string;
   nameEn: string;

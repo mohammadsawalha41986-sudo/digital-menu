@@ -10,6 +10,7 @@ import { FileValidationError } from '@/server/files/validation';
 import { requireTenantContext, TenantAccessError, tenantScope } from '@/server/tenancy/context';
 import { isSectionStyle, readDeviceSectionStyles, readSectionBannerPosition, SECTION_DEVICES } from '@/templates/street-food/sabah/section-layout';
 import { categoryNavigationFromForm } from '@/templates/street-food/sabah/category-navigation';
+import { categoryKey, planFromForm } from '@/templates/street-food/sabah/section-plan';
 import { collectionsFromForm } from '@/templates/street-food/sabah/collections';
 import { saveStorefrontConfig } from './storefront';
 import type { ActionState } from './actions';
@@ -27,9 +28,25 @@ export async function saveCollectionsAction(businessId: string, _previous: Actio
   const user = await requireUser();
   if (!data.has('collectionSettings')) return {error: 'Missing section settings'};
   try {
-    const business = await saveStorefrontConfig(user, businessId, collectionsFromForm(data));
+    const sectionPlan = planFromForm(data);
+    const invalid = {error:'تحقق من الأقسام والأطباق وأعد المحاولة · Check sections and dishes and try again'};
+    if (data.has('sectionPlan') && data.get('sectionPlan') !== 'null' && !sectionPlan) return invalid;
+    if (sectionPlan) {
+      const context = await requireTenantContext(user, businessId, 'MANAGER');
+      const sections = await prisma.menuCategory.findMany({
+        where: tenantScope(context),
+        select: {key:true, menu:{select:{key:true}}, items:{select:{itemCode:true}}},
+      });
+      const allowed = new Set(sections.map(c=>categoryKey(c.menu.key,c.key)));
+      const codes = new Set(sections.flatMap(c=>c.items.map(i=>i.itemCode)));
+      if (sectionPlan.some(row=>(row.id.startsWith('cat:')&&!allowed.has(row.id)) ||
+        row.dishes?.some(code=>!codes.has(code)))) return invalid;
+    }
+    const business = await saveStorefrontConfig(user, businessId, {
+      ...collectionsFromForm(data), ...(data.has('sectionPlan') ? {sectionPlan} : {}),
+    });
     refresh(business.id, business.publicId);
-    return {ok:true, message:'تم نشر الأقسام التلقائية · Automatic sections published'};
+    return {ok:true, message:'تم نشر ترتيب الأقسام وأطباقها · Sections published'};
   } catch (error) {
     if (error instanceof TenantAccessError) return {error:'Not found or access denied'};
     throw error;

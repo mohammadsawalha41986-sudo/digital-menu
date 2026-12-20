@@ -9,6 +9,7 @@
  */
 'use client';
 
+import { arrangeSections } from './section-plan';
 import Link from 'next/link';
 import React, { useState, useMemo, useEffect, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
@@ -201,16 +202,23 @@ export default function App({
   const hasStorefront = Boolean(publicId);
   const baseCategories = menuCategories ?? DEFAULT_CATEGORIES;
   const MENU_ITEMS: MenuItem[] = menuItems ?? DEFAULT_ITEMS;
-  const MENU_CATEGORIES = useMemo(
+  const originals = useMemo(
     () => hasStorefront ? asadCategories(baseCategories, MENU_ITEMS, isAsad).filter(({ id }) =>
+      (!preview || MENU_ITEMS.some(item=>belongsToCategory(item,id,isAsad))) &&
       (!isAsad || !storefrontConfig.onlyAvailableCategories || MENU_ITEMS.some((item) => !item.isUnavailable && belongsToCategory(item, id))) &&
       (id !== 'smart-recent' || storefrontConfig.newItemsSection) &&
       (id !== 'smart-popular' || storefrontConfig.popularSection) &&
       (id !== 'smart-new' || storefrontConfig.classicsSection)
     ) : baseCategories,
-    [baseCategories, hasStorefront, isAsad, MENU_ITEMS, storefrontConfig.onlyAvailableCategories, storefrontConfig.newItemsSection, storefrontConfig.popularSection, storefrontConfig.classicsSection],
+    [preview, baseCategories, hasStorefront, isAsad, MENU_ITEMS, storefrontConfig.onlyAvailableCategories, storefrontConfig.newItemsSection, storefrontConfig.popularSection, storefrontConfig.classicsSection],
   );
 
+
+  const plan = useMemo(() => arrangeSections(storefrontConfig, baseCategories, originals, MENU_ITEMS, deals, isAsad),
+    [storefrontConfig, baseCategories, originals, MENU_ITEMS, deals, isAsad]);
+  const MENU_CATEGORIES = plan?.categories ?? originals;
+  const includesDish = React.useCallback((dish: MenuItem, id: string) =>
+    plan?.ranks.get(id)?.has(dish.id) ?? belongsToCategory(dish, id, isAsad), [plan, isAsad]);
 
   const [lang, setLang] = useState<Language>(initialLang ?? 'ar');
   const [localCategory, setSelectedCategory] = useState<string>('all');
@@ -515,7 +523,7 @@ export default function App({
   // Filtered Items logic
   const filteredItems = useMemo(() => {
     return MENU_ITEMS.filter((item) => {
-      if (selectedCategory !== 'all' && !belongsToCategory(item, selectedCategory, isAsad)) {
+      if (selectedCategory !== 'all' && !includesDish(item, selectedCategory)) {
         return false;
       }
 
@@ -534,7 +542,7 @@ export default function App({
 
       return true;
     });
-  }, [selectedCategory, searchQuery, activeFilter, MENU_ITEMS, isAsad, baseCategories]);
+  }, [selectedCategory, searchQuery, activeFilter, MENU_ITEMS, isAsad, baseCategories, includesDish]);
 
   // Group items by category for layout
   const categoriesToDisplay = useMemo(() => {
@@ -560,7 +568,7 @@ export default function App({
   } : undefined);
   const showPopup = Boolean(publicId && !categoryPage && !itemPage && storefrontConfig.offerPopupEnabled && popupOffer);
   const placementCategories = categoriesToDisplay.filter(cat =>
-    filteredItems.some(item => belongsToCategory(item, cat.id, isAsad))).map(cat => cat.id);
+    filteredItems.some(item => includesDish(item, cat.id))).map(cat => cat.id);
   const placements = !categoryPage && selectedCategory === 'all' && activeFilter === 'all' && !searchQuery.trim()
     ? promotionPlacements(activeOffers, placementCategories, storefrontConfig) : new Map<string, MenuOffer[]>();
   const goToOffers = () => {
@@ -571,15 +579,15 @@ export default function App({
     !categoryPage && !itemPage ? placements.get('slot:' + slot)?.map(offer =>
       <PromotionBanner key={slot + ':' + offer.key} offer={offer} lang={lang} currency={RESTAURANT_INFO.currency} preview={preview} onSeeOffer={goToOffers} />) : null,
   ]));
-  const showDeals = storefrontConfig.dealsSection && selectedCategory === 'all' && activeFilter === 'all' && searchQuery.trim() === '' && deals.length > 0;
+  const showDeals = !plan && storefrontConfig.dealsSection && selectedCategory === 'all' && activeFilter === 'all' && searchQuery.trim() === '' && deals.length > 0;
   const firstSectionId = showDeals
     ? DEALS_ID
-    : categoriesToDisplay.find((cat) => filteredItems.some((item) => belongsToCategory(item, cat.id, isAsad)))?.id;
+    : categoriesToDisplay.find((cat) => filteredItems.some((item) => includesDish(item, cat.id)))?.id;
 
   const isAr = lang === 'ar';
   const offersHref = dailyOffers.length > 0 && !categoryPage && !itemPage && selectedCategory === 'all' && activeFilter === 'all' && !searchQuery.trim() ? '#daily-offers' : stripOffers.length > 0 && (offersInsideMenu || sectionOrder.includes('offers'))
     ? '#asad-offers'
-    : showDeals ? `#${DEALS_ID}` : undefined;
+    : showDeals || plan?.ranks.has(DEALS_ID) ? `#${DEALS_ID}` : undefined;
 
   // The page's sections, in the order the restaurant chose on the Design page.
   // Reordered in the DOM, not with CSS, so reading and focus order follow the
@@ -591,17 +599,17 @@ export default function App({
       <CategoryDirectory
         expanded={isAsad}
         categories={storefrontConfig.onlyAvailableCategories
-          ? MENU_CATEGORIES.filter(({ id }) => MENU_ITEMS.some((item) => !item.isUnavailable && belongsToCategory(item, id, isAsad)))
+          ? MENU_CATEGORIES.filter(({ id }) => MENU_ITEMS.some((item) => !item.isUnavailable && includesDish(item, id)))
           : MENU_CATEGORIES}
         lang={lang} onSelect={setSelectedCategory} hrefFor={categoryHref} />
     ) : null;
 
   const customCategories = storefrontConfig.onlyAvailableCategories
-    ? MENU_CATEGORIES.filter(({ id }) => MENU_ITEMS.some(item => !item.isUnavailable && belongsToCategory(item, id, isAsad)))
+    ? MENU_CATEGORIES.filter(({ id }) => MENU_ITEMS.some(item => !item.isUnavailable && includesDish(item, id)))
     : MENU_CATEGORIES;
   const customCategoryRail = customNav ? <CustomCategoryNavigation config={navConfig} fallbackStyle={storefrontConfig.categoryStyle}
     categories={customCategories} selected={selectedCategory} lang={lang}
-    count={id => MENU_ITEMS.filter(item => !item.isUnavailable && belongsToCategory(item, id, isAsad)).length}
+    count={id => MENU_ITEMS.filter(item => !item.isUnavailable && includesDish(item, id)).length}
     hrefFor={isAsad ? categoryHref : undefined}
     onSelect={id => {
       if (categoryPage) {
@@ -696,7 +704,7 @@ export default function App({
               categories={MENU_CATEGORIES}
               currency={RESTAURANT_INFO.currency}
               lang={lang}
-              config={storefrontConfig}
+              config={plan ? {...storefrontConfig,todaysOffersSection:false,chefsPickSection:false,newItemsSection:false} : storefrontConfig}
               favorites={favorites}
               onToggleFavorite={toggleFavorite}
               onSelectItem={(item) => openDish(item)}
@@ -770,7 +778,9 @@ export default function App({
               </section>
             ) : null}
             {categoriesToDisplay.map((cat: MenuCategory, catIndex: number) => {
-              const itemsInThisCat = filteredItems.filter((i) => belongsToCategory(i, cat.id, isAsad));
+              const itemsInThisCat = filteredItems.filter((i) => includesDish(i, cat.id));
+              const rank = plan?.ranks.get(cat.id);
+              if (rank) itemsInThisCat.sort((a,b) => rank.get(a.id)! - rank.get(b.id)!);
               if (itemsInThisCat.length === 0) return null;
               if (categoryPage && categorySort === 'name') {
                 itemsInThisCat.sort((a, b) => (isAr ? a.nameAr : a.nameEn).localeCompare(isAr ? b.nameAr : b.nameEn, lang));
@@ -791,7 +801,9 @@ export default function App({
                 <React.Fragment key={cat.id}>
                 <section
                   id={cat.id}
-                  data-dish-shape={cat.id === 'smart-recent' && isAsad ? collections?.recent.shape : cat.deviceStyles?.photoShape}
+                  data-plan-id={cat.planKey}
+                  data-deals-section={cat.id === DEALS_ID || undefined}
+                  data-dish-shape={cat.planKey?.startsWith('auto:') ? collections?.[cat.planKey.slice(5) as keyof NonNullable<typeof collections>]?.shape : cat.id === 'smart-recent' && isAsad ? collections?.recent.shape : cat.deviceStyles?.photoShape}
                   data-category={categoryPage ? undefined : cat.id}
                   className="space-y-3 sm:space-y-6 sf-scroll-target"
                 >

@@ -70,7 +70,7 @@ export default async function SectionsPage({ params }: { params: Promise<{ busin
           ><AdminText ar={"معاينة المنيو"} en={"Preview"} both={"معاينة المنيو · Preview"} /></a>
         </div>
       </header>
-      <CollectionPanel businessId={businessId} publicId={business.publicId} settings={business.brandTheme?.storefrontConfig} canManage={canManage} />
+      <CollectionPanel menus={business.menus} businessId={businessId} publicId={business.publicId} settings={business.brandTheme?.storefrontConfig} canManage={canManage} />
 
       {canManage ? <ActionForm action={saveCategoryNavigationAction.bind(null, businessId)} submitLabel="حفظ ونشر تصفح الأقسام · Publish category navigation" keepValues>
         <CategoryNavigationFields live config={readStorefrontConfig(business.brandTheme?.storefrontConfig).categoryNavigation} />
