@@ -143,9 +143,9 @@ export const MenuItemCard: React.FC<MenuItemCardProps> = ({
 
       {/* Body: name, description, calories, then the price row at the foot. */}
       <div className={`sf-card__body flex-1 min-w-0 flex flex-col gap-1.5 ${compact ? 'p-3 sm:p-4' : 'p-4'}`}>
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-start gap-1.5">
           <h3
-            className={`${wide ? 'text-lg sm:text-xl' : 'text-base sm:text-lg'} min-w-0 break-words font-bold text-white group-hover:text-amber-300 transition-colors leading-snug line-clamp-2`}
+            className={`${wide ? 'text-lg sm:text-xl' : 'text-base sm:text-lg'} min-w-0 w-full break-words font-bold text-white group-hover:text-amber-300 transition-colors leading-snug`}
           >
             {detail ? <Link className="asad-item-link" href={detail} prefetch={false}>{name}</Link> : name}
           </h3>

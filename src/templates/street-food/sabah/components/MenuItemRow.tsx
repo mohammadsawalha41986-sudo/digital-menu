@@ -40,7 +40,7 @@ export const MenuItemRow: React.FC<MenuItemRowProps> = ({
     >
       {/* Thumbnail */}
       {item.image && (
-        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-stone-900 shrink-0 border border-emerald-950 group-hover:border-amber-400/40 transition-colors">
+        <div className="sf-list-photo w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-stone-900 shrink-0 border border-emerald-950 group-hover:border-amber-400/40 transition-colors">
           {photoFailed ? (
             <div aria-hidden="true" className="w-full h-full flex items-center justify-center bg-gradient-to-br from-emerald-950 to-stone-900">
               <UtensilsCrossed className="w-6 h-6 text-emerald-400/40" strokeWidth={1.5} />
@@ -67,9 +67,9 @@ export const MenuItemRow: React.FC<MenuItemRowProps> = ({
       )}
 
       {/* Item info */}
-      <div className="flex-1 min-w-0 space-y-1">
-        <div className="flex items-center gap-2">
-          <h3 className="text-base font-bold text-white group-hover:text-amber-300 transition-colors truncate">
+      <div className="sf-list-info flex-1 min-w-0 space-y-1">
+        <div className="sf-list-heading flex items-center gap-2">
+          <h3 className="text-base font-bold text-white group-hover:text-amber-300 transition-colors">
             {detail ? <Link className="asad-item-link" href={detail} prefetch={false}>{isAr ? item.nameAr : item.nameEn}</Link> : (isAr ? item.nameAr : item.nameEn)}
           </h3>
           {item.isNew ? (
@@ -112,7 +112,7 @@ export const MenuItemRow: React.FC<MenuItemRowProps> = ({
       </div>
 
       {/* Price & Add */}
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="sf-list-actions flex items-center gap-3 shrink-0">
 {item.noPrice ? (
   <span />
 ) : (

@@ -39,7 +39,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header data-sticky-bar className="sticky top-0 z-40 w-full bg-[var(--sf-ink-080d09)]/95 backdrop-blur-md border-b border-emerald-950/80 transition-colors shadow-lg shadow-black/30">
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-18 flex items-center justify-between gap-3 md:gap-8">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 min-h-14 sm:min-h-18 py-1.5 flex items-center justify-between gap-3 md:gap-8">
         
         {/* Zone 1: Brand Wordmark & Logo */}
         <Link href={`${homeHref ?? ""}#hero`} className="flex items-center gap-3 min-w-0 group">
@@ -65,7 +65,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* The restaurant name is the page's one h1; hero slides are h2. */}
             <div className="text-base sm:text-lg md:text-xl font-black text-white tracking-tight leading-tight group-hover:text-amber-300 transition-colors flex items-center gap-1.5">
               <Name
-                className="truncate text-[length:inherit] font-[inherit] leading-[inherit]"
+                className="sf-brand-title text-[length:inherit] font-[inherit] leading-[inherit]"
                 // An Arabic-only name on an English page is still Arabic; say so
                 // for screen readers and the text renderer.
                 {...(!isAr && RESTAURANT_INFO.nameEn === RESTAURANT_INFO.nameAr ? { lang: 'ar', dir: 'rtl' } : {})}

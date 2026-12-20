@@ -366,7 +366,7 @@ export default function App({
   // target clear them (`--sf-sticky` feeds `scroll-margin-top`).
   useEffect(() => {
     const update = () => {
-      const header = document.querySelector<HTMLElement>('[data-asad-menu] header[data-sticky-bar]');
+      const header = document.querySelector<HTMLElement>('header[data-sticky-bar]');
       if (header) document.documentElement.style.setProperty('--asad-header-height', `${header.getBoundingClientRect().height}px`);
       document.documentElement.style.setProperty('--sf-sticky', `${stickyOffset()}px`);
     };
@@ -1207,8 +1207,8 @@ export default function App({
       ) : null}
 
       {/* The original templates retain their welcome message. */}
-      {showPopup && popupOffer ? (
-        <PromotionPopup key={popupOffer.key} offer={popupOffer} lang={lang} currency={RESTAURANT_INFO.currency} scope={[publicId, branchKey, menuKey].join(':')} preview={preview}
+      {publicId && showPopup && popupOffer ? (
+        <PromotionPopup key={popupOffer.key} offer={popupOffer} lang={lang} currency={RESTAURANT_INFO.currency} scope={publicId} preview={preview}
           onSeeOffer={() => { if ('dish' in popupOffer && popupOffer.dish) openDish(popupOffer.dish as MenuItem); else goToOffers(); }} />
       ) : null}
       {publicId && !isAsad && !showPopup ? (

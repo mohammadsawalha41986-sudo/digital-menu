@@ -33,27 +33,40 @@ function OfferContent({ offer, lang, currency }: { offer: DisplayOffer; lang: La
   </>;
 }
 
+const seenPromotions = new Set<string>();
+
 export function PromotionPopup({ offer, lang, currency, scope, preview, onSeeOffer }: {
   offer: DisplayOffer; lang: Language; currency: string; scope: string;
   preview?: boolean; onSeeOffer: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const label = useId();
-  const shownScope = useRef<string | null>(null);
   const ar = lang === 'ar';
-  // One launch promotion per session, per restaurant and branch/menu scope.
-  // The authenticated preview intentionally remains repeatable on every reload.
+  // The launch belongs to the restaurant, not a particular offer, language or branch.
+  // Defer until mount is confirmed so a discarded Strict Mode effect never consumes it.
   useEffect(() => {
     const el = dialog.current;
-    if (!el || el.open || (offer.endsAt && Date.parse(offer.endsAt) <= Date.now())) return;
-    const key = 'noriva-promo:v1:' + scope;
-    if (!preview) {
-      try { if (shownScope.current !== key && sessionStorage.getItem(key)) return; } catch { /* blocked storage */ }
-    }
-    el.showModal();
-    shownScope.current = key;
-    if (!preview) { try { sessionStorage.setItem(key, '1'); } catch { /* blocked storage */ } }
-    return () => { if (el.open) el.close(); };
+    if (!el) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled || !el.isConnected || el.open || (offer.endsAt && Date.parse(offer.endsAt) <= Date.now())) return;
+      const key = 'noriva-promo:v2:' + scope;
+      if (!preview) {
+        if (seenPromotions.has(key)) return;
+        try {
+          if (sessionStorage.getItem(key)) return;
+        } catch { /* The in-memory guard still covers client navigation. */ }
+      }
+      el.showModal();
+      if (!preview) {
+        seenPromotions.add(key);
+        try { sessionStorage.setItem(key, '1'); } catch { /* Storage may be blocked. */ }
+      }
+    });
+    return () => {
+      cancelled = true;
+      if (el.open) el.close();
+    };
   }, [scope, preview, offer.endsAt]);
   const cta = safeOfferUrl(offer.ctaUrl);
   return <dialog ref={dialog} className="noriva-promo-dialog" aria-labelledby={label} dir={ar ? 'rtl' : 'ltr'} data-noriva-offer-popup>
