@@ -134,7 +134,7 @@
   max-block-size: calc(100dvh - 5rem);
 }
 /* Confirmation dialogs must cover the preview, including on narrow screens. */
-.menu-workspace:has(.mg__sheet:not(:has(form))) .menu-phone {
+.menu-workspace:has(.mg__sheet):not(:has(.mg__sheet form)) .menu-phone {
   visibility: hidden;
 }
 @media (max-width: 72rem) {
