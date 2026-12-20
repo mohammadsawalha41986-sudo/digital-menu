@@ -10,6 +10,7 @@ import { FileValidationError } from '@/server/files/validation';
 import { requireTenantContext, TenantAccessError, tenantScope } from '@/server/tenancy/context';
 import { isSectionStyle, readDeviceSectionStyles, readSectionBannerPosition, SECTION_DEVICES } from '@/templates/street-food/sabah/section-layout';
 import { categoryNavigationFromForm } from '@/templates/street-food/sabah/category-navigation';
+import { collectionsFromForm } from '@/templates/street-food/sabah/collections';
 import { saveStorefrontConfig } from './storefront';
 import type { ActionState } from './actions';
 
@@ -17,8 +18,22 @@ function refresh(businessId: string, publicId: string) {
   invalidateProfile(publicId);
   revalidatePath(`/m/${publicId}`, 'layout');
   revalidatePath(`/admin/businesses/${businessId}/sections`);
+  revalidatePath(`/admin/businesses/${businessId}/menus`);
   revalidatePath(`/admin/businesses/${businessId}/design`);
   revalidatePath(`/admin/preview/${businessId}`);
+}
+
+export async function saveCollectionsAction(businessId: string, _previous: ActionState, data: FormData): Promise<ActionState> {
+  const user = await requireUser();
+  if (!data.has('collectionSettings')) return {error: 'Missing section settings'};
+  try {
+    const business = await saveStorefrontConfig(user, businessId, collectionsFromForm(data));
+    refresh(business.id, business.publicId);
+    return {ok:true, message:'تم نشر الأقسام التلقائية · Automatic sections published'};
+  } catch (error) {
+    if (error instanceof TenantAccessError) return {error:'Not found or access denied'};
+    throw error;
+  }
 }
 
 export async function saveCategoryNavigationAction(businessId: string, _previous: ActionState, data: FormData): Promise<ActionState> {
@@ -42,7 +57,7 @@ export async function saveSectionLayoutAction(businessId: string, categoryId: st
     const where = { id: categoryId, ...tenantScope(context) };
     const category = await prisma.menuCategory.findFirst({ where, select: { id: true, business: { select: { publicId: true } } } });
     if (!category) return { error: 'Category not found' };
-    const deviceStyles = readDeviceSectionStyles(Object.fromEntries(SECTION_DEVICES.map(device => [device, data.get(device)])));
+    const deviceStyles = readDeviceSectionStyles({...Object.fromEntries(SECTION_DEVICES.map(device => [device, data.get(device)])), photoShape:data.get('photoShape')});
     const result = await prisma.menuCategory.updateMany({ where, data: { displayStyle: style, deviceStyles } });
     if (!result.count) return { error: 'Category not found' };
     await recordAudit({ action: 'category.display_style_updated', entity: 'menu_category', entityId: category.id, businessId, userId: user.id, metadata: { displayStyle: style, deviceStyles } });

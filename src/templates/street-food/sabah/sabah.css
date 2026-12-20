@@ -307,9 +307,6 @@
     padding: 0.75rem 0.875rem;
   }
 
-  .sf-root .sf-card__desc {
-    -webkit-line-clamp: 2;
-  }
 
   /* Too narrow for a label: the round 44px button. */
   .sf-root .sf-card__action {
@@ -1133,4 +1130,41 @@
     padding: .375rem .625rem;
     gap: .25rem;
   }
+}
+
+.sf-root .sf-dish-description {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+
+/* Shape only the photo. Badges and favorite buttons stay outside the crop. */
+.sf-root [data-dish-shape='circle'],
+.sf-root [data-dish-shape='square'] { --dish-ratio: 1; }
+.sf-root [data-dish-shape='rectangle'] { --dish-ratio: 16 / 10; }
+.sf-root [data-dish-shape='portrait'] { --dish-ratio: 4 / 5; }
+.sf-root [data-dish-shape]:not([data-dish-shape='auto']) :is(.sf-card > .sf-card-media, .v5-smart-card__media, .sf-list-photo) {
+  aspect-ratio: var(--dish-ratio);
+  align-self: center;
+  height: auto;
+  min-block-size: 0;
+  flex-shrink: 0;
+}
+.sf-root [data-dish-shape='circle'] :is(.sf-card > .sf-card-media, .v5-smart-card__media, .sf-list-photo) {
+  background: transparent;
+  border: none;
+}
+.sf-root [data-dish-shape='circle'] :is(.sf-card-media, .v5-smart-card__media, .sf-list-photo) > img {
+  border-radius: 50%;
+  object-fit: cover;
+  transform: none;
+}
+.sf-root [data-dish-shape]:not([data-dish-shape='auto']) :is(.sf-list-photo, .v5-smart-card__media) {
+  position: relative;
+}
+.sf-root [data-dish-shape]:not([data-dish-shape='auto']) :is(.sf-list-photo, .v5-smart-card__media) > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }

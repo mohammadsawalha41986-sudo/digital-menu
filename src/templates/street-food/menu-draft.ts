@@ -1,3 +1,4 @@
+import type { CollectionId } from './sabah/collections';
 import type { TextSection } from '@/lib/menu-text';
 import { salePrice, percentOff, parsePercent, type DiscountMode } from '@/lib/discount';
 import { parsePriceToMinor, minorUnitDigits } from '@/lib/money';
@@ -8,6 +9,7 @@ import type { MenuOffer } from './sabah/context';
 import { readStorefrontConfig, type StorefrontConfig } from './sabah/storefront-config';
 
 export type MenuDraft = {
+  collection?: CollectionId;
   pasted?: TextSection[];
   position?: number;
   tagEdit?: { ids: string[]; add: boolean; tags: string[] };

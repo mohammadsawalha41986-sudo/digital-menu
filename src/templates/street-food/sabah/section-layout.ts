@@ -68,7 +68,12 @@ export function resolveSectionLayout(
 
 export const SECTION_DEVICES = ['mobile', 'tablet', 'desktop'] as const;
 export type SectionDevice = (typeof SECTION_DEVICES)[number];
-export type DeviceSectionStyles = Record<SectionDevice, SectionStyle | 'inherit'>;
+export const PHOTO_SHAPES = ['auto', 'circle', 'square', 'rectangle', 'portrait'] as const;
+export type PhotoShape = (typeof PHOTO_SHAPES)[number];
+export function readPhotoShape(value: unknown): PhotoShape {
+  return PHOTO_SHAPES.find(shape => shape === value) ?? 'auto';
+}
+export type DeviceSectionStyles = Record<SectionDevice, SectionStyle | 'inherit'> & { photoShape?: PhotoShape };
 
 export function readDeviceSectionStyles(value: unknown): DeviceSectionStyles {
   const fields = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -76,7 +81,8 @@ export function readDeviceSectionStyles(value: unknown): DeviceSectionStyles {
     const style = fields[device];
     return isSectionStyle(style) ? style : 'inherit';
   };
-  return { mobile: read('mobile'), tablet: read('tablet'), desktop: read('desktop') };
+  const photoShape = readPhotoShape(fields.photoShape);
+  return { mobile: read('mobile'), tablet: read('tablet'), desktop: read('desktop'), ...(photoShape === 'auto' ? {} : {photoShape}) };
 }
 
 export function effectiveSectionStyle(fallback: SectionStyle, devices: DeviceSectionStyles | undefined, device: SectionDevice): SectionStyle {

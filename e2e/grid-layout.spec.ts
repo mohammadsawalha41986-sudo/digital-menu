@@ -35,6 +35,7 @@ type Card = {
   id: string;
   box: Box;
   /** The photo frame (or the no-photo stripe) and the text body. */
+  descriptionHeight: number;
   lead: Box | null;
   body: Box | null;
 };
@@ -92,6 +93,7 @@ for (const lang of ['ar', 'en'] as const) {
                   cards: cards.map((card) => ({
                     id: card.getAttribute('data-item') ?? '',
                     box: box(card)!,
+                    descriptionHeight: box(card.querySelector('.sf-card__desc'))?.height ?? 0,
                     lead: box(card.querySelector(':scope > .sf-card-media, :scope > .sf-card__stripe')),
                     body: box(card.querySelector(':scope > .sf-card__body')),
                   })),
@@ -149,10 +151,17 @@ for (const lang of ['ar', 'en'] as const) {
             expect(Math.abs(card.box.width - track), `${label}: regular card width`).toBeLessThanOrEqual(2);
           }
 
+          // Long descriptions must grow the row instead of disappearing under an ellipsis.
           for (const card of section.cards) {
+            if (card.id === 'GL-5-2') {
+              const description = page.locator('[data-item="GL-5-2"] .sf-card__desc').first();
+              await expect(description).toContainText(lang === 'ar' ? 'وسلطة خضراء منعشة.' : 'a crisp, refreshing green salad.');
+              expect(await description.evaluate(el => el.scrollHeight <= el.clientHeight + 1 &&
+                el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).webkitLineClamp === 'none')).toBe(true);
+            }
             if (rowCards.has(card.id)) {
               expect(card.box.height, `${label}: ${card.id} row card is compact`).toBeLessThanOrEqual(
-                maxRowHeight(section.gridWidth),
+                maxRowHeight(section.gridWidth) + Math.max(0, card.descriptionHeight - 36),
               );
             }
             expect(card.lead, `${label}: ${card.id} has a photo frame or stripe`).not.toBeNull();

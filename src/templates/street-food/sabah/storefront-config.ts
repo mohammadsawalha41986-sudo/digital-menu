@@ -1,3 +1,4 @@
+import { readCollections, type CollectionLayouts } from './collections';
 import { readDailyOfferLayout, type DailyOfferLayout } from './daily-offer-layout';
 import { readHeroBannerLayout, type HeroBannerLayout } from './hero-banner-layout';
 import { readCategoryNavigation, type CategoryNavigation } from './category-navigation';
@@ -16,7 +17,7 @@ export const STOREFRONT_CONTROLS = [
   { key: 'newItemsSection', label: 'جديدنا · New items section' },
   { key: 'popularSection', label: 'مختارات المطعم · Featured dishes section' },
   { key: 'chefsPickSection', label: 'اختيارات الشيف · Chef’s picks section' },
-  { key: 'todaysOffersSection', label: 'عروض اليوم · Today’s offers spotlight' },
+  { key: 'todaysOffersSection', label: 'مختارات التوفير · Savings picks' },
   { key: 'familyMealsSection', label: 'الوجبات العائلية · Family meals section' },
   { key: 'classicsSection', label: 'شعبيات أسد · Asad Classics section' },
   { key: 'catering', label: 'الولائم والشركات · Catering section' },
@@ -42,6 +43,8 @@ export interface StorefrontConfig extends Record<StorefrontBooleanKey, boolean> 
   categoryNavigation: CategoryNavigation;
   heroBannerLayout: HeroBannerLayout;
   dailyOfferLayout: DailyOfferLayout;
+  collectionLayouts: CollectionLayouts | null;
+  dealsSection: boolean;
   /** Visual styling of dish cards. */
   cardStyle: ProductCardStyle;
   /** Corner geometry of buttons & CTAs. */
@@ -151,6 +154,8 @@ export function readStorefrontConfig(value: unknown): StorefrontConfig {
     categoryNavigation: readCategoryNavigation(fields.categoryNavigation),
     heroBannerLayout: readHeroBannerLayout(fields.heroBannerLayout),
     dailyOfferLayout: readDailyOfferLayout(fields.dailyOfferLayout),
+    collectionLayouts: readCollections(fields.collectionLayouts),
+    dealsSection: fields.dealsSection !== false,
     cardStyle,
     buttonStyle,
   };
