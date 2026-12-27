@@ -3,6 +3,8 @@
 import React, { useMemo, useState } from 'react';
 import { Check, CupSoda, Sparkles, UtensilsCrossed, X, Salad } from 'lucide-react';
 import { currencyUnit, formatAmount } from '../money';
+import { minorUnitDigits } from '@/lib/money';
+import { isSimpleComboItem, recommendMealSet } from '../meal-recommendation';
 import type { MenuCategory, MenuItem } from '../data/menuData';
 import type { Language } from '../types';
 
@@ -38,9 +40,12 @@ export function ComboBuilderModal({
   const [mainId, setMainId] = useState<string | null>(null);
   const [sideId, setSideId] = useState<string | null>(null);
   const [drinkId, setDrinkId] = useState<string | null>(null);
+  const [budget, setBudget] = useState('');
+  const [sets, setSets] = useState(1);
+  const [suggested, setSuggested] = useState(false);
 
   const buckets = useMemo(() => {
-    const available = items.filter((i) => !i.isUnavailable && i.price > 0);
+    const available = items.filter(isSimpleComboItem);
     const catById = new Map(categories.map((c) => [c.id, c]));
 
     const drinks: MenuItem[] = [];
@@ -60,9 +65,7 @@ export function ComboBuilderModal({
     }
 
     return {
-      mains: mains.length > 0 ? mains.slice(0, 16) : available.slice(0, 12),
-      sides: sides.slice(0, 16),
-      drinks: drinks.slice(0, 16),
+      mains, sides, drinks,
     };
   }, [items, categories]);
 
@@ -73,13 +76,28 @@ export function ComboBuilderModal({
   const drinkItem = buckets.drinks.find((i) => i.id === drinkId) ?? null;
 
   const picked = [mainItem, sideItem, drinkItem].filter((i): i is MenuItem => Boolean(i));
-  const totalPrice = picked.reduce((sum, item) => sum + item.price, 0);
+  const factor = 10 ** minorUnitDigits(currency);
+  const totalMinor = picked.reduce((sum, item) => sum + Math.round(item.price * factor), 0) * sets;
+  const totalPrice = totalMinor / factor;
+  const budgetValue = Number(budget);
+  const hasBudget = budget.trim() !== '' && Number.isFinite(budgetValue) && budgetValue > 0;
+  const overBudget = hasBudget && totalMinor > Math.round(budgetValue * factor);
+
+  const suggestMeal = () => {
+    const selection = recommendMealSet(buckets, budgetValue, sets, minorUnitDigits(currency));
+    setMainId(buckets.mains.find(item => selection.includes(item))?.id ?? null);
+    setSideId(buckets.sides.find(item => selection.includes(item))?.id ?? null);
+    setDrinkId(buckets.drinks.find(item => selection.includes(item))?.id ?? null);
+    setStep(1);
+    setSuggested(true);
+  };
 
   const currentList =
     step === 1 ? buckets.mains : step === 2 ? buckets.sides : buckets.drinks;
   const currentSelectedId = step === 1 ? mainId : step === 2 ? sideId : drinkId;
 
   const handleSelect = (id: string) => {
+    setSuggested(false);
     if (step === 1) {
       setMainId(id);
       if (buckets.sides.length > 0) setStep(2);
@@ -93,12 +111,15 @@ export function ComboBuilderModal({
   };
 
   const handleConfirm = () => {
-    if (picked.length === 0) return;
-    onAddComboItems(picked);
+    if (!mainItem || overBudget) return;
+    onAddComboItems(Array.from({ length: sets }, () => picked).flat());
     setMainId(null);
     setSideId(null);
     setDrinkId(null);
     setStep(1);
+    setBudget('');
+    setSets(1);
+    setSuggested(false);
     onClose();
   };
 
@@ -138,6 +159,36 @@ export function ComboBuilderModal({
             <X className="w-4 h-4" />
           </button>
         </header>
+
+        <section className="px-4 py-3 border-b shrink-0" style={{ borderColor: 'var(--v5-border, #334155)' }} data-v7-meal-planner="">
+          <h3 className="text-sm font-black mb-2">{isAr ? 'مساعد اختيار الوجبة' : 'Meal planner'}</h3>
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <label className="flex flex-col gap-1">
+              {isAr ? 'الميزانية الإجمالية' : 'Total budget'} ({currencyUnit(currency, isAr)})
+              <input type="number" min="0" max="100000" step="any" inputMode="decimal" value={budget}
+                onChange={event => { setBudget(event.target.value); setSuggested(false); }}
+                className="w-full border rounded-lg p-2 bg-transparent" />
+            </label>
+            <label className="flex flex-col gap-1">
+              {isAr ? 'عدد الوجبات المتطابقة' : 'Identical meal sets'}
+              <select value={sets} onChange={event => { setSets(Number(event.target.value)); setSuggested(false); }}
+                className="w-full border rounded-lg p-2" style={{ background: 'var(--brand-menu-card, #fff)' }}>
+                {Array.from({length: 8}, (_, index) => index + 1).map(value => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>
+          </div>
+          <button type="button" disabled={!hasBudget} onClick={suggestMeal}
+            className="mt-2 w-full rounded-lg border p-2 text-sm font-bold disabled:opacity-40"
+            style={{ borderColor: 'var(--brand-color-accent, #d9a438)' }}>
+            {isAr ? 'اقترح وجبة ضمن الميزانية' : 'Suggest a meal within budget'}
+          </button>
+          <p className="mt-1 text-xs opacity-80" role="status">
+            {overBudget ? (isAr ? 'الاختيار يتجاوز الميزانية.' : 'Selection exceeds your budget.')
+              : suggested && !mainItem ? (isAr ? 'لا توجد وجبة ثابتة السعر ضمن هذه الميزانية.' : 'No fixed-price meal fits this budget.')
+              : suggested ? (isAr ? 'تم اختيار الأصناف؛ راجعها قبل إضافتها.' : 'Review the suggested items before adding.')
+              : (isAr ? 'الأصناف ذات الخيارات تُطلب من المنيو. السعر لا يشمل رسوم التوصيل.' : 'Customize dishes in the menu. Delivery fees are excluded.')}
+          </p>
+        </section>
 
         {/* Stepper */}
         <div className="grid grid-cols-3 gap-2 px-5 py-3 border-b text-xs font-bold shrink-0" style={{ borderColor: 'var(--v5-border, #334155)' }}>
@@ -248,7 +299,7 @@ export function ComboBuilderModal({
         <footer className="p-4 border-t flex items-center justify-between gap-3" style={{ borderColor: 'var(--v5-border, #334155)' }}>
           <div className="text-xs">
             <div className="opacity-75">
-              {isAr ? `الأصناف المختارة (${picked.length})` : `Selected items (${picked.length})`}
+              {isAr ? `الأصناف المختارة (${picked.length * sets})` : `Selected items (${picked.length * sets})`}
             </div>
             <div className="sf-price text-base font-black tabular-nums">
               {formatAmount(totalPrice, currency)} {currencyUnit(currency, isAr)}
@@ -256,7 +307,7 @@ export function ComboBuilderModal({
           </div>
           <button
             type="button"
-            disabled={picked.length === 0}
+            disabled={!mainItem || overBudget}
             onClick={handleConfirm}
             className="v5-btn px-5 py-3 text-sm font-black cursor-pointer disabled:opacity-40"
             style={{
