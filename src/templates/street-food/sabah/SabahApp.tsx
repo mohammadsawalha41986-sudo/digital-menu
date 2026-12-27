@@ -41,6 +41,7 @@ import { InstallPrompt } from './components/InstallPrompt';
 import { WelcomeGreeting } from './components/WelcomeGreeting';
 import { DEALS_ID, dealsOf } from './deals';
 import { matchesMenuSearch } from '@/lib/search-text';
+import { matchesQuickMenuFilter, parseMenuBudget, type QuickMenuFilter } from './quick-menu-filter';
 import type { OfferSort } from '@/lib/discount';
 import { OffersStrip } from './components/OffersStrip';
 import { PromotionBanner, PromotionPopup } from './components/PromotionCampaign';
@@ -238,7 +239,8 @@ export default function App({
   const currentCategory = baseCategories.find(({ id }) => id === (categoryPage ?? detailItem?.categoryId));
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [categorySort, setCategorySort] = useState('menu');
-  const [activeFilter, setActiveFilter] = useState<'all' | 'popular' | 'offers' | 'spicy'>('all');
+  const [activeFilter, setActiveFilter] = useState<QuickMenuFilter>('all');
+  const [maxPrice, setMaxPrice] = useState('30');
   // The visitor's own grid/list switch; until they touch it every section
   // follows the layout the restaurant chose for it.
   const [visitorView, setVisitorView] = useState<'grid' | 'list' | null>(null);
@@ -536,13 +538,9 @@ export default function App({
         return false;
       }
 
-      if (activeFilter === 'popular' && !item.isPopular) return false;
-      if (activeFilter === 'offers' && !item.isOffer) return false;
-      if (activeFilter === 'spicy' && !item.isSpicyOption) return false;
-
-      return true;
+      return matchesQuickMenuFilter(item, activeFilter, parseMenuBudget(maxPrice));
     });
-  }, [selectedCategory, searchQuery, activeFilter, MENU_ITEMS, isAsad, baseCategories, includesDish]);
+  }, [selectedCategory, searchQuery, activeFilter, maxPrice, MENU_ITEMS, isAsad, baseCategories, includesDish]);
 
   // Group items by category for layout
   const categoriesToDisplay = useMemo(() => {
@@ -725,6 +723,9 @@ export default function App({
             onSearchChange={setSearchQuery}
             activeFilter={activeFilter}
             onFilterChange={setActiveFilter}
+            maxPrice={maxPrice}
+            onMaxPriceChange={setMaxPrice}
+            currencyLabel={currencyUnit(RESTAURANT_INFO.currency, isAr)}
             resultCount={filteredItems.length}
             viewMode={viewMode}
             onToggleViewMode={changeViewForAll}
