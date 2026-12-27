@@ -82,7 +82,7 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 sm:gap-y-2 justify-between lg:justify-end">
             
             {/* Filter buttons */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 hide-scrollbar">
+            <div className="flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto pb-1 hide-scrollbar">
               <motion.button
                 whileTap={{ scale: 0.95 }}
                 type="button"
