@@ -1,11 +1,26 @@
 .noriva-promo-dialog {
   position: fixed; inset: 0; margin: auto; padding: 0;
-  width: min(92vw, 28rem); max-height: 88dvh; overflow: auto;
+  width: min(88vw, 22rem); max-height: 72dvh; overflow: auto;
   border: 1px solid var(--brand-color-accent, #d9a438); border-radius: 1.25rem;
   background: var(--brand-color-surface, #fff); color: var(--brand-color-text, #111827);
   box-shadow: 0 22px 70px #0006;
 }
-.noriva-promo-dialog::backdrop { background: #0b1220aa; }
+.noriva-promo-dialog::backdrop { background: #0b122080; }
+/* Compact launch popup only. Keep in-menu promotion banners unchanged. */
+.noriva-promo-dialog .noriva-promo__header { padding: .35rem .75rem; }
+.noriva-promo-dialog .noriva-promo__header h2 { font-size: 1rem; }
+.noriva-promo-dialog .noriva-promo__image {
+  aspect-ratio: auto; height: min(30dvh, 11rem); object-fit: contain;
+}
+.noriva-promo-dialog .noriva-promo__copy { padding: .65rem .75rem; gap: .3rem; }
+.noriva-promo-dialog .noriva-promo__copy h3 { font-size: 1.05rem; }
+.noriva-promo-dialog .noriva-promo__actions {
+  padding: 0 .75rem .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem;
+}
+.noriva-promo-dialog .noriva-promo__actions button { padding: .4rem .45rem; font-size: .85rem; }
+@media (max-width: 340px) {
+  .noriva-promo-dialog .noriva-promo__actions { grid-template-columns: minmax(0, 1fr); }
+}
 .noriva-promo__header { padding: .85rem 1rem; display: flex; align-items: center; justify-content: space-between; background: var(--brand-color-primary, #10233d); color: var(--brand-color-on-primary, #fff); }
 .noriva-promo__header h2 { font-weight: 800; font-size: 1.2rem; margin: 0; }
 .noriva-promo__header button { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; }
