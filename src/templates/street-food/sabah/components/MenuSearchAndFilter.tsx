@@ -4,13 +4,17 @@ import React from 'react';
 import { Search, X, Flame, Sparkles, Star, LayoutGrid, List, Activity } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { Language } from '../types';
+import { parseMenuBudget, type QuickMenuFilter } from '../quick-menu-filter';
 
 interface MenuSearchAndFilterProps {
   lang: Language;
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  activeFilter: 'all' | 'popular' | 'offers' | 'spicy';
-  onFilterChange: (filter: 'all' | 'popular' | 'offers' | 'spicy') => void;
+  activeFilter: QuickMenuFilter;
+  onFilterChange: (filter: QuickMenuFilter) => void;
+  maxPrice: string;
+  onMaxPriceChange: (value: string) => void;
+  currencyLabel: string;
   resultCount: number;
   viewMode: 'grid' | 'list';
   onToggleViewMode: (mode: 'grid' | 'list') => void;
@@ -27,6 +31,9 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
   onSearchChange,
   activeFilter,
   onFilterChange,
+  maxPrice,
+  onMaxPriceChange,
+  currencyLabel,
   resultCount,
   viewMode,
   onToggleViewMode,
@@ -143,6 +150,20 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
                 <Flame className="w-3 h-3 text-red-400" />
                 <span>{isAr ? 'حار' : 'Spicy'}</span>
               </motion.button>
+              {([
+                ['new', isAr ? 'جديد عندنا' : 'New dishes'],
+                ['budget', isAr ? 'حسب السعر' : 'By price'],
+              ] as const).map(([filter, label]) => (
+                <motion.button
+                  key={filter}
+                  whileTap={{ scale: 0.95 }}
+                  type="button"
+                  data-menu-filter
+                  aria-pressed={activeFilter === filter}
+                  onClick={() => onFilterChange(filter)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer border ${activeFilter === filter ? 'bg-stone-100 text-stone-950 border-white shadow-sm' : 'bg-stone-900/80 text-stone-300 border-emerald-950'}`}
+                >{label}</motion.button>
+              ))}
             </div>
 
             {/* Separator */}
@@ -194,6 +215,28 @@ export const MenuSearchAndFilter: React.FC<MenuSearchAndFilterProps> = ({
           </div>
 
         </div>
+
+        {activeFilter === 'budget' && (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-stone-300">
+            <label className="flex items-center gap-2">
+              {isAr ? 'أقصى سعر معروض' : 'Maximum displayed price'}
+              <input
+                type="text"
+                inputMode="decimal"
+                maxLength={12}
+                value={maxPrice}
+                onChange={(event) => onMaxPriceChange(event.target.value)}
+                aria-invalid={parseMenuBudget(maxPrice) === null}
+                className="w-24 rounded-lg border border-emerald-900 bg-stone-950 px-2 py-2 text-white"
+              />
+              {currencyLabel}
+            </label>
+            <span>{isAr ? 'قبل الإضافات والخيارات' : 'Before options and add-ons'}</span>
+            {parseMenuBudget(maxPrice) === null && (
+              <span role="alert" className="text-amber-300">{isAr ? 'أدخل مبلغًا صحيحًا' : 'Enter a valid amount'}</span>
+            )}
+          </div>
+        )}
 
         {/* Results Count Line */}
         <div className="flex items-center justify-between text-xs text-stone-400 sm:pt-1">
