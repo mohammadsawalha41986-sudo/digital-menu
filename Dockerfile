@@ -35,7 +35,7 @@ RUN npm ci --ignore-scripts
 FROM base AS migrator
 COPY package.json package-lock.json ./
 RUN mkdir -p /migrator \
- && node -e 'const fs=require("fs"); const pkg=require("./package.json"); const lock=require("./package-lock.json"); fs.writeFileSync("/migrator/package.json", JSON.stringify({private:true, dependencies:{prisma:lock.packages["node_modules/prisma"].version}, overrides:{"@prisma/config":pkg.overrides["@prisma/config"]}}))' \
+ && node -e 'const fs=require("fs"); const pkg=require("./package.json"); const lock=require("./package-lock.json"); fs.writeFileSync("/migrator/package.json", JSON.stringify({private:true, dependencies:{prisma:lock.packages["node_modules/prisma"].version}, overrides:{"@prisma/config":pkg.overrides["@prisma/config"],mysql2:pkg.overrides.mysql2}}))' \
  && npm install --prefix /migrator --no-fund --omit=dev \
  && npm audit --prefix /migrator --audit-level=moderate
 
