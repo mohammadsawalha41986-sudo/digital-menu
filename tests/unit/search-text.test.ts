@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchesSearch, normalizeSearchText } from '@/lib/search-text';
+import { matchesMenuSearch, matchesSearch, normalizeSearchText } from '@/lib/search-text';
 
 describe('normalizeSearchText', () => {
   it('unifies the hamza forms of alef', () => {
@@ -34,5 +34,26 @@ describe('matchesSearch', () => {
   });
   it('matches everything for an empty query', () => {
     expect(matchesSearch('   ', ['x'])).toBe(true);
+  });
+});
+
+describe('V7 public menu search', () => {
+  const names = ['شاورما دجاج', 'Chicken Shawarma', 'Sandwiches'];
+  const facts = ['garlic sauce', 'خبز'];
+  it('matches words in any order and in separate fields', () => {
+    expect(matchesMenuSearch('garlic chicken', names, facts)).toBe(true);
+    expect(matchesMenuSearch('دجاج شاورما', names, facts)).toBe(true);
+    expect(matchesMenuSearch('shawarma خبز', names, facts)).toBe(true);
+  });
+  it('tolerates one typo or transposition in long name words', () => {
+    expect(matchesMenuSearch('chikcen', names, facts)).toBe(true);
+    expect(matchesMenuSearch('shawama', names, facts)).toBe(true);
+    expect(matchesMenuSearch('شاورام', names, facts)).toBe(true);
+  });
+  it('keeps short, numeric and ingredient terms exact', () => {
+    expect(matchesMenuSearch('fish', names, facts)).toBe(false);
+    expect(matchesMenuSearch('garilc', names, facts)).toBe(false);
+    expect(matchesMenuSearch('12', ['Box 13', 'Box 112'], [])).toBe(false);
+    expect(matchesMenuSearch('chicken beef', names, facts)).toBe(false);
   });
 });

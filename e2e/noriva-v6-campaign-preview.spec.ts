@@ -8,9 +8,17 @@ test('staff can simulate a campaign without changing the public menu', async ({ 
   const href = await link.getAttribute('href');
   expect(href).toBeTruthy();
   const businessId = href!.split('/')[3]!;
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/admin/preview/' + businessId + '?campaign=family-night&lang=ar');
   const popup = page.locator('[data-noriva-offer-popup][open]');
   await expect(popup).toBeVisible();
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 600 }]) {
+    await page.setViewportSize(viewport);
+    const box = await popup.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeLessThanOrEqual(Math.min(viewport.width * 0.88, 352) + 1);
+    expect(box!.height).toBeLessThanOrEqual(viewport.height * 0.72 + 1);
+  }
   await expect(popup.getByRole('heading', { name: 'ليلة العائلة' })).toBeVisible();
   await popup.getByRole('button', { name: 'إغلاق العرض' }).click();
   await expect(popup).toHaveCount(0);
