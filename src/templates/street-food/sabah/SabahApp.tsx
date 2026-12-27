@@ -40,7 +40,7 @@ import { useMinute } from './clock';
 import { InstallPrompt } from './components/InstallPrompt';
 import { WelcomeGreeting } from './components/WelcomeGreeting';
 import { DEALS_ID, dealsOf } from './deals';
-import { matchesSearch } from '@/lib/search-text';
+import { matchesMenuSearch } from '@/lib/search-text';
 import type { OfferSort } from '@/lib/discount';
 import { OffersStrip } from './components/OffersStrip';
 import { PromotionBanner, PromotionPopup } from './components/PromotionCampaign';
@@ -528,11 +528,11 @@ export default function App({
       }
 
       // Spelling-tolerant: أ/ا, ة/ه, ى/ي, tashkeel and digits all fold together.
-      const category = isAsad ? baseCategories.find(({ id }) => id === item.categoryId) : undefined;
-      if (searchQuery.trim() && !matchesSearch(searchQuery, [
-        item.nameAr, item.nameEn, item.descriptionAr, item.descriptionEn,
-        item.ingredientsAr, item.ingredientsEn, category?.nameAr, category?.nameEn,
-      ])) {
+      const category = baseCategories.find(({ id }) => id === item.categoryId);
+      if (searchQuery.trim() && !matchesMenuSearch(searchQuery,
+        [item.nameAr, item.nameEn, category?.nameAr, category?.nameEn],
+        [item.descriptionAr, item.descriptionEn, item.ingredientsAr, item.ingredientsEn, ...(item.tags ?? [])],
+      )) {
         return false;
       }
 
